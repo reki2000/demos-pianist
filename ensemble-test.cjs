@@ -6,7 +6,7 @@ for (const n of [
   'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
   'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
   'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model',
-  'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
+  'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
   'ensemble-songs', 'ensemble-model', 'ensemble-instrument'
 ]) {
   vm.runInThisContext(fs.readFileSync('dist/instruments/' + n + '.js', 'utf8'), { filename: n });
