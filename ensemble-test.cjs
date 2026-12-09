@@ -1,16 +1,6 @@
 'use strict';
-const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-global.window = globalThis;
-for (const n of [
-  'bow-hand', 'hand-surface', 'violin-skin',
-  'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
-  'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
-  'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model',
-  'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
-  'ensemble-songs', 'ensemble-model', 'ensemble-instrument'
-]) {
-  vm.runInThisContext(fs.readFileSync('dist/instruments/' + n + '.js', 'utf8'), { filename: n });
-}
+const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
+loadDist(['bow-hand', 'hand-surface', 'violin-skin', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion', 'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'ensemble-songs', 'ensemble-model', 'ensemble-instrument'], 'instruments');
 
 const report = { quartetSongs: 0, ensembleSongs: 0, maxPlayers: 0, drawPrimitives: {}, minSeatSpacingM: Infinity };
 

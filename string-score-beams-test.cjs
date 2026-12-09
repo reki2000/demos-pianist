@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const f of ['score','instruments/staff-score'])vm.runInThisContext(fs.readFileSync('dist/'+f+'.js','utf8'));
+const assert=require('node:assert/strict'),{loadDist}=require('./test-support.cjs');
+loadDist(['score','instruments/staff-score']);
 const fixture=(times,durations=.5,signature={numerator:4,denominator:4},clefFor=()=> 'treble')=>{
  const song={title:'Beam fixture',notes:times.map((t,i)=>[t,Array.isArray(durations)?durations[i]:durations,64+i%4,80])};
  const cfg={song,t:0,beatAt:t=>t,signature,clefFor};return {song,cfg,model:StringScore.prepare(song,cfg)};

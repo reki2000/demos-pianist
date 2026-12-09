@@ -1,6 +1,6 @@
 'use strict';
 // Shared harness for the top-level *test.cjs scripts (run from the repository root).
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),vm=require('node:vm');
 const dist=path.join(__dirname,'dist'),types={'.js':'application/javascript','.html':'text/html','.css':'text/css','.mp3':'audio/mpeg'};
 const send=(res,file)=>fs.readFile(file,(err,data)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(data);});
 
@@ -22,4 +22,13 @@ function withBrowser({args=[],chrome='/usr/bin/chromium'},test){
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
 }
 
-module.exports={createServer,withBrowser};
+// Runs dist/<dir>/<name>.js scripts in this realm, with window===globalThis as in the page.
+function loadDist(names,dir=''){global.window=globalThis;for(const n of names)vm.runInThisContext(fs.readFileSync(path.join(dist,dir,n+'.js'),'utf8'),{filename:n});}
+
+// No-op WebGL context for RecitalGL.create({getContext:()=>gl}); overrides add probes.
+const glStub=overrides=>({VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,DYNAMIC_DRAW:9,FLOAT:7,TRIANGLES:8,
+ createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},
+ getAttribLocation:()=>0,getUniformLocation:(_,n)=>n,createBuffer:()=>({}),bindBuffer(){},bufferData(){},bufferSubData(){},enableVertexAttribArray(){},vertexAttribPointer(){},
+ uniformMatrix4fv(){},uniformMatrix3fv(){},uniform3fv(){},uniform1f(){},drawArrays(){},...overrides});
+
+module.exports={createServer,withBrowser,loadDist,glStub};

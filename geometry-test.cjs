@@ -1,19 +1,8 @@
 'use strict';
-const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), crypto = require('node:crypto');
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), crypto = require('node:crypto'), { glStub } = require('./test-support.cjs');
 function inspect(source) {
   let bound, matrix, normal, color;
-  const draws = [], gl = { VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
-    ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7, TRIANGLES: 8,
-    createShader: () => ({}), shaderSource() {}, compileShader() {}, getShaderParameter: () => true,
-    createProgram: () => ({}), attachShader() {}, linkProgram() {}, getProgramParameter: () => true, useProgram() {},
-    getAttribLocation: (_, n) => n === 'aP' ? 0 : 1, getUniformLocation: (_, n) => n,
-    createBuffer: () => ({}), bindBuffer: (_, b) => { bound = b; }, bufferData: (_, data) => { bound.data = Array.from(data); },
-    enableVertexAttribArray() {}, vertexAttribPointer() {},
-    uniformMatrix4fv: (n, _, m) => { if (n === 'uM') matrix = Array.from(m); },
-    uniformMatrix3fv: (_, __, m) => { normal = Array.from(m); },
-    uniform3fv: (n, v) => { if (n === 'uC') color = Array.from(v); }, uniform1f() {},
-    drawArrays: (_, __, count) => draws.push({ vertices: bound.data, matrix, normal, color, triangles: count / 3 }),
-  };
+  const draws = [], gl = glStub({ getAttribLocation: (_, n) => n === 'aP' ? 0 : 1, bindBuffer: (_, b) => { bound = b; }, bufferData: (_, data) => { bound.data = Array.from(data); }, uniformMatrix4fv: (n, _, m) => { if (n === 'uM') matrix = Array.from(m); }, uniformMatrix3fv: (_, __, m) => { normal = Array.from(m); }, uniform3fv: (n, v) => { if (n === 'uC') color = Array.from(v); }, drawArrays: (_, __, count) => draws.push({ vertices: bound.data, matrix, normal, color, triangles: count / 3 }) });
   const c = { window: {} }; vm.createContext(c); vm.runInContext(source, c);
   const R = c.window.RecitalGL.create({ getContext: () => gl });
   R.setFaceDetail?.(true);
