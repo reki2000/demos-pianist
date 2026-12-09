@@ -157,4 +157,4 @@ for (const entry of CATALOG) {
   songs.push(ordered);
   console.log(entry.id, song.notes.length, 'notes', song.duration + 's', ((Date.now() - started) / 1000).toFixed(1) + 's', JSON.stringify(song.motion.sharedPositions));
 }
-fs.writeFileSync(path.join(root, 'dist/songs.js'), 'window.SONGS=' + JSON.stringify(songs) + ';');
+fs.writeFileSync(path.join(root, 'dist/songs.js'), PianoMotion.serialize(songs));

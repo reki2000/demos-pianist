@@ -156,7 +156,7 @@ function settleHandPositions(groups,choices,hand){let position=0;
  }
 }
 function build(song){
- if(song.motion)return song.motion;let hands=[],crossings=0,rolledAttacks=0;
+ if(song.motion)return restore(song).motion;let hands=[],crossings=0,rolledAttacks=0;
  if(!song.originalNotes){song.originalNotes=song.notes;let working=song.notes.map(n=>n.slice()),ci=0,lastCenters=[.3,-.3],reassigned=0;
  // MIDI staves are voices, not always physically playable hand divisions.
  // Redistribute simultaneous voices to two comfortable, noncrossing hands.
@@ -194,12 +194,20 @@ function build(song){
   for(let i=0;i<frames.length;i++)for(const n of frames[i].notes){n.releaseEnd=Math.min(n.end+.18,frames[i+1]?.t??Infinity);n.approachStart=Math.max(n.t-.18,i?Math.max(...frames[i-1].notes.map(e=>e.end)):0);}
   hands.push({frames,fingers});
  }
- // A smoothed score-derived envelope, rather than a perpetual unrelated sine sway.
- const envelope=[];for(let i=0;i<=Math.ceil(song.duration*10);i++)envelope.push({power:0,weight:0});
+ song.motion={hands,envelope:envelopeOf(song),crossings,version:13};prepareHangingPlan(song);return song.motion;
+}
+// A smoothed score-derived envelope, rather than a perpetual unrelated sine sway.
+function envelopeOf(song){const envelope=[];for(let i=0;i<=Math.ceil(song.duration*10);i++)envelope.push({power:0,weight:0});
  for(let n of song.notes){let center=Math.round(n[0]*10),strength=(n[3]/127)**2;for(let d=-12;d<=18;d++){let k=center+d;if(k>=0&&k<envelope.length){let w=Math.exp(-d*d/60);envelope[k].power+=strength*w;envelope[k].weight+=w}}}
  for(let e of envelope){let loud=e.weight?e.power/e.weight:0;e.energy=clamp(Math.sqrt(loud)*.64+Math.min(e.weight/12,1)*.36,0,1)}
- song.motion={hands,envelope,crossings,version:13};prepareHangingPlan(song);return song.motion;
-}
+ return envelope;}
+// dist/songs.js stores only what cannot be derived: per-finger note lists
+// (independent copies of the frame notes), the envelope and the key-event
+// objects are rebuilt here; palm and contact coordinates are kept to 1 µm.
+function restore(song){const m=song.motion;if(!m)return song;m.envelope??=envelopeOf(song);for(const hp of m.hands)hp.fingers??=Array.from({length:5},(_,f)=>hp.frames.flatMap(fr=>fr.notes.filter(n=>n.f===f).map(n=>({...n}))));
+ if(Array.isArray(m.keyEvents?.[0]))m.keyEvents=m.keyEvents.map(([t,end,pitch])=>({t,end,pitch}));return song;}
+function serialize(songs){const round=v=>typeof v==='number'?Math.round(v*1e6)/1e6:v;
+ return 'window.SONGS='+JSON.stringify(songs,function(k,v){if(k==='fingers'&&Array.isArray(v)&&this.frames||k==='envelope')return undefined;if(k==='keyEvents')return v.map(e=>[e.t,e.end,e.pitch]);if(k==='palm')return Object.fromEntries(Object.entries(v).map(([a,b])=>[a,round(b)]));if(k==='z'&&this.f!==undefined)return round(v);return v;})+';';}
 function independentFramePalm(frame,hand){let ns=frame.notes,black=ns.filter(n=>blackKey(n.pitch)).length/ns.length,center=ns.reduce((v,n)=>v+keyboard.map.get(n.pitch).x,0)/ns.length,ref={x:center,z:mix(-.65,-.605,black),y:1.102,pitch:.055*(Math.max(...ns.map(n=>n.velocity))/127)**2,yaw:0},targets=ns.map(n=>({f:n.f,point:keyPoint(n.pitch,1,n.z)})),p=fitPalm(targets,hand,ref,10);if(targets.some(n=>pressFinger(p,hand,n.f,n.pitch,n.press).error>.003))for(const yaw of [0,-.20,.20]){let alt=fitPalm(targets,hand,{...ref,z:-.607,y:1.076,yaw},14);if(palmCost(alt,targets,hand,ref)<palmCost(p,targets,hand,ref))p=alt;}return p;}
 function validatePreparedPositions(song){let retained=0,rejected=0;
  for(let hand=0;hand<2;hand++){let hp=song.motion.hands[hand],ids=new Set(hp.frames.filter(f=>f.position!==undefined).map(f=>f.position));hp.fingers=Array.from({length:5},()=>[]);for(const fr of hp.frames)for(const n of fr.notes)hp.fingers[n.f].push(n);
@@ -316,5 +324,6 @@ function soften(previous,current,dt,tau=.05){if(!previous||!(dt>0)||dt>.1)return
   for(let j=1;j<4;j++){let want=add(base,sub(F.points[j],base).map((v,i)=>mix(P.points[j][i]-P.points[0][i],v,k))),dir=unit(sub(want,points[j-1]));points.push(add(points[j-1],mul(dir,F.lengths[j-1])));}
   current.hands[h].fingers[f]={...F,points};}
  return current;}
-return{keyboard,lengths,handLengths,worldScale:1/scale,build,pose,soften,solveFinger,root,arm,physical,digit,validatePreparedPositions,chooseFingerings,fingeringHints,wristGesture,handPoint,segmentGap,fingerGap,spreadAt,articulatePalm,pressFinger,fitHangingPalm,prepareHangingPlan};
+for(const song of window.SONGS||[])restore(song);
+return{serialize,restore,keyboard,lengths,handLengths,worldScale:1/scale,build,pose,soften,solveFinger,root,arm,physical,digit,validatePreparedPositions,chooseFingerings,fingeringHints,wristGesture,handPoint,segmentGap,fingerGap,spreadAt,articulatePalm,pressFinger,fitHangingPalm,prepareHangingPlan};
 })();
