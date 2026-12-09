@@ -47,5 +47,7 @@ function create(ctx,{volume=.7,destination=ctx.destination}={}){
  function stopAll(){const now=ctx.currentTime;transport.gain.cancelScheduledValues(now);transport.gain.setValueAtTime(0,now);for(const v of voices){try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setValueAtTime(0,now);for(const source of v.sources)source.stop(now);}catch{}}voices.clear();for(const a of auxiliary)try{a.source.stop(now);}catch{}auxiliary.clear();resIn.gain.cancelScheduledValues(now);resIn.gain.setValueAtTime(0,now);resOut.gain.cancelScheduledValues(now);resOut.gain.setValueAtTime(0,now);room.buffer=null;room.buffer=roomIR;resonance.buffer=null;resonance.buffer=resIR;}
  return{master,voices,stats,loadForSong,startNote,startTransport,stopAll,latency:.006,buffers};
 }
-return{create,layerMix,notePlan,sampleFor,dampingEnvelope,impulse};
+// Transport lookahead shared by app.js and shell.js: fire notes due within 180 ms, skip >10 ms late; returns next.
+function scheduleAhead(ctx,notes,next,startPos,anchor,speed,fire){let t=startPos+(ctx.currentTime-anchor)*speed,horizon=t+.18*speed;while(next<notes.length&&notes[next][0]<horizon){let i=next++,when=anchor+(notes[i][0]-startPos)/speed;if(when>=ctx.currentTime-.01)fire(i,Math.max(ctx.currentTime,when))}return next}
+return{create,layerMix,notePlan,sampleFor,dampingEnvelope,impulse,scheduleAhead};
 })();

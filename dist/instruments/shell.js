@@ -357,11 +357,7 @@ function voice() { return voices[active.id]; }
 // ------------------------------------------------------------------
 function schedule() {
   if (!playing || !ctx || !active) return;
-  const t = startPos + (ctx.currentTime - anchor) * speed, horizon = t + 0.18 * speed;
-  while (next < song.notes.length && song.notes[next][0] < horizon) {
-    const i = next++, when = anchor + (song.notes[i][0] - startPos) / speed;
-    if (when >= ctx.currentTime - 0.01) active.startNote(voice(), song, i, Math.max(ctx.currentTime, when), speed, plan);
-  }
+  next = window.PianoAudio.scheduleAhead(ctx, song.notes, next, startPos, anchor, speed, (i, when) => active.startNote(voice(), song, i, when, speed, plan));
   if (currentTime() >= song.duration) { pauseStr(); position = song.duration; }
 }
 async function playStr() {
