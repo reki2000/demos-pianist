@@ -1,13 +1,11 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const root=path.join(__dirname,'dist'),output=path.join(__dirname,'docs/verification/cinematic');
-const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(err,data)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.css':'text/css'})[path.extname(file)]||'application/octet-stream');res.end(data);});});
+const path=require('node:path'),assert=require('node:assert/strict'),{withBrowser}=require('./test-support.cjs');
+const output=path.join(__dirname,'docs/verification/cinematic');
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
-(async()=>{let browser;await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
- browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+withBrowser({},async({browser,url})=>{
  const page=await browser.newPage({viewport:{width:1000,height:800}}),errors=[],reports=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>{let current;window.cameraSerial=0;Object.defineProperty(window,'RecitalGL',{configurable:true,get:()=>current,set(api){current=api;const create=api.create;api.create=(...args)=>{const R=create(...args),begin=R.begin;R.begin=(eye,at,up=[0,1,0])=>{begin.call(R,eye,at,up);window.cameraRenderer=R;window.cameraFrame={eye:eye.slice(),at:at.slice(),up:up.slice(),serial:++cameraSerial};};return R;};}});});
- await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.multiShell&&window.CinematicCamera);
+ await page.goto(url);await page.waitForFunction(()=>window.multiShell&&window.CinematicCamera);
  async function seek(instrument,t,index){
   const serial=await page.evaluate(({instrument,t})=>{const serial=cameraSerial;if(instrument==='piano')recital.seek(t);else multiShell.seek(t);return serial;},{instrument,t});
   await page.waitForFunction(({serial,prefix})=>window.cameraFrame?.serial>serial&&document.getElementById('shotText').textContent.startsWith(prefix),{serial,prefix:String(index+1).padStart(2,'0')+' / '});
@@ -30,4 +28,4 @@ const delta=(a,b)=>a.map((v,i)=>v-b[i]);
   }
  }
  assert.deepEqual(errors,[]);console.log(JSON.stringify({views:reports,pageErrors:errors,runtimeFits:0},null,2));
- }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
+ });
