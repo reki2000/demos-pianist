@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const n of ['kin','bow-hand','hand-surface','violin-skin'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+n+'.js','utf8'));
+const assert=require('node:assert/strict'),{loadDist}=require('./test-support.cjs');
+loadDist(['kin','bow-hand','hand-surface','violin-skin'],'instruments');
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),centroid=(s,loop)=>[0,1,2].map(k=>loop.reduce((v,i)=>v+s.positions[i*3+k]/loop.length,0));
 const report={};
 for(const type of ['violin','cello']){

@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const n of ['kin','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion'])vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'),{filename:n});
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{loadDist,glStub}=require('./test-support.cjs');
+loadDist(['kin','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion'],'instruments');
 const N=ViolinMotion.NH,dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i])),report={proportionReference:"cello",fingerLengthsMm:ViolinMotion.FINGER_LENGTHS.map(f=>f.reduce((a,b)=>a+b,0)*1000),thumbLengthsMm:N.THUMB_LEN.map(v=>v*1000),samples:0,maxContactError:0,maxBoneError:0,maxRootError:0,maxWristAngle:0};
 // The current product requirement supersedes B: match the cello dimensions.
 for(const [f,total] of [.093,.100,.097,.076].entries())assert(Math.abs(ViolinMotion.FINGER_LENGTHS[f].reduce((a,b)=>a+b,0)-total)<1e-10,'Cello finger proportions changed');
@@ -52,8 +52,7 @@ assert(report.maxKnotElbowJump<.0001,'Elbow pose is discontinuous at a knot');
 assert.equal(N.stats().solves,0,'Playback ran nonlinear fitting');
 // Inspect the actual low-poly skin vertices against the rendered body triangles.
 function meshAudit(){
- let bound,matrix;const vertices=[];function upload(data){const seen=new Set();bound.points=[];for(let j=0;j<data.length;j+=6){const p=Array.from(data.slice(j,j+3)),key=p.map(v=>Math.round(v*1e8)).join(':');if(!seen.has(key)){seen.add(key);bound.points.push(p);}}}const gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,DYNAMIC_DRAW:9,FLOAT:7,TRIANGLES:8,
- createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},getAttribLocation:(_,n)=>n==='aP'?0:1,getUniformLocation:(_,n)=>n,createBuffer:()=>({}),bindBuffer:(_,b)=>{bound=b},bufferData:(_,data)=>upload(data),bufferSubData:(_,__,data)=>upload(data),enableVertexAttribArray(){},vertexAttribPointer(){},uniformMatrix4fv:(n,_,m)=>{if(n==='uM')matrix=Array.from(m)},uniformMatrix3fv(){},uniform3fv(){},uniform1f(){},drawArrays:(_,__,count)=>{for(const a of bound.points){vertices.push([0,1,2].map(i=>matrix[i]*a[0]+matrix[4+i]*a[1]+matrix[8+i]*a[2]+matrix[12+i]));}}};
+ let bound,matrix;const vertices=[];function upload(data){const seen=new Set();bound.points=[];for(let j=0;j<data.length;j+=6){const p=Array.from(data.slice(j,j+3)),key=p.map(v=>Math.round(v*1e8)).join(':');if(!seen.has(key)){seen.add(key);bound.points.push(p);}}}const gl=glStub({getAttribLocation:(_,n)=>n==='aP'?0:1,bindBuffer:(_,b)=>{bound=b},bufferData:(_,data)=>upload(data),bufferSubData:(_,__,data)=>upload(data),uniformMatrix4fv:(n,_,m)=>{if(n==='uM')matrix=Array.from(m)},drawArrays:(_,__,count)=>{for(const a of bound.points){vertices.push([0,1,2].map(i=>matrix[i]*a[0]+matrix[4+i]*a[1]+matrix[8+i]*a[2]+matrix[12+i]));}}});
  vm.runInThisContext(fs.readFileSync('dist/gl.js','utf8'));
  const R=RecitalGL.create({getContext:()=>gl}),grid=new Map(),size=.012,mesh=ViolinModel.BODY_MESH;
  for(let j=0;j<mesh.length;j+=18){const [a,b,c]=[0,6,12].map(k=>Array.from(mesh.slice(j+k,j+k+3)));const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<1e-12)continue;

@@ -1,9 +1,6 @@
 'use strict';
-const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-global.window = globalThis;
-for (const f of ['kin', 'hand-surface', 'violin-skin', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-plans']) {
-  vm.runInThisContext(fs.readFileSync('dist/instruments/' + f + '.js', 'utf8'), { filename: f });
-}
+const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
+loadDist(['kin', 'hand-surface', 'violin-skin', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-plans'], 'instruments');
 const G = GuitarMotion, N = GuitarHands, M = GuitarModel;
 const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const report = { songs: [], samples: 0, maxArmError: 0, maxHeadStepMm: 0, maxGazeStepDeg: 0, runtimeFits: 0 };

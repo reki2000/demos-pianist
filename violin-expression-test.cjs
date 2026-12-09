@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');global.window=globalThis;
-for(const n of ['kin','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion','../gl'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+n+'.js','utf8'),{filename:n});
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{loadDist,glStub}=require('./test-support.cjs');
+loadDist(['kin','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion','../gl'],'instruments');
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),dist=(a,b)=>Math.hypot(...sub(a,b));
 const transform=(F,p)=>F.O.map((v,i)=>v+F.U[i]*p[0]+F.V[i]*p[1]+F.W[i]*p[2]);
 const sourceHashes=JSON.parse(fs.readFileSync('docs/verification/violin-expression/source-notes.json'));
@@ -42,7 +42,7 @@ for(let string=0;string<4;string++){
 for(let i=1;i<4;i++)assert(report.bowLevelHeights[i-1]>report.bowLevelHeights[i],'Bow elbow string levels are reversed');
 // Exercise real draw matrices for static geometry and dynamic skin, then ensure
 // the parent is restored even when a draw callback throws.
-let matrix;const gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,DYNAMIC_DRAW:9,FLOAT:7,TRIANGLES:8,createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},getAttribLocation:()=>0,getUniformLocation:(_,n)=>n,createBuffer:()=>({}),bindBuffer(){},bufferData(){},bufferSubData(){},enableVertexAttribArray(){},vertexAttribPointer(){},uniformMatrix4fv(n,_,m){if(n==='uM')matrix=Array.from(m);},uniformMatrix3fv(){},uniform3fv(){},uniform1f(){},drawArrays(){}};
+let matrix;const gl=glStub({uniformMatrix4fv(n,_,m){if(n==='uM')matrix=Array.from(m);}});
 const R=RecitalGL.create({getContext:()=>gl}),P=ViolinMotion.plan(VIOLIN_SONGS[0]),F=ViolinMotion.at(P,13.75).expression.frame,p=[.2,1.3,-.1];
 R.withTransform(F,()=>R.oriented('rod',p,[1,1,1],[0,0,0],0,[1,0,0],[0,1,0],[0,0,1]));
 const expected=transform(F,p);assert(dist([-matrix[12],matrix[13],matrix[14]],expected)<1e-6);
