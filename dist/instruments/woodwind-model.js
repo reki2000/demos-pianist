@@ -288,9 +288,7 @@ window.WoodwindEngine = (() => {
 
   // ---- Drawing ----
   const silver = [.86, .88, .92], silverBright = [.93, .94, .97], ebony = [.038, .038, .045],
-    cane = [.78, .64, .38], cork = [.52, .36, .20],
-    skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.048, .050, .062],
-    shirt = [.86, .85, .82], hairC = [.07, .055, .048], lash = [.20, .12, .10];
+    cane = [.78, .64, .38], cork = [.52, .36, .20];
 
   function drawFlute(R, S) {
     const F = S.frame, K = FLUTE_KEYS, k = S.keys;
@@ -339,108 +337,12 @@ window.WoodwindEngine = (() => {
     }
   }
 
-  const handSkins = new WeakMap();
-  function drawHands(R, S, female) {
-    let pair = handSkins.get(R);
-    if (!pair) {
-      pair = [
-        window.ViolinFingerSkin.create(false, true, true, true),
-        window.ViolinFingerSkin.create(false, true, false, true),
-      ];
-      pair[0].thumb.skinBaseT = 0.65;
-      pair[1].thumb.skinBaseT = 0.65;
-      handSkins.set(R, pair);
-    }
-    const tr = female ? THUMB_RADII_F : THUMB_RADII;
-    pair[0].thumb.radii = tr; pair[1].thumb.radii = tr;
-    R.dynamicMesh(S.kind + '-hand-0', window.ViolinFingerSkin.update(pair[0], S.handL), skin);
-    R.dynamicMesh(S.kind + '-hand-1', window.ViolinFingerSkin.update(pair[1], S.handR), skin);
-  }
-
-  function drawUpperBody(R, S, opts) {
-    const female = opts?.female !== undefined ? !!opts.female : (S.kind === 'flute');
-    const gown = opts?.gown || (S.kind === 'flute' ? [.052, .058, .105] : [.115, .042, .058]);
-    const attire = female ? gown : suit;
-    const hairCol = female ? [.115, .068, .046] : hairC;
-    const lipCol = female ? [.74, .34, .36] : [.62, .38, .33];
-    const pearl = [.94, .90, .82];
-    const br = 1 + S.expression.breath * 0.012;
-    R.piece('torso', [0, 0.95, 0.010], [female ? .146 : .164, .102, female ? .106 : .114], attire);
-    R.piece('jacket', [0, 1.18, 0.012], [(female ? .166 : .194) * br, .254, (female ? .114 : .132) * br], attire, -0.02, 0, 0);
-    // Clavicle-to-shoulder bridge so shoulders connect smoothly to the bodice/jacket
-    R.segment([0.082, 1.385, 0.002], S.armL.shoulder, female ? 0.040 : 0.046, attire);
-    R.segment([-0.082, 1.385, 0.002], S.armR.shoulder, female ? 0.040 : 0.046, attire);
-    // Neck + white dress-shirt collar (or pearl necklace for female concert gown)
-    const H = S.head;
-    const neckBase = [0, 1.430, -0.006], neckTop = [H.pos[0], H.pos[1] - 0.045, H.pos[2]];
-    if (female) {
-      R.segment(neckBase, neckTop, 0.030, skin);
-      for (let i = -3; i <= 3; i++) {
-        const a = i * 0.28;
-        R.ball([Math.sin(a) * 0.048, 1.422 - Math.cos(a) * 0.012, -0.046 * Math.cos(a)], [.0048, .0048, .0048], pearl, 0.6);
-      }
-    } else {
-      const collarTop = neckBase.map((v, i) => v + (neckTop[i] - v) * 0.30);
-      R.segment(neckBase, collarTop, 0.040, shirt);
-      R.segment(neckBase, neckTop, 0.035, skin);
-    }
-    // Refined adult head & face
-    const HS = female ? [.069, .099, .083] : [.076, .107, .090];
-    const FS = [HS[0] / .112, HS[1] / .148, HS[2] / .128];
-    const sc = p => [p[0] * FS[0], p[1] * FS[1], p[2] * FS[2]];
-    const hp = p => {
-      const q = sc(p);
-      const cr = Math.cos(H.roll), sr = Math.sin(H.roll), px = q[0] * cr - q[1] * sr, py = q[0] * sr + q[1] * cr;
-      const c = Math.cos(H.pitch), s = Math.sin(H.pitch), cy = Math.cos(H.yaw), sy = Math.sin(H.yaw);
-      const y = py * c - q[2] * s, z = py * s + q[2] * c;
-      return [H.pos[0] + px * cy + z * sy, H.pos[1] + y, H.pos[2] + z * cy - px * sy];
-    };
-    R.setFaceDetail?.(true);
-    R.piece('head', H.pos, HS, skinLight, H.pitch, H.yaw, H.roll);
-    R.piece('hair', hp([0, 0.004, 0]), sc([.120, .150, .135]), hairCol, H.pitch, H.yaw, H.roll);
-    if (female) {
-      R.ball(hp([0, -0.022, -0.135]), sc([.054, .052, .048]), hairCol);
-      for (const x of [-1, 1]) {
-        R.segment(hp([x * 0.098, 0.025, -0.020]), hp([x * 0.096, -0.135, -0.025]), 0.020, hairCol);
-        R.ball(hp([x * 0.112, -0.036, -0.005]), [.0055, .0055, .0055], pearl, 0.7);
-      }
-    }
-    R.piece('nose', hp([0, -0.012, 0.122]), sc([.015, .032, .019]), skinLight, H.pitch, H.yaw, H.roll);
-    for (const x of [-1, 1]) {
-      const ex = x * 0.04;
-      R.segment(hp([ex - 0.017, 0.010, 0.113]), hp([ex, 0.005, 0.120]), 0.0018, lash);
-      R.segment(hp([ex, 0.005, 0.120]), hp([ex + 0.017, 0.009, 0.114]), 0.0018, lash);
-      R.segment(hp([ex - 0.020, 0.042, 0.118]), hp([ex + 0.018, 0.045, 0.118]), 0.0022, hairCol);
-      R.piece('joint', hp([x * 0.109, -0.008, -0.008]), sc([.012, .03, .022]), skin, H.pitch, H.yaw, H.roll);
-    }
-    R.segment(hp([-0.018, -0.074, 0.113]), hp([0.018, -0.074, 0.113]), 0.0032, lipCol);
-    R.setFaceDetail?.(false);
-
-    // Arms (shared BowHand.drawArm with unified .044 forearm!)
-    window.BowHand.drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
-    window.BowHand.drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
-    drawHands(R, S, female);
-    if (S.kind === 'flute') drawFlute(R, S); else drawOboe(R, S);
-  }
-
+  const drawHands = window.WindHands.handDrawer();
   function draw(R, S, opts) {
-    const female = opts?.female !== undefined ? !!opts.female : (S.kind === 'flute');
-    const gown = opts?.gown || (S.kind === 'flute' ? [.052, .058, .105] : [.115, .042, .058]);
-    if (female) {
-      R.piece('torso', [0, 0.52, 0.006], [.225, .44, .185], gown);
-      R.piece('torso', [0, 0.16, 0.004], [.275, .14, .225], gown);
-      for (const s of [-1, 1]) R.piece('shoe', [s * 0.095, 0.032, -0.068], [.046, .032, .126], ebony, 0, Math.PI, 0);
-    } else {
-      for (const s of [-1, 1]) {
-        const hip = [s * 0.092, 0.96, 0], knee = [s * 0.100, 0.51, -0.012], ankle = [s * 0.105, 0.072, 0.008];
-        R.segment(hip, knee, 0.064, suit);
-        R.segment(knee, ankle, 0.046, suit);
-        R.piece('joint', knee, [.052, .052, .052], suit);
-        R.piece('shoe', [s * 0.105, 0.036, -0.070], [.054, .038, .136], ebony, 0, Math.PI, 0);
-      }
-    }
-    if (S.expression && R.withTransform) return R.withTransform(S.expression.frame, () => drawUpperBody(R, S, opts));
-    return drawUpperBody(R, S, opts);
+    return window.WindHands.drawPlayer(R, S, opts, {
+      female: S.kind === 'flute', gown: S.kind === 'flute' ? [.052, .058, .105] : [.115, .042, .058], ebony,
+      necklace: true, roll: true, ears: true, hands: drawHands, instrument: S.kind === 'flute' ? drawFlute : drawOboe,
+    });
   }
 
   return { plan, stateAt, draw, instrumentFrame, FLUTE_KEYS, OBOE_KEYS, FINGER_LEN, THUMB_LEN, ARM_LEN };

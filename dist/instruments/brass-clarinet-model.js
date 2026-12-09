@@ -139,23 +139,9 @@ window.BrassClarinetEngine = (() => {
     return { kind: P.kind, time: tc, frame: F, keys, expression, head, handL, handR, armL, armR };
   }
 
-  const brass = [.86, .68, .28], brassBright = [.96, .80, .38], silver = [.84, .86, .90], ebony = [.032, .034, .042],
-    skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.048, .050, .062], shirt = [.86, .85, .82], hairC = [.07, .055, .048], lash = [.20, .12, .10];
+  const brass = [.86, .68, .28], brassBright = [.96, .80, .38], silver = [.84, .86, .90], ebony = [.032, .034, .042];
 
-  const handSkins = new WeakMap();
-  function drawHands(R, S, female) {
-    let pair = handSkins.get(R);
-    if (!pair) {
-      pair = [window.ViolinFingerSkin.create(false, true, true, true), window.ViolinFingerSkin.create(false, true, false, true)];
-      pair[0].thumb.skinBaseT = 0.65;
-      pair[1].thumb.skinBaseT = 0.65;
-      handSkins.set(R, pair);
-    }
-    const tr = female ? THUMB_RADII_F : THUMB_RADII;
-    pair[0].thumb.radii = tr; pair[1].thumb.radii = tr;
-    R.dynamicMesh(S.kind + '-hand-0', window.ViolinFingerSkin.update(pair[0], S.handL), skin);
-    R.dynamicMesh(S.kind + '-hand-1', window.ViolinFingerSkin.update(pair[1], S.handR), skin);
-  }
+  const drawHands = window.WindHands.handDrawer();
 
   function drawTrumpet(R, S) {
     const F = S.frame, k = S.keys;
@@ -201,69 +187,11 @@ window.BrassClarinetEngine = (() => {
     }
   }
 
-  function drawUpperBody(R, S, opts) {
-    const female = opts?.female !== undefined ? !!opts.female : (S.kind === 'clarinet');
-    const gown = opts?.gown || [.048, .072, .085];
-    const attire = female ? gown : suit;
-    const hairCol = female ? [.115, .068, .046] : hairC;
-    const pearl = [.94, .90, .82];
-    const br = 1 + S.expression.breath * 0.012;
-    R.piece('torso', [0, 0.95, 0.010], [female ? .146 : .164, .102, female ? .106 : .114], attire);
-    R.piece('jacket', [0, 1.18, 0.012], [(female ? .166 : .194) * br, .254, (female ? .114 : .132) * br], attire, -0.02, 0, 0);
-    R.segment([0.082, 1.385, 0.002], S.armL.shoulder, female ? 0.040 : 0.046, attire);
-    R.segment([-0.082, 1.385, 0.002], S.armR.shoulder, female ? 0.040 : 0.046, attire);
-    const H = S.head, neckBase = [0, 1.430, -0.006], neckTop = [H.pos[0], H.pos[1] - 0.045, H.pos[2]];
-    if (female) R.segment(neckBase, neckTop, 0.030, skin);
-    else { R.segment(neckBase, add(neckBase, mul(sub(neckTop, neckBase), 0.30)), 0.040, shirt); R.segment(neckBase, neckTop, 0.035, skin); }
-    const HS = female ? [.069, .099, .083] : [.076, .107, .090], FS = [HS[0] / .112, HS[1] / .148, HS[2] / .128];
-    const sc = p => [p[0] * FS[0], p[1] * FS[1], p[2] * FS[2]];
-    const hp = p => {
-      const q = sc(p), c = Math.cos(H.pitch), s = Math.sin(H.pitch), cy = Math.cos(H.yaw), sy = Math.sin(H.yaw);
-      const y = q[1] * c - q[2] * s, z = q[1] * s + q[2] * c;
-      return [H.pos[0] + q[0] * cy + z * sy, H.pos[1] + y, H.pos[2] + z * cy - q[0] * sy];
-    };
-    R.setFaceDetail?.(true);
-    R.piece('head', H.pos, HS, skinLight, H.pitch, H.yaw, H.roll);
-    R.piece('hair', hp([0, 0.004, 0]), sc([.120, .150, .135]), hairCol, H.pitch, H.yaw, H.roll);
-    if (female) {
-      R.ball(hp([0, -0.022, -0.135]), sc([.054, .052, .048]), hairCol);
-      for (const x of [-1, 1]) {
-        R.segment(hp([x * 0.098, 0.025, -0.020]), hp([x * 0.096, -0.135, -0.025]), 0.020, hairCol);
-        R.ball(hp([x * 0.112, -0.036, -0.005]), [.0055, .0055, .0055], pearl, 0.7);
-      }
-    }
-    R.piece('nose', hp([0, -0.012, 0.122]), sc([.015, .032, .019]), skinLight, H.pitch, H.yaw, H.roll);
-    for (const x of [-1, 1]) {
-      const ex = x * 0.04;
-      R.segment(hp([ex - 0.017, 0.010, 0.113]), hp([ex, 0.005, 0.120]), 0.0018, lash);
-      R.segment(hp([ex, 0.005, 0.120]), hp([ex + 0.017, 0.009, 0.114]), 0.0018, lash);
-      R.segment(hp([ex - 0.020, 0.042, 0.118]), hp([ex + 0.018, 0.045, 0.118]), 0.0022, hairCol);
-    }
-    R.segment(hp([-0.018, -0.074, 0.113]), hp([0.018, -0.074, 0.113]), 0.0032, female ? [.74, .34, .36] : [.62, .38, .33]);
-    R.setFaceDetail?.(false);
-    window.BowHand.drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
-    window.BowHand.drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
-    drawHands(R, S, female);
-    if (S.kind === 'trumpet') drawTrumpet(R, S); else drawClarinet(R, S);
-  }
-
   function draw(R, S, opts) {
-    const female = opts?.female !== undefined ? !!opts.female : (S.kind === 'clarinet');
-    const gown = opts?.gown || [.048, .072, .085];
-    if (female) {
-      R.piece('torso', [0, 0.52, 0.006], [.225, .44, .185], gown);
-      R.piece('torso', [0, 0.16, 0.004], [.275, .14, .225], gown);
-      for (const s of [-1, 1]) R.piece('shoe', [s * 0.095, 0.032, -0.068], [.046, .032, .126], ebony, 0, Math.PI, 0);
-    } else {
-      for (const s of [-1, 1]) {
-        const hip = [s * 0.092, 0.96, 0], knee = [s * 0.100, 0.51, -0.012], ankle = [s * 0.105, 0.072, 0.008];
-        R.segment(hip, knee, 0.064, suit); R.segment(knee, ankle, 0.046, suit);
-        R.piece('joint', knee, [.052, .052, .052], suit);
-        R.piece('shoe', [s * 0.105, 0.036, -0.070], [.054, .038, .136], ebony, 0, Math.PI, 0);
-      }
-    }
-    if (S.expression && R.withTransform) return R.withTransform(S.expression.frame, () => drawUpperBody(R, S, opts));
-    return drawUpperBody(R, S, opts);
+    return window.WindHands.drawPlayer(R, S, opts, {
+      female: S.kind === 'clarinet', gown: [.048, .072, .085], ebony,
+      hands: drawHands, instrument: S.kind === 'trumpet' ? drawTrumpet : drawClarinet,
+    });
   }
 
   return { plan, stateAt, draw };

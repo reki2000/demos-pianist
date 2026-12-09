@@ -12,38 +12,9 @@ window.HarpBassPercEngine = (() => {
   const gold = [.82, .66, .28], goldBright = [.96, .80, .38], spruce = [.76, .58, .34], maple = [.52, .26, .11],
     rosewood = [.36, .16, .09], copper = [.76, .42, .22], drumHead = [.90, .86, .76],
     ebony = [.032, .034, .042], ivory = [.92, .90, .84], redStr = [.82, .18, .18], blueStr = [.18, .32, .78],
-    skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.048, .050, .062], shirt = [.86, .85, .82],
-    hairM = [.07, .055, .048], hairF = [.115, .068, .046], lash = [.20, .12, .10], pearl = [.94, .90, .82];
+    { skin, suit, shirt, hairC: hairM, hairF } = WH;
 
-  function drawHead(R, pos, pitch, yaw, female) {
-    const HS = female ? [.069, .099, .083] : [.076, .107, .090];
-    const FS = [HS[0] / .112, HS[1] / .148, HS[2] / .128];
-    const sc = p => [p[0] * FS[0], p[1] * FS[1], p[2] * FS[2]];
-    const hp = p => {
-      const q = sc(p), c = Math.cos(pitch), s = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const y = q[1] * c - q[2] * s, z = q[1] * s + q[2] * c;
-      return [pos[0] + q[0] * cy + z * sy, pos[1] + y, pos[2] + z * cy - q[0] * sy];
-    };
-    const hc = female ? hairF : hairM;
-    R.setFaceDetail?.(true);
-    R.piece('head', pos, HS, skinLight, pitch, yaw, 0);
-    R.piece('hair', hp([0, 0.004, 0]), sc([.120, .150, .135]), hc, pitch, yaw, 0);
-    if (female) {
-      R.ball(hp([0, -0.022, -0.135]), sc([.054, .052, .048]), hc);
-      for (const x of [-1, 1]) {
-        R.segment(hp([x * 0.098, 0.025, -0.020]), hp([x * 0.096, -0.135, -0.025]), 0.020, hc);
-        R.ball(hp([x * 0.112, -0.036, -0.005]), [.0055, .0055, .0055], pearl, 0.7);
-      }
-    }
-    R.piece('nose', hp([0, -0.012, 0.122]), sc([.015, .032, .019]), skinLight, pitch, yaw, 0);
-    for (const x of [-1, 1]) {
-      const ex = x * 0.04;
-      R.segment(hp([ex - 0.017, 0.010, 0.113]), hp([ex, 0.005, 0.120]), 0.0018, lash);
-      R.segment(hp([ex, 0.005, 0.120]), hp([ex + 0.017, 0.009, 0.114]), 0.0018, lash);
-    }
-    R.segment(hp([-0.018, -0.074, 0.113]), hp([0.018, -0.074, 0.113]), 0.0032, female ? [.74, .34, .36] : [.62, .38, .33]);
-    R.setFaceDetail?.(false);
-  }
+  const drawHead = (R, pos, pitch, yaw, female) => WH.drawHead(R, { pos, pitch, yaw, roll: 0 }, female, female ? hairF : hairM);
 
   const { FINGER_LEN: HARP_FL, THUMB_LEN: HARP_TL, THUMB_RADII_F: HARP_TR_F, FINGER_RADII_F: HARP_FR_F, ROOT: HARP_ROOT } = WH;
   const HARP_TR_M = [.0090, .0076, .0063];
