@@ -28,7 +28,7 @@ window.WindHands = (() => {
   const ARM_LEN = [0.275, 0.255];
 
   const resultant = (L, q) => [L[0] + L[1] * Math.cos(q) + L[2] * Math.cos(1.67 * q), L[1] * Math.sin(q) + L[2] * Math.sin(1.67 * q)];
-  function solveFinger(base, target, L, hint) {
+  function solveFinger(base, target, L, hint, iterations = 18) {
     const v = sub(target, base), dist = Math.hypot(...v);
     const maxD = L[0] + L[1] + L[2] - 1e-6, minD = Math.hypot(...resultant(L, 2.0));
     const reach = clamp(dist, minD, maxD), X = unit(v);
@@ -36,7 +36,7 @@ window.WindHands = (() => {
     if (Math.hypot(...Y) < 1e-6) Y = cross(X, [0, 1, 0]);
     Y = unit(Y);
     let lo = 0, hi = 2.0;
-    for (let i = 0; i < 18; i++) { const q = (lo + hi) / 2; if (Math.hypot(...resultant(L, q)) > reach) lo = q; else hi = q; }
+    for (let i = 0; i < iterations; i++) { const q = (lo + hi) / 2; if (Math.hypot(...resultant(L, q)) > reach) lo = q; else hi = q; }
     const q = (lo + hi) / 2, [a, b] = resultant(L, q), ang = Math.atan2(b, a), pts = [base];
     for (let j = 0; j < 3; j++) {
       const th = ang - (j === 0 ? 0 : j === 1 ? q : 1.67 * q);
@@ -45,9 +45,9 @@ window.WindHands = (() => {
     return { points: pts, lengths: L, error: Math.hypot(...sub(pts[3], target)), target };
   }
 
-  function solveArm(S, W, hint) {
-    const [L1, L2] = ARM_LEN, v = sub(W, S), dist = Math.hypot(...v), dir = unit(v);
-    const d = clamp(dist, 0.04, L1 + L2 - 1e-5);
+  function solveArm(S, W, hint, [L1, L2] = ARM_LEN, minReach = 0.04, slack = 1e-5) {
+    const v = sub(W, S), dist = Math.hypot(...v), dir = unit(v);
+    const d = clamp(dist, minReach, L1 + L2 - slack);
     const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
     let bend = sub(hint, mul(dir, dot(hint, dir)));
     if (Math.hypot(...bend) < 1e-6) bend = cross(dir, [0, 0, 1]);
