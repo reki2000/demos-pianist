@@ -1,8 +1,4 @@
 {
-  "violin-gl.js": {
-    "upstream": "ce2ac51a132a8c5e42f254f50e1f070b77530a1a69182c057180add5f7d2282d",
-    "integrated": "2a865fb5a582533884ae91f19f915236aa6ca68b57ec97a01b5172bbac854a0b"
-  },
   "guitar-model.js": {
     "upstream": "980c261eac805797a9b4299dd66ea6c16aa2bffc3d26644574499b9bc17f682e",
     "integrated": "7233fcf7ea38e925e31e26eb6ef96c6d1367c27f7abfa5bcc189d5a797721b0b"

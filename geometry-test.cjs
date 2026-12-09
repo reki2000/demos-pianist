@@ -1,6 +1,6 @@
 'use strict';
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), crypto = require('node:crypto');
-function inspect(source) {
+function inspect(source, profile) {
   let bound, matrix, normal, color;
   const draws = [], gl = { VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
     ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7, TRIANGLES: 8,
@@ -15,7 +15,7 @@ function inspect(source) {
     drawArrays: (_, __, count) => draws.push({ vertices: bound.data, matrix, normal, color, triangles: count / 3 }),
   };
   const c = { window: {} }; vm.createContext(c); vm.runInContext(source, c);
-  const R = c.window.RecitalGL.create({ getContext: () => gl });
+  const R = c.window.RecitalGL.create({ getContext: () => gl }, profile);
   R.setFaceDetail?.(true);
   for (const name of ['head', 'hair', 'nose', 'joint']) R.piece(name, [.1, 1.7, .2], [.012, .03, .022], [.74, .55, .43], .2, .4, .1);
   for (const radius of [.0016, .002, .0028, .0032, .0037, .0042]) R.segment([0, 1.8, .1], [.02, 1.8, .12], radius, [.2, .12, .1]);
@@ -44,18 +44,20 @@ function instrumentMesh(file, source) {
   return { triangles: mesh.length / 18, bounds };
 }
 const modelFiles = ['dist/instruments/violin-model.js', 'dist/instruments/cello-model.js'];
-const files = ['dist/gl.js', 'dist/instruments/violin-gl.js'];
+// Renderer profiles of dist/gl.js: the piano default and the lighter 'strings' shell profile.
+const files = ['dist/gl.js', 'dist/gl.js#strings'];
+const profileOf = file => file.split('#')[1];
 if (process.argv[2] === '--baseline') {
   // node geometry-test.cjs --baseline /path/to/reviewed/pre-reduction/renderers
   assert(process.argv[3], 'Supply a reviewed baseline renderer directory');
-  const baseline = Object.fromEntries(files.map(file => [file, inspect(fs.readFileSync(process.argv[3] + '/' + file.split('/').at(-1), 'utf8'))]));
+  const baseline = Object.fromEntries(files.map(file => [file, inspect(fs.readFileSync(process.argv[3] + '/gl.js', 'utf8'), profileOf(file))]));
   for (const file of modelFiles) baseline[file] = instrumentMesh(file, fs.readFileSync(process.argv[3] + '/' + file.split('/').at(-1), 'utf8'));
   fs.writeFileSync('geometry-baseline.json', JSON.stringify(baseline, null, 2) + '\n');
 } else {
   const baseline = JSON.parse(fs.readFileSync('geometry-baseline.json', 'utf8'));
   const report = {};
   for (const file of files) {
-    const result = inspect(fs.readFileSync(file, 'utf8'));
+    const result = inspect(fs.readFileSync('dist/gl.js', 'utf8'), profileOf(file));
     assert.equal(result.faceHash, baseline[file].faceHash, file + ': face geometry, normals, transforms or colors changed');
     assert(result.bodyTriangles < baseline[file].bodyTriangles * .6, file + ': body budget regressed');
     report[file] = { faceUnchanged: true, before: baseline[file].bodyTriangles, after: result.bodyTriangles };

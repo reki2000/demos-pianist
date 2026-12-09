@@ -11,10 +11,8 @@
  * frame is the one presented. Piano playback is paused on switch-away
  * and its position/song are preserved.
  *
- * Renderer note: instruments/violin-gl.js (loaded before this file)
- * rebinds window.RecitalGL to the violin module's renderer, which is
- * the host renderer plus R.oriented() — the piano's own renderer
- * instance was already created from the host gl.js by app.js.
+ * Renderer note: the shell creates its own RecitalGL instance on the
+ * piano's canvas with the lighter 'strings' mesh profile.
  *
  * Guitar fingering plans are expensive (beam search, seconds per
  * song): instruments/guitar-plans.js ships them precomputed and the
@@ -520,7 +518,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
   const sharedGL = $('scene').getContext('webgl');
   const previousProgram = sharedGL && typeof sharedGL.getParameter === 'function' ? sharedGL.getParameter(sharedGL.CURRENT_PROGRAM) : null;
-  if (!renderer) { try { renderer = window.RecitalGL.create($('scene')); attachCelloMesh(renderer); } catch (e) { return; } }
+  if (!renderer) { try { renderer = window.RecitalGL.create($('scene'), 'strings'); attachCelloMesh(renderer); } catch (e) { return; } }
   const t = currentTime();
   // Avoid redundant pose computation for modes whose camera does not track hands.
   const needsPose = active.id !== 'cello' && !['quartet', 'ensemble', 'harp', 'bass', 'percussion'].includes(active.id);
