@@ -2,7 +2,7 @@
 // Probe both sides of every compiled carriage key and finger target transition.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 global.window = globalThis;
-for (const f of ['guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-plans']) {
+for (const f of ['kin', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-plans']) {
   vm.runInThisContext(fs.readFileSync('dist/instruments/' + f + '.js', 'utf8'), { filename: f });
 }
 const G = GuitarMotion, N = GuitarHands;

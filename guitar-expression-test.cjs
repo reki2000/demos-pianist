@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 global.window = globalThis;
-for (const f of ['hand-surface', 'violin-skin', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-plans']) {
+for (const f of ['kin', 'hand-surface', 'violin-skin', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-plans']) {
   vm.runInThisContext(fs.readFileSync('dist/instruments/' + f + '.js', 'utf8'), { filename: f });
 }
 const G = GuitarMotion, N = GuitarHands, M = GuitarModel;

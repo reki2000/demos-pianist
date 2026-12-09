@@ -2,7 +2,7 @@
 // Offline elbow fitting on the compiled left-hand track. No musical data,
 // phalanx lengths or fingertip targets change; only cached elbow swivels fit.
 const fs=require('node:fs'),vm=require('node:vm');global.window=globalThis;
-for(const n of ['bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion'])vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'));
+for(const n of ['kin','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion'])vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'));
 const N=ViolinMotion.NH;
 const sourceIndex=process.argv.indexOf('--from');
 const selected=process.argv.slice(2).filter((s,i,a)=>s!=='--from'&&a[i-1]!=='--from');
@@ -18,7 +18,7 @@ function fit(P,key,reference=key.x[11]){
 for(const song of VIOLIN_SONGS){
  if(selected.length&&!selected.includes(song.id))continue;
  const P=ViolinMotion.plan(song),entry=VIOLIN_HAND_FRAMES.songs[song.id],keys=entry.keys;
- if(entry.signature!==JSON.stringify(P.notes))throw Error('Notes changed: '+song.id);
+ const signature=N.signature(P);if((entry.signature.length>16?Kin.digest(entry.signature):entry.signature)!==signature)throw Error('Notes changed: '+song.id);entry.signature=signature;
  let previous=0;for(let i=0;i<keys.length;i++){const b=fit(P,keys[i],previous);previous=b.angle;if(i%250===0)console.error(song.id,i,'/',keys.length,'depth',b.depth);}
  for(let pass=0;pass<12;pass++){
   const times=new Set([0,song.duration]);for(let t=0;t<song.duration;t+=1/30)times.add(t);for(const n of P.notes)for(const t of [n.t0,n.t0+n.dur/2,n.t1])times.add(t);

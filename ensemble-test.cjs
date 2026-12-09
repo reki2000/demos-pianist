@@ -2,7 +2,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 global.window = globalThis;
 for (const n of [
-  'bow-hand', 'hand-surface', 'violin-skin',
+  'kin', 'bow-hand', 'hand-surface', 'violin-skin',
   'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
   'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
   'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model',

@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');global.window=globalThis;
-for(const f of ['guitar-songs','guitar-fingering','guitar-motion','guitar-model','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
+for(const f of ['kin','guitar-songs','guitar-fingering','guitar-motion','guitar-model','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
 vm.runInThisContext(fs.readFileSync('dist/gl.js','utf8'));
 const G=GuitarMotion,range=()=>({min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]}),bounds={body:range(),board:range(),nut:range()},draws={body:0,board:0};let buffer,matrix,color;
 const gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,DYNAMIC_DRAW:9,FLOAT:7,TRIANGLES:8,createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},getAttribLocation:()=>0,getUniformLocation:(_,n)=>n,createBuffer:()=>({}),bindBuffer:(_,b)=>buffer=b,bufferData:(_,d)=>buffer.data=d,bufferSubData:(_,__,d)=>buffer.data=d,enableVertexAttribArray(){},vertexAttribPointer(){},uniformMatrix4fv:(_,__,m)=>matrix=m,uniformMatrix3fv(){},uniform3fv:(name,c)=>{if(name==='uC')color=c;},uniform1f(){},drawArrays:(_,__,count)=>{

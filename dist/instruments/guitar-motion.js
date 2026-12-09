@@ -28,9 +28,7 @@
  * string at the soundhole.
  */
 window.GuitarMotion = (() => {
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = v => { v = clamp(v, 0, 1); return v * v * v * (v * (v * 6 - 15) + 10); };
-const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, s) => a.map(v => v * s), dot = (a, b) => a.reduce((r, v, i) => r + v * b[i], 0), unit = a => mul(a, 1 / (Math.hypot(...a) || 1));
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const K = window.Kin, { clamp, smooth, add, sub, mul, dot, unit, cross } = K;
 
 const SCALE = 0.650;
 const NUT = [0.454, 1.341, -0.376];
@@ -67,35 +65,11 @@ const bridgePoint = string => stringPoint(string, SCALE, 0.004);
 /* Finger segment lengths (anatomical digits: thumb, index..little). */
 const LENGTHS = [[.030,.023,.018],[.0368,.0224,.016],[.0416,.0256,.0176],[.0384,.024,.0168],[.0304,.0192,.0136]];
 const REST_CURL = [0.5, 0.62, 0.68, 0.74, 0.8]; // PIP curl of a relaxed finger, thumb..little
-/* Solve a 3-segment finger from base to target. Points are built from
- * angles (pianist's resultant construction), so segment lengths are
- * exact and the tip lands on the target whenever it is reachable.
- * extraCurl adds PIP bend (resting fingers), moving the tip off target. */
-function resultant(ls, q) { return [ls[0] + ls[1] * Math.cos(q) + ls[2] * Math.cos(q * 1.65), -ls[1] * Math.sin(q) - ls[2] * Math.sin(q * 1.65)]; }
-/* The finger bends in the plane spanned by (base->target) and bendHint:
- * e1 points at the target, e2 is the flexion direction inside that
- * plane. The 2D resultant construction then lands the tip exactly on
- * the target whenever the distance is within the finger's reach. */
+/* Solve a 3-segment finger from base to target (Kin.finger: PIP q, DIP
+ * 1.65q in the plane of base->target and bendHint). extraCurl adds PIP
+ * bend (resting fingers), moving the tip off target. */
 function solveFinger(base, target, digit, bendHint, extraCurl = 0) {
-  const ls = LENGTHS[digit];
-  const v = sub(target, base), d = Math.hypot(...v);
-  const maxD = ls[0] + ls[1] + ls[2] - 1e-6, minD = Math.hypot(...resultant(ls, 1.82));
-  const reach = clamp(d, minD, maxD);
-  let lo = 0, hi = 1.82;
-  for (let i = 0; i < 18; i++) { const q = (lo + hi) / 2; if (Math.hypot(...resultant(ls, q)) > reach) lo = q; else hi = q; }
-  const q = clamp((lo + hi) / 2 + extraCurl, 0, 1.82);
-  const r = resultant(ls, q);
-  const e1 = unit(v);
-  let e2 = sub(bendHint, mul(e1, dot(bendHint, e1)));
-  if (Math.hypot(...e2) < 1e-5) e2 = sub([0, -1, 0], mul(e1, -e1[1]));
-  e2 = unit(e2);
-  const ang = -Math.atan2(r[1], r[0]); // rotate the resultant onto e1
-  const points = [base];
-  for (let i = 0; i < 3; i++) {
-    const a = ang - (i === 0 ? 0 : i === 1 ? q : q * 1.65);
-    points.push(add(points[i], add(mul(e1, ls[i] * Math.cos(a)), mul(e2, ls[i] * Math.sin(a)))));
-  }
-  return { points, lengths: ls, angles: [ang, q, q * 0.65], error: Math.hypot(...sub(points[3], target)), target, contact: extraCurl === 0 };
+  return { ...K.finger(base, target, LENGTHS[digit], bendHint, { extraCurl, fallback: [1, 0, 0] }), contact: extraCurl === 0 };
 }
 
 // Compile a fretting choreography independently of the pluck clock. Lower
@@ -390,14 +364,7 @@ function poseLegacy(plan, t, solve = true) {
   // Arms: shoulders fixed to the torso, two-bone IK with exact lengths.
   const sway = 0.012 * Math.sin(t * 0.45), lean = 0.05 + 0.02 * Math.sin(t * 0.23 + 1.2);
   const shL = [0.205, 1.435 + sway * 0.3, -0.055], shR = [-0.205, 1.435 - sway * 0.3, -0.055]; // planning sides mirrored (see header): shL renders as the anatomical left shoulder
-  const armIK = (S, W, out) => {
-    const L1 = 0.315, L2 = 0.30, d = clamp(Math.hypot(...sub(W, S)), 0.1, L1 + L2 - 0.002);
-    const dir = unit(sub(W, S));
-    const a = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
-    const bend = unit(sub(out, mul(dir, dot(out, dir))));
-    const E = add(add(S, mul(dir, L1 * Math.cos(a))), mul(bend, L1 * Math.sin(a)));
-    return { shoulder: S, elbow: E, wrist: W, lengths: [L1, L2], error: Math.abs(Math.hypot(...sub(W, E)) - L2) };
-  };
+  const armIK = (S, W, out) => K.arm(S, W, 0.315, 0.30, out, { min: 0.1 });
   const wristL = add(palm, mul(n, -0.012));
   const wristR = add(rhBase, add(mul(w, -0.016), mul(n, 0.014)));
   const arms = [armIK(shL, wristL, [1, -0.5, 0.25]), armIK(shR, wristR, [-1, -0.6, -0.1])];
@@ -418,16 +385,7 @@ function rotXYZ(p, rx, ry, rz) {
   c = Math.cos(rz); s = Math.sin(rz); [x, y] = [x * c - y * s, x * s + y * c];
   return [x, y, z];
 }
-function solveArm2(S, W, hint) {
-  const L1 = 0.315, L2 = 0.30, v = sub(W, S), distance = Math.hypot(...v), dir = unit(v);
-  const d = clamp(distance, 0.015, L1 + L2 - 1e-6);
-  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
-  let bend = sub(hint, mul(dir, dot(hint, dir)));
-  if (Math.hypot(...bend) < 1e-6) bend = cross(dir, [0, 0, 1]);
-  bend = unit(bend);
-  const E = add(add(S, mul(dir, a)), mul(bend, Math.sqrt(Math.max(0, L1 * L1 - a * a))));
-  return { shoulder: S, elbow: E, wrist: W, lengths: [L1, L2], error: Math.abs(distance - d) };
-}
+const solveArm2 = (S, W, hint) => K.arm(S, W, 0.315, 0.30, hint, { min: 0.015, slack: 1e-6 });
 // Two-pole low-pass phrasing track compiled once per plan (30 Hz).
 // Drives realistic classical-guitarist upper-body phrasing, head nods,
 // and dynamic gaze between the fretboard, soundhole, and lyrical swells.

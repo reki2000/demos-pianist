@@ -20,19 +20,7 @@
  * blend over ~90ms just before the new note; the elbow follows.
  */
 window.ViolinMotion = (() => {
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const smooth = v => { v = clamp(v, 0, 1); return v * v * v * (v * (v * 6 - 15) + 10); };
-const mix = (a, b, u) => a + (b - a) * u;
-const add = (a, b) => a.map((v, i) => v + b[i]);
-const sub = (a, b) => a.map((v, i) => v - b[i]);
-const mul = (a, s) => a.map(v => v * s);
-const dot = (a, b) => a.reduce((r, v, i) => r + v * b[i], 0);
-const unit = a => mul(a, 1 / (Math.hypot(...a) || 1));
-const rotAxis = (v, axis, ang) => { // Rodrigues
-  const c = Math.cos(ang), s = Math.sin(ang);
-  return add(add(mul(v, c), mul(cross(axis, v), s)), mul(axis, dot(axis, v) * (1 - c)));
-};
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const K = window.Kin, { clamp, smooth, mix, add, sub, mul, dot, unit, rotAxis, cross } = K;
 
 // Selected proportion B: shorten the four left fingers by 20%; palm/thumb stay unchanged.
 const FINGER_LENGTHS = window.BowHand.dimensions.fingers;
@@ -48,42 +36,10 @@ const A0 = unit([0.788, 0, 0.616]);           // bow axis at zero tilt (frog -> 
 // -X/+Z — the drawn right hand. The mirrored A0 put the frog at the
 // scroll end and the right arm crossed the body to reach it.
 
-function solveChain(root, target, ls, bendHint) {
-  // Planar 3-segment IK in the plane spanned by the reach direction and
-  // bendHint; PIP bends q, DIP 1.65q (the pianist's linked-curl model).
-  const v = sub(target, root);
-  const d0 = Math.hypot(...v);
-  const X = unit(v);
-  let Y = sub(bendHint, mul(X, dot(bendHint, X)));
-  Y = unit(Math.hypot(...Y) < 1e-6 ? cross(X, [0, 0, 1]) : Y);
-  const resultant = q => [ls[0] + ls[1] * Math.cos(q) + ls[2] * Math.cos(q * 1.65),
-                          -ls[1] * Math.sin(q) - ls[2] * Math.sin(q * 1.65)];
-  const maxD = ls[0] + ls[1] + ls[2] - 1e-6;
-  const minD = Math.hypot(...resultant(1.82));
-  const reach = clamp(d0, minD, maxD);
-  let lo = 0, hi = 1.82;
-  for (let i = 0; i < 18; i++) { const q = (lo + hi) / 2; if (Math.hypot(...resultant(q)) > reach) lo = q; else hi = q; }
-  const q = (lo + hi) / 2, r = resultant(q);
-  const a = -Math.atan2(r[1], r[0]);
-  const pts = [root];
-  const angs = [a, a - q, a - q * 1.65];
-  for (let j = 0; j < 3; j++) {
-    const dir = add(mul(X, Math.cos(angs[j])), mul(Y, Math.sin(angs[j])));
-    pts.push(add(pts[j], mul(dir, ls[j])));
-  }
-  return { points: pts, error: Math.hypot(...sub(pts[3], target)), angles: [a, q, q * 0.65] };
-}
-
-function solveArm(shoulder, wrist, upper, lower, out) {
-  const v = sub(wrist, shoulder), distance = Math.hypot(...v);
-  const d = clamp(distance, Math.abs(upper - lower) + 0.001, upper + lower - 0.002);
-  const dir = unit(v), end = add(shoulder, mul(dir, d));
-  const along = (upper * upper - lower * lower + d * d) / (2 * d);
-  const height = Math.sqrt(Math.max(0, upper * upper - along * along));
-  const perp = unit(sub(out, mul(dir, dot(out, dir))));
-  const elbow = add(add(shoulder, mul(dir, along)), mul(perp, height));
-  return { shoulder, elbow, wrist: end, requestedWrist: wrist, lengths: [upper, lower], error: Math.abs(distance - d) };
-}
+// Planar 3-segment finger (PIP q, DIP 1.65q, the pianist's linked-curl model)
+// and the two-bone left arm, whose wrist is pulled onto the reachable span.
+const solveChain = (root, target, ls, bendHint) => K.finger(root, target, ls, bendHint);
+const solveArm = (shoulder, wrist, upper, lower, out) => K.arm(shoulder, wrist, upper, lower, out, { clampWrist: true });
 
 function lowerBound(arr, t, get) { let a = 0, b = arr.length; while (a < b) { const m = (a + b) >> 1; if (get(arr[m]) < t) a = m + 1; else b = m; } return a; }
 
@@ -467,55 +423,5 @@ function at(P,t){
   S.armL=NH.armOf(L.q,S.armL.shoulder);
   S.debug.arms=[S.armL,S.armR];return S;
 }
-// Optional 30 Hz render stream. Exact at() remains the audit/reference API.
-const CACHE_VERSION=1;
-let POSE_CACHE=null;
-function cacheSchema(v){
-  if(typeof v==='number')return 'n';if(typeof v==='boolean')return 'b';if(typeof v==='string')return 's';if(v===null)return 'z';
-  return Array.isArray(v)?['a',v.map(cacheSchema)]:['o',Object.keys(v),Object.values(v).map(cacheSchema)];
-}
-function cacheFlatten(schema,v,n,s){
-  if(schema==='n'){n.push(Math.fround(v));return;}if(schema==='b'){n.push(v?1:0);return;}if(schema==='s'){s.push(v);return;}if(schema==='z')return;
-  const array=schema[0]==='a',children=array?schema[1]:schema[2];children.forEach((c,i)=>cacheFlatten(c,v[array?i:schema[1][i]],n,s));
-}
-function cacheUnflatten(schema,n,s,cursor){
-  if(schema==='n')return n[cursor.n++];if(schema==='b')return n[cursor.n++]>=.5;if(schema==='s')return s[cursor.s++];if(schema==='z')return null;
-  const array=schema[0]==='a',children=array?schema[1]:schema[2],out=array?[]:{};children.forEach((c,i)=>out[array?i:schema[1][i]]=cacheUnflatten(c,n,s,cursor));return out;
-}
-function cacheView(S){
-  const pad=(a,empty)=>Array.from({length:4},(_,i)=>a[i]??empty);
-  const {frame,...v}=S;
-  return {...v,activeStrings:{count:S.activeStrings.length,values:pad(S.activeStrings,0)},
-    sounding:{count:S.sounding.length,values:pad(S.sounding,{string:0,finger:0,distMm:0,pitch:0})},
-    debug:{...S.debug,activeNotes:{count:S.debug.activeNotes.length,values:pad(S.debug.activeNotes,0)}}};
-}
-function packPose(S){const v=cacheView(S),schema=cacheSchema(v),numbers=[],strings=[];cacheFlatten(schema,v,numbers,strings);return {schema,numbers,strings};}
-const signatureCache=new WeakMap();
-function songSignature(P){if(!signatureCache.has(P))signatureCache.set(P,JSON.stringify([P.song.id,P.song.duration,P.song.notes,P.notes,P.song.harmonics||[]]));return signatureCache.get(P);}
-function cacheStamp(){
-  const source=[atLegacy,at,expressionAt,bowArm,solveChain,solveArm,handDistAt,bowAt,vibrato,plan,clamp,smooth,mix,rotAxis,lowerBound].map(f=>f.toString()).join('\n')+(NH?NH.source():'')+window.BowHand.source()+JSON.stringify([FINGER_LENGTHS,NOMINAL,VIB,BOW_TILT,BOW_LEN,A0,SHIFT_LEAD,window.ViolinModel.GEOM],(k,v)=>typeof v==='function'?v.toString():v)+window.ViolinModel.frame.toString();
-  let h=2166136261;for(let i=0;i<source.length;i++)h=Math.imul(h^source.charCodeAt(i),16777619);return (h>>>0).toString(16);
-}
-function setPoseCache(data){POSE_CACHE=data&&data.version===CACHE_VERSION&&data.stamp===cacheStamp()?data:null;return !!POSE_CACHE;}
-function atCached(P,t){
-  const entry=POSE_CACHE?.solvers?.[HAND_SOLVER]?.[P.song.id];
-  if(!entry||t<0||t>P.song.duration||entry.signature!==songSignature(P))return at(P,t);
-  if(!entry._floats){
-    let bytes;if(typeof atob==='function'){const raw=atob(entry.data);bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));}
-    else if(typeof Buffer!=='undefined')bytes=Uint8Array.from(Buffer.from(entry.data,'base64'));else return at(P,t);
-    entry._floats=new Float32Array(bytes.buffer);
-  }
-  const x=t*30,i=Math.min(entry.frames-1,Math.floor(x)),j=Math.min(entry.frames-1,i+1),u=x-i,n=new Array(entry.width),data=entry._floats;
-  // Fast transitions and ill-conditioned FK intervals are never interpolated.
-  if(u>1e-7 && entry.guard?.[i])return at(P,t);
-  for(let k=0;k<entry.width;k++)n[k]=data[i*entry.width+k]+(data[j*entry.width+k]-data[i*entry.width+k])*u;
-  const S=cacheUnflatten(entry.schema,n,entry.strings[u<.5?i:j],{n:0,s:0});
-  for(const key of ['activeStrings','sounding'])S[key]=S[key].values.slice(0,Math.round(S[key].count));
-  S.debug.activeNotes=S.debug.activeNotes.values.slice(0,Math.round(S.debug.activeNotes.count));S.frame=window.ViolinModel.frame();S.time=t;S.expression=expressionAt(P,t);
-  // Rebuild rigid contacts after cache interpolation instead of stretching fingers.
-  S.handR=window.BowHand.create('violin',S.bow.frogStick,S.bow.axis,S.bow.down);
-  S.armR=bowArm(S.armR.shoulder,S.handR.wrist,S.bow.string);S.debug.arms=[S.armL,S.armR];
-  return S;
-}
-return { expressionAt,bowArm, plan, at, atCached, packPose, songSignature, cacheStamp, setPoseCache, atLegacy, setHandSolver, NH, solveChain, solveArm, handDistAt, bowAt, vibrato, VIB, BOW_TILT, FINGER_LENGTHS, ARM_LENGTHS };
+return { expressionAt,bowArm, plan, at, atCached: at, atLegacy, setHandSolver, NH, solveChain, solveArm, handDistAt, bowAt, vibrato, VIB, BOW_TILT, FINGER_LENGTHS, ARM_LENGTHS };
 })();

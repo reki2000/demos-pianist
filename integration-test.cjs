@@ -30,7 +30,7 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 function freshCtx(files) {
-  files = [DI('bow-hand.js'), DI('hand-surface.js'), DI('violin-skin.js'), ...files];
+  files = [DI('kin.js'), DI('bow-hand.js'), DI('hand-surface.js'), DI('violin-skin.js'), ...files];
   const c = { window: null, console }; c.window = c; vm.createContext(c);
   for (const f of files) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: path.basename(f) });
   return c;
@@ -133,7 +133,7 @@ for (const f of ['dist/gl.js', DI('violin-gl.js')]) {
 // ---- Part G: guitar drawn handedness (posture-test formulation) ----
 let gReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('guitar-songs.js'), DI('guitar-fingering.js'), DI('guitar-motion.js'), DI('guitar-hands.js'), DI('guitar-hand-frames.js'), DI('guitar-skin.js'), DI('guitar-model.js'), DI('guitar-plans.js')]);
+  const c = freshCtx(['dist/gl.js', DI('kin.js'), DI('guitar-songs.js'), DI('guitar-fingering.js'), DI('guitar-motion.js'), DI('guitar-hands.js'), DI('guitar-hand-frames.js'), DI('guitar-skin.js'), DI('guitar-model.js'), DI('guitar-plans.js')]);
   const RG = c.RecitalGL, GM = c.GuitarMotion, GMod = c.GuitarModel, W = RG.toWorld;
   const projFront = projector(RG, [0, 1.25, -3.4], [0, 0.95, -0.15]);
   let frames = 0, worstL = -1e9, worstR = 1e9, projFrames = 0, minScreenGap = 1e9;
@@ -168,7 +168,7 @@ let gReport;
 // ---- Part V: violin drawn handedness (clearance-test (d)) ----------
 let vReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('violin-fingering.js'), DI('violin-songs.js'), DI('violin-skin.js'), DI('violin-model.js'), DI('violin-hand.js'), DI('violin-hand-frames.js'), DI('violin-motion.js'), DI('violin-audio.js'), DI('violin-instrument.js')]);
+  const c = freshCtx(['dist/gl.js', DI('kin.js'), DI('violin-fingering.js'), DI('violin-songs.js'), DI('violin-skin.js'), DI('violin-model.js'), DI('violin-hand.js'), DI('violin-hand-frames.js'), DI('violin-motion.js'), DI('violin-audio.js'), DI('violin-instrument.js')]);
   const RG = c.RecitalGL, I = c.VIOLIN_INSTRUMENT;
   const hp = (Hh, p) => {
     const cr = Math.cos(Hh.roll), sr = Math.sin(Hh.roll), px = p[0] * cr - p[1] * sr, py = p[0] * sr + p[1] * cr;
@@ -215,7 +215,7 @@ let vReport;
 // ---- Part C: cello drawn handedness (geometry-test §7) -------------
 let cReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('cello-fingering.js'), DI('cello-model.js'), DI('cello-motion.js'), DI('cello-songs.js')]);
+  const c = freshCtx(['dist/gl.js', DI('kin.js'), DI('cello-fingering.js'), DI('cello-model.js'), DI('cello-motion.js'), DI('cello-songs.js')]);
   const RG = c.RecitalGL, M = c.CelloModel, Mo = c.CelloMotion;
   const recorder = () => {
     const calls = [];

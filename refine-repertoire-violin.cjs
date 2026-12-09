@@ -2,7 +2,7 @@
 // Offline rendered-skin pass for the new Preludio. Playback only reads the cache.
 process.chdir(__dirname);
 (function refine(iteration=0){
-const fs=require('fs'),vm=require('vm');global.window=globalThis;for(const n of ['guitar-motion','guitar-hands','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+n+'.js','utf8'));
+const fs=require('fs'),vm=require('vm');global.window=globalThis;for(const n of ['kin','guitar-motion','guitar-hands','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+n+'.js','utf8'));
 const N=ViolinMotion.NH,song=VIOLIN_SONGS.find(s=>s.id==='bach-preludio'),P=ViolinMotion.plan(song),keys=N.prepare(P),original=keys.map(q=>q.a.map(a=>a.slice())),skin=ViolinFingerSkin.create(false,true,true),G=ViolinModel.GEOM,board={O:G.O0,U:G.U,V:G.V,W:G.W,top:G.wFB},used=[...new Set(skin.indices)],samples=[];
 const times=new Set([0,song.duration]);for(let t=0;t<song.duration;t+=1/30)times.add(t);for(const n of P.notes)for(const t of [n.t0,n.t0+n.dur/2,n.t1])times.add(t);for(const t of [...times].sort((a,b)=>a-b)){const S=ViolinMotion.atLegacy(P,t);samples.push({t,contacts:S.debug.contacts});}
 const flags=keys.map(q=>ViolinMotion.atLegacy(P,q.t).debug.contacts.map(c=>c.contact)),runs=keys.map(()=>Array(4)),all=[];

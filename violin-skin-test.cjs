@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const n of ['bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion','violin-gl'])vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'),{filename:n});
+for(const n of ['kin','bow-hand','violin-fingering','violin-songs','hand-surface','violin-skin','violin-model','violin-hand','violin-hand-frames','violin-motion','violin-gl'])vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'),{filename:n});
 const skin=ViolinFingerSkin.create(),refs=Object.values(skin),edges=new Map(),G=ViolinModel.GEOM,board={O:G.O0,U:G.U,V:G.V,W:G.W,top:G.wFB};
 assert.equal(skin.indices.length/3,768);assert.equal(skin.positions.length/3,392);
 for(let i=0;i<skin.indices.length;i+=3){const a=Array.from(skin.indices.slice(i,i+3));assert(a.every(v=>Math.floor(v/98)===Math.floor(a[0]/98)),'Finger components joined');for(let j=0;j<3;j++){const x=a[j],y=a[(j+1)%3],key=Math.min(x,y)+':'+Math.max(x,y);const e=edges.get(key)||{count:0,winding:0};e.count++;e.winding+=x<y?1:-1;edges.set(key,e);}}

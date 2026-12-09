@@ -1,7 +1,6 @@
 'use strict';
 window.PianoMotion=(()=>{
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>{v=clamp(v,0,1);return v*v*v*(v*(v*6-15)+10)},mix=(a,b,u)=>a+(b-a)*u;
-const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0),unit=a=>mul(a,1/(Math.hypot(...a)||1));
+const K=window.Kin,{clamp,smooth,mix,add,sub,mul,dot,unit}=K;
 // Nominal acoustic-piano dimensions: 23.5 mm white pitch, 148/95 mm
 // exposed white/black lengths, 14 mm black width, 12 mm black height.
 const scale=.038/.0235;
@@ -27,12 +26,8 @@ function fingerGap(a,b){let gap=Infinity;for(let i=0;i<3;i++)for(let j=0;j<3;j++
 function lower(arr,t){let a=0,b=arr.length;while(a<b){let m=(a+b)>>1;if(arr[m].t<t)a=m+1;else b=m}return a}
 function contactZ(pitch,hand,f,mixed){let i=physical(hand,f);return keyboard.map.get(pitch).black?[-.505,-.461,-.448,-.457,-.502][i]:(mixed?[-.535,-.475,-.479,-.485,-.530]:[-.562,-.535,-.521,-.529,-.551])[i]}
 function keyPoint(pitch,press=1,zOverride){let k=keyboard.map.get(pitch);return[k.x,keyboard.whiteTop+(k.black?keyboard.blackHeight:0)+.008-keyboard.travel*press,zOverride??(k.black?-.480:-.542)]}
-function resultant(ls,q){return[ls[0]+ls[1]*Math.cos(q)+ls[2]*Math.cos(q*1.65),-ls[1]*Math.sin(q)-ls[2]*Math.sin(q*1.65)]}
-function bounds(ls){return[Math.hypot(...resultant(ls,1.82)),ls.reduce((a,b)=>a+b,0)]}
 function solveFinger(base,target,hand,f,yaw=0){
- let ls=lengths[physical(hand,f)],v=sub(target,base),horizontal=Math.hypot(v[0],v[2]),d=Math.hypot(...v),[minD,maxD]=bounds(ls),reach=clamp(d,minD,maxD-.000001),lo=0,hi=1.82;
- for(let i=0;i<18;i++){let q=(lo+hi)/2;if(Math.hypot(...resultant(ls,q))>reach)lo=q;else hi=q}
- let q=(lo+hi)/2,r=resultant(ls,q),angle=Math.atan2(v[1],horizontal)-Math.atan2(r[1],r[0]),azimuth=Math.atan2(v[0],v[2]),limit=abduction[physical(hand,f)];
+ let ls=lengths[physical(hand,f)],v=sub(target,base),horizontal=Math.hypot(v[0],v[2]),q=K.curl(ls,Math.hypot(...v)),r=K.resultant(ls,q),angle=Math.atan2(v[1],horizontal)+Math.atan2(r[1],r[0]),azimuth=Math.atan2(v[0],v[2]),limit=abduction[physical(hand,f)];
  azimuth=clamp(azimuth-yaw,-limit,limit)+yaw;
  // MCP extension/flexion bound and linked PIP/DIP flexion; no backward PIP bends.
  angle=clamp(angle,-.55,1.05);let dir=[Math.sin(azimuth),0,Math.cos(azimuth)],points=[base];
@@ -316,7 +311,7 @@ function pose(song,t){let plan=build(song),hands=[],depressions=new Map();
 // Geometric seed for the established fingering search, never a rendered pose.
 function planningTip(base,hand,f,yaw,pitch=0){let i=physical(hand,f),q=.85,a=.65,ls=lengths[i],sign=hand?-1:1,az=yaw+(i===0?-.42*sign:(i-2)*.06*sign),p=base.slice();for(let j=0;j<3;j++){let angle=a-(j===0?0:j===1?q:1.65*q);p=add(p,[Math.sin(az)*ls[j]*Math.cos(angle),ls[j]*Math.sin(angle),Math.cos(az)*ls[j]*Math.cos(angle)])}return p}
 function defaultTip(base,hand,f,yaw,pitch=0){let i=physical(hand,f),q=restCurl[i],a=-pitch-restFlex[i],ls=lengths[i],sign=hand?-1:1,az=yaw+(i===0?-.42*sign:(i-2)*.06*sign),p=base.slice();for(let j=0;j<3;j++){let angle=a-(j===0?0:j===1?q:1.65*q);p=add(p,[Math.sin(az)*ls[j]*Math.cos(angle),ls[j]*Math.sin(angle),Math.cos(az)*ls[j]*Math.cos(angle)])}return p}
-function arm(shoulder,wrist,hand,force=0){let upper=.442,lower=.392,v=sub(wrist,shoulder),distance=Math.hypot(...v),d=clamp(distance,Math.abs(upper-lower)+.001,upper+lower-.002),dir=unit(v),end=add(shoulder,mul(dir,d)),along=(upper*upper-lower*lower+d*d)/(2*d),height=Math.sqrt(Math.max(0,upper*upper-along*along)),out=[hand?-.7:.7,-1+.18*force,-.45-.15*force],perp=unit(sub(out,mul(dir,dot(out,dir)))),elbow=add(add(shoulder,mul(dir,along)),mul(perp,height));return{shoulder,elbow,wrist:end,requestedWrist:wrist,lengths:[upper,lower],error:Math.abs(distance-d)}}
+function arm(shoulder,wrist,hand,force=0){return K.arm(shoulder,wrist,.442,.392,[hand?-.7:.7,-1+.18*force,-.45-.15*force],{clampWrist:true})}
 // Display-only easing of free fingers between rendered frames. Sounding and
 // approaching fingers are never delayed, and every bone keeps its fixed length.
 function soften(previous,current,dt,tau=.05){if(!previous||!(dt>0)||dt>.1)return current;let k=1-Math.exp(-dt/tau);

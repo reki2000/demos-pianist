@@ -10,6 +10,7 @@ const arrangements = require('./arrangements.cjs');
 const root = __dirname;
 global.window = global;
 vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/songs.js'), 'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/instruments/kin.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/motion.js'), 'utf8'));
 
 // performed: piano-midi.de recordings that already carry timing, dynamics and pedal.

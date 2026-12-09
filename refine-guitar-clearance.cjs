@@ -3,7 +3,7 @@ process.chdir(__dirname);
 // Offline final mesh-clearance pass. Fixed bone lengths, note data and
 // fingering assignments are unchanged. Runtime never calls this script.
 const fs=require('node:fs'),vm=require('node:vm');global.window=globalThis;
-for(const f of ['hand-surface','violin-skin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-skin','guitar-model','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
+for(const f of ['kin','hand-surface','violin-skin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-skin','guitar-model','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
 const N=GuitarHands,G=GuitarMotion,D=GUITAR_HAND_FRAMES,audit=require('./guitar-clearance.cjs')(G,GuitarModel,GuitarHandSkin),skin=GuitarHandSkin.create(0),selected=process.argv.slice(2),report=[];
 if(D.stamp!==N.stamp())throw Error('Rebuild hand frames before clearance pass');
 function measure(H,T){const v=audit.measure(skin,H);v.contact=Math.max(0,...H.fingers.map((f,i)=>T[i].contact?f.error:0));v.crossing=Math.max(0,.00535-N.fingerClearance(H));v.max=Math.max(v.max,v.contact,v.crossing);return v;}

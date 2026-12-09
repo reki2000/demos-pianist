@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');global.window=globalThis;
-for(const f of ['guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'));
+for(const f of ['kin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'));
 const G=GuitarMotion,N=GuitarHands,hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const expected=JSON.parse(fs.readFileSync('docs/verification/string-notation-grips/unchanged-poses.json'));
 for(const s of GUITAR_SONGS)if(s.id!=='recuerdos'){s.fingering=GUITAR_PLAN_CACHE[s.id];const P=G.plan(s);assert(N.available(P));assert.equal(hash(Array.from({length:17},(_,i)=>G.pose(P,s.duration*i/16))),expected[s.id],'Unrelated performer pose changed: '+s.id);}

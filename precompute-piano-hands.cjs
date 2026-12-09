@@ -2,7 +2,7 @@
 // Offline retargeting to the violin B skeleton. Unreachable chords are rolled
 // with synchronized notes, contacts and short damper-pedal bridges.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');global.window=globalThis;
-vm.runInThisContext(fs.readFileSync('dist/songs.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/motion.js','utf8'));
+vm.runInThisContext(fs.readFileSync('dist/songs.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/instruments/kin.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/motion.js','utf8'));
 const template=JSON.parse(fs.readFileSync('piano-hand-template.json'));
 const stamp=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync('dist/motion.js')).update(fs.readFileSync('piano-hand-template.json')).digest('hex');
 const dir=process.env.PIANO_HAND_WORK||'/tmp/piano-shared-hand-build';fs.mkdirSync(dir,{recursive:true});

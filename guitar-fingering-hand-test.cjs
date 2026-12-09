@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const f of ['guitar-fingering','guitar-motion','guitar-hands'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
+for(const f of ['kin','guitar-fingering','guitar-motion','guitar-hands'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
 const F=GuitarFingering,N=GuitarHands;
 function fixture(topFret=5,open=false){const notes=[[0,2,50,90],[.5,.5,64+topFret,90]],A=[{string:5,fret:5,lh:1,barre:1},{string:1,fret:topFret,lh:4,barre:0}];if(open){notes.splice(1,0,[.1,2,55,90]);A.splice(1,0,{string:3,fret:0,lh:0,barre:0});}return{notes,A};}
 let a=fixture();assert.equal(F.reuseBarres(a.notes,a.A),1);assert.equal(a.A[1].lh,1,'The held barre must cover an equal-fret first string');

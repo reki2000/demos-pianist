@@ -3,7 +3,7 @@ process.chdir(__dirname);
 // Offline carriage fitting. The browser only interpolates these coordinates
 // and applies bounded analytic finger IK; no search runs on the animation clock.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');global.window=globalThis;
-for(const f of ['guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
+for(const f of ['kin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
 const N=GuitarHands,G=GuitarMotion,folder=process.env.GUITAR_HAND_WORK||'/tmp/guitar-hand-build',selected=process.argv.slice(2);fs.mkdirSync(folder,{recursive:true});
 const plans=GUITAR_SONGS.map(song=>{song.fingering=GUITAR_PLAN_CACHE[song.id];return G.plan(song);});
 const rightSeed=[G.PLUCK_D,-.055,.075,.25,0,0],rightBase=N.rightTargets(G.poseLegacy(plans[0],0,false));
@@ -28,7 +28,8 @@ for(const P of plans){
  const file=path.join(folder,P.song.id+'.json'),stamp=N.stamp(),signature=N.signature(P);let state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):null;
  if(state?.stamp!==stamp||state?.signature!==signature)state=null;
  let keys=state?.keys||[];
- if(!keys.length&&process.env.GUITAR_HAND_SEED){const f=path.join(process.env.GUITAR_HAND_SEED,P.song.id+'.json');if(fs.existsSync(f)){const seed=JSON.parse(fs.readFileSync(f));if(JSON.stringify(JSON.parse(seed.signature)[0])===JSON.stringify(P.song.notes))keys=seed.keys.map(q=>({t:q.t,x:N.buildHand(q.x,0,N.leftTargets(P,q.t,G.poseLegacy(P,q.t,false))).carriage}));}}
+ // GUITAR_HAND_SEED=<guitar-hand-frames.js>: start from an earlier build's carriages (signatures may be digests or full JSON).
+ if(!keys.length&&process.env.GUITAR_HAND_SEED){const box={window:{}};vm.runInNewContext(fs.readFileSync(process.env.GUITAR_HAND_SEED,'utf8'),box);const seed=box.window.GUITAR_HAND_FRAMES.songs[P.song.id];if(seed&&(seed.signature.length>16?Kin.digest(seed.signature):seed.signature)===signature)keys=seed.keys.map(q=>({t:q.t,x:q.x.slice()}));}
  if(!keys.length){
   const times=[...new Set([0,P.song.duration,...P.song.notes.map(n=>n[0])])].sort((a,b)=>a-b);let previous=null,anchor=null;
   for(let i=0;i<times.length;i++){

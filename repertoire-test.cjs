@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 process.chdir(__dirname);global.window=globalThis;
-for(const f of ['guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans','bow-hand','violin-fingering','violin-songs','violin-model','violin-hand','violin-hand-frames','violin-motion'])
+for(const f of ['kin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans','bow-hand','violin-fingering','violin-songs','violin-model','violin-hand','violin-hand-frames','violin-motion'])
  vm.runInThisContext(fs.readFileSync(`dist/instruments/${f}.js`,'utf8'),{filename:f});
 const sha=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const noteHashes=JSON.parse(fs.readFileSync('guitar-note-hashes.json'));
