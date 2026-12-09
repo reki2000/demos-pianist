@@ -32,6 +32,7 @@ function inspect(source, profile) {
 }
 function instrumentMesh(file, source) {
   const c = { window: {} }; vm.createContext(c);
+  vm.runInContext(fs.readFileSync('dist/instruments/kin.js', 'utf8'), c);
   if (file.includes('cello')) vm.runInContext(fs.readFileSync('dist/instruments/cello-fingering.js', 'utf8'), c);
   vm.runInContext(source, c);
   const mesh = c.window[file.includes('cello') ? 'CelloModel' : 'ViolinModel'].BODY_MESH;

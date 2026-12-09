@@ -20,8 +20,7 @@
  * module's plan() runs, so song switches never stall. */
 (() => {
 const $ = id => document.getElementById(id);
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const { clamp, lerp } = window.Kin;
 const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const noteName = n => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][n % 12] + (Math.floor(n / 12) - 1);
 

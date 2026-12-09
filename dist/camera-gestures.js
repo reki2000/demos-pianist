@@ -1,9 +1,7 @@
 'use strict';
 // Shared camera gestures, in the same planning coordinates as RecitalGL.
 window.CameraGestures=(()=>{
- const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
- const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>mul(a,1/(Math.hypot(...a)||1));
- const reflect=p=>[-p[0],p[1],p[2]],clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+ const {add,sub,mul,dot,cross,unit,clamp}=window.Kin,reflect=p=>[-p[0],p[1],p[2]];
  const copy=c=>({eye:c.eye.slice(),at:c.at.slice(),up:(c.up||[0,1,0]).slice()});
  function axes(c){const z=unit(reflect(sub(c.eye,c.at))),up=unit(reflect(c.up)),x=unit(cross(up,z));return {x,y:cross(z,x),z};}
  // Anchor the point under the original two-finger midpoint. Applying every
