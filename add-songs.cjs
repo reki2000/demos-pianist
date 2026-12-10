@@ -10,6 +10,7 @@ const arrangements = require('./arrangements.cjs');
 const root = __dirname;
 global.window = global;
 vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/songs.js'), 'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/instruments/kin.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(root, 'dist/motion.js'), 'utf8'));
 
 // performed: piano-midi.de recordings that already carry timing, dynamics and pedal.
@@ -157,4 +158,4 @@ for (const entry of CATALOG) {
   songs.push(ordered);
   console.log(entry.id, song.notes.length, 'notes', song.duration + 's', ((Date.now() - started) / 1000).toFixed(1) + 's', JSON.stringify(song.motion.sharedPositions));
 }
-fs.writeFileSync(path.join(root, 'dist/songs.js'), 'window.SONGS=' + JSON.stringify(songs) + ';');
+fs.writeFileSync(path.join(root, 'dist/songs.js'), PianoMotion.serialize(songs));

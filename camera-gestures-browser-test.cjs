@@ -1,13 +1,11 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const root=path.join(__dirname,'dist'),server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(err,data)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.css':'text/css'})[path.extname(file)]||'application/octet-stream');res.end(data);});});
+const assert=require('node:assert/strict'),{withBrowser}=require('./test-support.cjs');
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),distance=(a,b)=>Math.hypot(...sub(a,b)),length=a=>Math.hypot(...a);
-(async()=>{let browser;await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
- browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+withBrowser({},async({browser,url})=>{try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),errors=[],report=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>{let current;Object.defineProperty(window,'RecitalGL',{configurable:true,get:()=>current,set(api){current=api;const create=api.create;api.create=(...args)=>{const R=create(...args),begin=R.begin;R.begin=(eye,at,up=[0,1,0])=>{begin(eye,at,up);window.cameraView={eye:eye.slice(),at:at.slice(),up:up.slice()};window.cameraRenderer=R;};return R;};}});});
  await page.addInitScript(()=>{window.gestureEvents=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>{gestureEvents.push({type,id:e.pointerId,target:e.target.id,x:e.clientX,y:e.clientY});if(gestureEvents.length>40)gestureEvents.shift();},true);});
- await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.multiShell&&window.cameraView);const cdp=await page.context().newCDPSession(page);
+ await page.goto(url);await page.waitForFunction(()=>window.multiShell&&window.cameraView);const cdp=await page.context().newCDPSession(page);
  const read=()=>page.evaluate(()=>({...cameraView,mode:document.querySelector('[data-camera].selected')?.dataset.camera,label:document.getElementById('cameraLabel').textContent,gl:cameraRenderer.gl.getError()}));
  const touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p.map(([id,x,y])=>({id,x,y,radiusX:5,radiusY:5,force:1}))});
  for(const instrument of ['piano','guitar','violin','cello']){
@@ -32,4 +30,4 @@ const sub=(a,b)=>a.map((v,i)=>v-b[i]),distance=(a,b)=>Math.hypot(...sub(a,b)),le
  assert.deepEqual(errors,[]);assert.equal((await read()).gl,0);
  await page.screenshot({path:'docs/verification/mobile-camera/mobile.png',fullPage:false});
  console.log(JSON.stringify({viewport:{width:390,height:844},instruments:report,interruptedInstrumentSwitch:true,desktopMouseAndWheel:true,pageErrors:errors},null,2));
- }catch(error){if(browser){const pages=browser.contexts().flatMap(c=>c.pages());if(pages[0])console.error(JSON.stringify(await pages[0].evaluate(()=>({events:window.gestureEvents,view:window.cameraView}))))}throw error;}finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
+ }catch(error){if(browser){const pages=browser.contexts().flatMap(c=>c.pages());if(pages[0])console.error(JSON.stringify(await pages[0].evaluate(()=>({events:window.gestureEvents,view:window.cameraView}))))}throw error;}});

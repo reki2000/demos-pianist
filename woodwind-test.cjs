@@ -1,9 +1,6 @@
 'use strict';
-const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-global.window = globalThis;
-for (const n of ['bow-hand', 'hand-surface', 'violin-skin', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument']) {
-  vm.runInThisContext(fs.readFileSync('dist/instruments/' + n + '.js', 'utf8'), { filename: n });
-}
+const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
+loadDist(['kin', 'bow-hand', 'hand-surface', 'violin-skin', 'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument'], 'instruments');
 
 const WF = WoodwindFingering, WE = WoodwindEngine;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

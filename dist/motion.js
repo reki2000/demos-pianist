@@ -1,7 +1,6 @@
 'use strict';
 window.PianoMotion=(()=>{
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>{v=clamp(v,0,1);return v*v*v*(v*(v*6-15)+10)},mix=(a,b,u)=>a+(b-a)*u;
-const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0),unit=a=>mul(a,1/(Math.hypot(...a)||1));
+const K=window.Kin,{clamp,smooth,mix,add,sub,mul,dot,unit}=K;
 // Nominal acoustic-piano dimensions: 23.5 mm white pitch, 148/95 mm
 // exposed white/black lengths, 14 mm black width, 12 mm black height.
 const scale=.038/.0235;
@@ -27,12 +26,8 @@ function fingerGap(a,b){let gap=Infinity;for(let i=0;i<3;i++)for(let j=0;j<3;j++
 function lower(arr,t){let a=0,b=arr.length;while(a<b){let m=(a+b)>>1;if(arr[m].t<t)a=m+1;else b=m}return a}
 function contactZ(pitch,hand,f,mixed){let i=physical(hand,f);return keyboard.map.get(pitch).black?[-.505,-.461,-.448,-.457,-.502][i]:(mixed?[-.535,-.475,-.479,-.485,-.530]:[-.562,-.535,-.521,-.529,-.551])[i]}
 function keyPoint(pitch,press=1,zOverride){let k=keyboard.map.get(pitch);return[k.x,keyboard.whiteTop+(k.black?keyboard.blackHeight:0)+.008-keyboard.travel*press,zOverride??(k.black?-.480:-.542)]}
-function resultant(ls,q){return[ls[0]+ls[1]*Math.cos(q)+ls[2]*Math.cos(q*1.65),-ls[1]*Math.sin(q)-ls[2]*Math.sin(q*1.65)]}
-function bounds(ls){return[Math.hypot(...resultant(ls,1.82)),ls.reduce((a,b)=>a+b,0)]}
 function solveFinger(base,target,hand,f,yaw=0){
- let ls=lengths[physical(hand,f)],v=sub(target,base),horizontal=Math.hypot(v[0],v[2]),d=Math.hypot(...v),[minD,maxD]=bounds(ls),reach=clamp(d,minD,maxD-.000001),lo=0,hi=1.82;
- for(let i=0;i<18;i++){let q=(lo+hi)/2;if(Math.hypot(...resultant(ls,q))>reach)lo=q;else hi=q}
- let q=(lo+hi)/2,r=resultant(ls,q),angle=Math.atan2(v[1],horizontal)-Math.atan2(r[1],r[0]),azimuth=Math.atan2(v[0],v[2]),limit=abduction[physical(hand,f)];
+ let ls=lengths[physical(hand,f)],v=sub(target,base),horizontal=Math.hypot(v[0],v[2]),q=K.curl(ls,Math.hypot(...v)),r=K.resultant(ls,q),angle=Math.atan2(v[1],horizontal)+Math.atan2(r[1],r[0]),azimuth=Math.atan2(v[0],v[2]),limit=abduction[physical(hand,f)];
  azimuth=clamp(azimuth-yaw,-limit,limit)+yaw;
  // MCP extension/flexion bound and linked PIP/DIP flexion; no backward PIP bends.
  angle=clamp(angle,-.55,1.05);let dir=[Math.sin(azimuth),0,Math.cos(azimuth)],points=[base];
@@ -156,7 +151,7 @@ function settleHandPositions(groups,choices,hand){let position=0;
  }
 }
 function build(song){
- if(song.motion)return song.motion;let hands=[],crossings=0,rolledAttacks=0;
+ if(song.motion)return restore(song).motion;let hands=[],crossings=0,rolledAttacks=0;
  if(!song.originalNotes){song.originalNotes=song.notes;let working=song.notes.map(n=>n.slice()),ci=0,lastCenters=[.3,-.3],reassigned=0;
  // MIDI staves are voices, not always physically playable hand divisions.
  // Redistribute simultaneous voices to two comfortable, noncrossing hands.
@@ -194,12 +189,20 @@ function build(song){
   for(let i=0;i<frames.length;i++)for(const n of frames[i].notes){n.releaseEnd=Math.min(n.end+.18,frames[i+1]?.t??Infinity);n.approachStart=Math.max(n.t-.18,i?Math.max(...frames[i-1].notes.map(e=>e.end)):0);}
   hands.push({frames,fingers});
  }
- // A smoothed score-derived envelope, rather than a perpetual unrelated sine sway.
- const envelope=[];for(let i=0;i<=Math.ceil(song.duration*10);i++)envelope.push({power:0,weight:0});
+ song.motion={hands,envelope:envelopeOf(song),crossings,version:13};prepareHangingPlan(song);return song.motion;
+}
+// A smoothed score-derived envelope, rather than a perpetual unrelated sine sway.
+function envelopeOf(song){const envelope=[];for(let i=0;i<=Math.ceil(song.duration*10);i++)envelope.push({power:0,weight:0});
  for(let n of song.notes){let center=Math.round(n[0]*10),strength=(n[3]/127)**2;for(let d=-12;d<=18;d++){let k=center+d;if(k>=0&&k<envelope.length){let w=Math.exp(-d*d/60);envelope[k].power+=strength*w;envelope[k].weight+=w}}}
  for(let e of envelope){let loud=e.weight?e.power/e.weight:0;e.energy=clamp(Math.sqrt(loud)*.64+Math.min(e.weight/12,1)*.36,0,1)}
- song.motion={hands,envelope,crossings,version:13};prepareHangingPlan(song);return song.motion;
-}
+ return envelope;}
+// dist/songs.js stores only what cannot be derived: per-finger note lists
+// (independent copies of the frame notes), the envelope and the key-event
+// objects are rebuilt here; palm and contact coordinates are kept to 1 µm.
+function restore(song){const m=song.motion;if(!m)return song;m.envelope??=envelopeOf(song);for(const hp of m.hands)hp.fingers??=Array.from({length:5},(_,f)=>hp.frames.flatMap(fr=>fr.notes.filter(n=>n.f===f).map(n=>({...n}))));
+ if(Array.isArray(m.keyEvents?.[0]))m.keyEvents=m.keyEvents.map(([t,end,pitch])=>({t,end,pitch}));return song;}
+function serialize(songs){const round=v=>typeof v==='number'?Math.round(v*1e6)/1e6:v;
+ return 'window.SONGS='+JSON.stringify(songs,function(k,v){if(k==='fingers'&&Array.isArray(v)&&this.frames||k==='envelope')return undefined;if(k==='keyEvents')return v.map(e=>[e.t,e.end,e.pitch]);if(k==='palm')return Object.fromEntries(Object.entries(v).map(([a,b])=>[a,round(b)]));if(k==='z'&&this.f!==undefined)return round(v);return v;})+';';}
 function independentFramePalm(frame,hand){let ns=frame.notes,black=ns.filter(n=>blackKey(n.pitch)).length/ns.length,center=ns.reduce((v,n)=>v+keyboard.map.get(n.pitch).x,0)/ns.length,ref={x:center,z:mix(-.65,-.605,black),y:1.102,pitch:.055*(Math.max(...ns.map(n=>n.velocity))/127)**2,yaw:0},targets=ns.map(n=>({f:n.f,point:keyPoint(n.pitch,1,n.z)})),p=fitPalm(targets,hand,ref,10);if(targets.some(n=>pressFinger(p,hand,n.f,n.pitch,n.press).error>.003))for(const yaw of [0,-.20,.20]){let alt=fitPalm(targets,hand,{...ref,z:-.607,y:1.076,yaw},14);if(palmCost(alt,targets,hand,ref)<palmCost(p,targets,hand,ref))p=alt;}return p;}
 function validatePreparedPositions(song){let retained=0,rejected=0;
  for(let hand=0;hand<2;hand++){let hp=song.motion.hands[hand],ids=new Set(hp.frames.filter(f=>f.position!==undefined).map(f=>f.position));hp.fingers=Array.from({length:5},()=>[]);for(const fr of hp.frames)for(const n of fr.notes)hp.fingers[n.f].push(n);
@@ -308,7 +311,7 @@ function pose(song,t){let plan=build(song),hands=[],depressions=new Map();
 // Geometric seed for the established fingering search, never a rendered pose.
 function planningTip(base,hand,f,yaw,pitch=0){let i=physical(hand,f),q=.85,a=.65,ls=lengths[i],sign=hand?-1:1,az=yaw+(i===0?-.42*sign:(i-2)*.06*sign),p=base.slice();for(let j=0;j<3;j++){let angle=a-(j===0?0:j===1?q:1.65*q);p=add(p,[Math.sin(az)*ls[j]*Math.cos(angle),ls[j]*Math.sin(angle),Math.cos(az)*ls[j]*Math.cos(angle)])}return p}
 function defaultTip(base,hand,f,yaw,pitch=0){let i=physical(hand,f),q=restCurl[i],a=-pitch-restFlex[i],ls=lengths[i],sign=hand?-1:1,az=yaw+(i===0?-.42*sign:(i-2)*.06*sign),p=base.slice();for(let j=0;j<3;j++){let angle=a-(j===0?0:j===1?q:1.65*q);p=add(p,[Math.sin(az)*ls[j]*Math.cos(angle),ls[j]*Math.sin(angle),Math.cos(az)*ls[j]*Math.cos(angle)])}return p}
-function arm(shoulder,wrist,hand,force=0){let upper=.442,lower=.392,v=sub(wrist,shoulder),distance=Math.hypot(...v),d=clamp(distance,Math.abs(upper-lower)+.001,upper+lower-.002),dir=unit(v),end=add(shoulder,mul(dir,d)),along=(upper*upper-lower*lower+d*d)/(2*d),height=Math.sqrt(Math.max(0,upper*upper-along*along)),out=[hand?-.7:.7,-1+.18*force,-.45-.15*force],perp=unit(sub(out,mul(dir,dot(out,dir)))),elbow=add(add(shoulder,mul(dir,along)),mul(perp,height));return{shoulder,elbow,wrist:end,requestedWrist:wrist,lengths:[upper,lower],error:Math.abs(distance-d)}}
+function arm(shoulder,wrist,hand,force=0){return K.arm(shoulder,wrist,.442,.392,[hand?-.7:.7,-1+.18*force,-.45-.15*force],{clampWrist:true})}
 // Display-only easing of free fingers between rendered frames. Sounding and
 // approaching fingers are never delayed, and every bone keeps its fixed length.
 function soften(previous,current,dt,tau=.05){if(!previous||!(dt>0)||dt>.1)return current;let k=1-Math.exp(-dt/tau);
@@ -316,5 +319,6 @@ function soften(previous,current,dt,tau=.05){if(!previous||!(dt>0)||dt>.1)return
   for(let j=1;j<4;j++){let want=add(base,sub(F.points[j],base).map((v,i)=>mix(P.points[j][i]-P.points[0][i],v,k))),dir=unit(sub(want,points[j-1]));points.push(add(points[j-1],mul(dir,F.lengths[j-1])));}
   current.hands[h].fingers[f]={...F,points};}
  return current;}
-return{keyboard,lengths,handLengths,worldScale:1/scale,build,pose,soften,solveFinger,root,arm,physical,digit,validatePreparedPositions,chooseFingerings,fingeringHints,wristGesture,handPoint,segmentGap,fingerGap,spreadAt,articulatePalm,pressFinger,fitHangingPalm,prepareHangingPlan};
+for(const song of window.SONGS||[])restore(song);
+return{serialize,restore,keyboard,lengths,handLengths,worldScale:1/scale,build,pose,soften,solveFinger,root,arm,physical,digit,validatePreparedPositions,chooseFingerings,fingeringHints,wristGesture,handPoint,segmentGap,fingerGap,spreadAt,articulatePalm,pressFinger,fitHangingPalm,prepareHangingPlan};
 })();

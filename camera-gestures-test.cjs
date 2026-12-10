@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const f of ['gl','camera-gestures'])vm.runInThisContext(fs.readFileSync('dist/'+f+'.js','utf8'),{filename:f});
+const assert=require('node:assert/strict'),{loadDist}=require('./test-support.cjs');
+loadDist(['instruments/kin','gl','camera-gestures']);
 const C=CameraGestures,R=RecitalGL,sub=(a,b)=>a.map((v,i)=>v-b[i]),length=a=>Math.hypot(...a),near=(a,b,tol=1e-10)=>assert(length(sub(a,b))<tol,JSON.stringify({a,b}));
 function project(c,p,w,h){const m=R.multiply(R.perspective(w/h),R.look(R.toWorld(c.eye),R.toWorld(c.at),R.toWorld(c.up))),q=[...R.toWorld(p),1],v=[0,0,0,0];for(let i=0;i<4;i++)for(let j=0;j<4;j++)v[i]+=m[j*4+i]*q[j];return{x:(v[0]/v[3]+1)*w/2,y:(1-v[1]/v[3])*h/2};}
 const cameras=[{eye:[1.8,2.25,-2.35],at:[0,1.28,-.74],up:[0,1,0]},{eye:[0,3,.3],at:[0,1,-.51],up:[0,0,1]}];

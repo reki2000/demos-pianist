@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const n of ['bow-hand','hand-surface','violin-skin','violin-fingering','violin-songs','violin-model','violin-hand','violin-hand-frames','violin-motion','cello-fingering','cello-model','cello-motion','cello-songs','cello-poses','violin-gl'])vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'),{filename:n});
+const assert=require('node:assert/strict'),{loadDist,glStub}=require('./test-support.cjs');
+loadDist(['kin','bow-hand','hand-surface','violin-skin','violin-fingering','violin-songs','violin-model','violin-hand','violin-hand-frames','violin-motion','cello-fingering','cello-model','cello-motion','cello-songs','cello-poses','../gl'],'instruments');
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function triangleDistance(p,a,b,c){
  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),n=cross(ab,ac),nn=dot(n,n),d00=dot(ab,ab),d01=dot(ab,ac),d11=dot(ac,ac),d20=dot(ap,ab),d21=dot(ap,ac),den=d00*d11-d01*d01;
@@ -25,7 +25,7 @@ for(const type of ['violin','cello']){
  }
 }
 let buffers=0,uploads=0,updates=0,draws=0;
-const gl={VERTEX_SHADER:1,FRAGMENT_SHADER:2,COMPILE_STATUS:3,LINK_STATUS:4,ARRAY_BUFFER:5,STATIC_DRAW:6,DYNAMIC_DRAW:9,FLOAT:7,TRIANGLES:8,createShader:()=>({}),shaderSource(){},compileShader(){},getShaderParameter:()=>true,createProgram:()=>({}),attachShader(){},linkProgram(){},getProgramParameter:()=>true,useProgram(){},getAttribLocation:()=>0,getUniformLocation:()=>0,createBuffer:()=>{buffers++;return{};},bindBuffer(){},bufferData(){uploads++;},bufferSubData(){updates++;},enableVertexAttribArray(){},vertexAttribPointer(){},uniformMatrix4fv(){},uniformMatrix3fv(){},uniform3fv(){},uniform1f(){},drawArrays(){draws++;}};
+const gl=glStub({getUniformLocation:()=>0,createBuffer:()=>{buffers++;return{};},bufferData(){uploads++;},bufferSubData(){updates++;},drawArrays(){draws++;}});
 const R=RecitalGL.create({getContext:()=>gl}),baseline={buffers,uploads,draws},frames=4500;
 for(let i=0;i<frames;i++)BowHand.draw(R,hands[i%hands.length],[.7,.5,.4],[.8,.6,.5]);
 assert.equal(buffers-baseline.buffers,2,'Bow grip buffers accumulated');assert.equal(uploads-baseline.uploads,2,'Rigid skin was uploaded again');assert.equal(updates,0);assert.equal(draws-baseline.draws,frames,'Expected a single connected hand draw');

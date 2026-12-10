@@ -1,6 +1,6 @@
 // Technique preferences use neutral spatial costs; compact-hand feasibility
 // and performed chord adaptation are checked in piano-hand-test.cjs.
-const fs=require('fs'),vm=require('vm'),assert=require('assert');global.window=global;vm.runInThisContext(fs.readFileSync('dist/motion.js','utf8'));
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),{loadDist}=require('./test-support.cjs');loadDist(['instruments/kin','motion']);
 let examples=0;
 function line(pitches,hand=0,dt=.3){let notes=pitches.map((p,i)=>[i*dt,dt*.9,p,80,hand]),source=notes.map(n=>n.slice()),s={notes,originalNotes:source,pedals:[],duration:pitches.length*dt};PianoMotion.build(s);assert.deepEqual(s.notes.map(n=>n.slice(0,5)),source);examples++;const groups=pitches.map((p,i)=>({t:i*dt,notes:[[i*dt,dt*.9,p,80,hand]]})),candidates=groups.map(g=>Array.from({length:5},(_,f)=>({fs:[f],palm:{x:PianoMotion.keyboard.map.get(g.notes[0][2]).x},cost:0,splay:0}))),chosen=PianoMotion.chooseFingerings(groups,candidates,hand);return{song:s,digits:chosen.map(c=>PianoMotion.digit(hand,c.fs[0]))};}
 const C=[60,62,64,65,67,69,71,72];

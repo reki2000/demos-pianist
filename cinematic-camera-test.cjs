@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const file of ['gl','cinematic-camera'])vm.runInThisContext(fs.readFileSync('dist/'+file+'.js','utf8'));
+const assert=require('node:assert/strict'),{loadDist}=require('./test-support.cjs');
+loadDist(['gl','cinematic-camera']);
 const C=CinematicCamera,dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const subjects={left:[.35,1.25,-.3],right:[-.25,1.05,-.3],hands:[.05,1.15,-.3]},before=JSON.stringify(subjects),report={};
 for(const kind of Object.keys(C.catalog)){

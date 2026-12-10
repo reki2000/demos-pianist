@@ -1,8 +1,8 @@
 'use strict';
 // Independent segment test: compare the four endpoints with the interior
 // stationary point of the two infinite lines when it lies on both segments.
-const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');global.window=globalThis;
-for(const f of ['guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
+const assert=require('node:assert/strict'),{loadDist}=require('./test-support.cjs');
+loadDist(['kin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans'],'instruments');
 const G=GuitarMotion,N=GuitarHands,sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),clamp=x=>Math.max(0,Math.min(1,x));
 function pointSegment(p,a,b){const d=sub(b,a),t=clamp(dot(sub(p,a),d)/dot(d,d));return Math.hypot(...p.map((v,i)=>v-a[i]-t*d[i]));}
 function gap(a,b,c,d){const u=sub(b,a),v=sub(d,c),w=sub(a,c),A=dot(u,u),B=dot(u,v),C=dot(v,v),D=dot(u,w),E=dot(v,w),den=A*C-B*B;let r=Math.min(pointSegment(a,c,d),pointSegment(b,c,d),pointSegment(c,a,b),pointSegment(d,a,b));if(den>1e-16){const s=(B*E-C*D)/den,t=(A*E-B*D)/den;if(s>=0&&s<=1&&t>=0&&t<=1)r=Math.min(r,Math.hypot(...w.map((x,i)=>x+s*u[i]-t*v[i])));}return r;}

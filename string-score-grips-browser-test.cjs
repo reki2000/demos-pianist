@@ -1,11 +1,9 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const root=path.join(__dirname,'dist'),out=path.join(__dirname,'docs/verification/string-notation-grips');
-const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(err,data)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.css':'text/css'})[path.extname(file)]||'application/octet-stream');res.end(data);});});
-(async()=>{let browser;await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
- browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const path=require('node:path'),assert=require('node:assert/strict'),{withBrowser}=require('./test-support.cjs');
+const out=path.join(__dirname,'docs/verification/string-notation-grips');
+withBrowser({},async({browser,url})=>{
  const page=await browser.newPage({viewport:{width:1100,height:900}}),errors=[],scores=[];page.on('pageerror',e=>errors.push(String(e)));
- await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.multiShell&&window.StringScore);
+ await page.goto(url);await page.waitForFunction(()=>window.multiShell&&window.StringScore);
  await page.evaluate(()=>{const render=StringScore.render;StringScore.render=(canvas,cfg)=>{const result=render(canvas,cfg);window.scoreSnapshot={cfg,result};return result;};});
  for(const instrument of ['violin','cello']){
   await page.evaluate(id=>multiShell.chooseInstrument(id),instrument);
@@ -35,4 +33,4 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
   assert(result.wristRangeMm<.01);assert.equal(result.runtimeFits,0);assert.equal(result.gl,0);grips.push(result);
  }
  assert.deepEqual(errors,[]);console.log(JSON.stringify({scores,grips,pageErrors:errors},null,2));
- }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
+ });

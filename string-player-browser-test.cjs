@@ -1,11 +1,9 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const root=path.join(__dirname,'dist'),out=path.join(__dirname,process.env.STRING_PLAYER_VERIFICATION_DIR||'docs/verification/string-player-proportions');
-const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(err,data)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.css':'text/css','.mp3':'audio/mpeg'})[path.extname(file)]||'application/octet-stream');res.end(data);});});
-(async()=>{let browser;await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
- browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+const path=require('node:path'),assert=require('node:assert/strict'),{withBrowser}=require('./test-support.cjs');
+const out=path.join(__dirname,process.env.STRING_PLAYER_VERIFICATION_DIR||'docs/verification/string-player-proportions');
+withBrowser({args:['--autoplay-policy=no-user-gesture-required']},async({browser,url})=>{
  const page=await browser.newPage({viewport:{width:1100,height:900}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
- await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>window.multiShell&&window.ViolinModel);
+ await page.goto(url);await page.waitForFunction(()=>window.multiShell&&window.ViolinModel);
  await page.evaluate(()=>{window.stringViews={};const vd=ViolinModel.draw;ViolinModel.draw=(R,S)=>{stringViews.violin={time:S.time,buffers:R.dynamicStats(),gl:R.gl.getError(),fits:ViolinMotion.NH.stats().solves};return vd(R,S);};const cd=CelloMotion.draw;CelloMotion.draw=(R,song,t,...rest)=>{stringViews.cello={time:t,buffers:R.dynamicStats(),gl:R.gl.getError()};return cd(R,song,t,...rest);};});
  const poses=[];
  for(const [type,song,time]of [['violin','air',13.75],['violin','czardas',216.1],['cello','prelude',20],['cello','swan',60],['cello','gigue',33]]){
@@ -23,4 +21,4 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new 
  }
  assert.deepEqual(errors,[]);console.log(JSON.stringify({poses,playback,pageErrors:errors,auditoryCheck:false},null,2));
 
- }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
+ });

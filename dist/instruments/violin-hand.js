@@ -4,10 +4,7 @@
  * Instrument coordinates: u along neck, v across, w above top. */
 window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato,handDistAt}) => {
   const M=window.ViolinModel,G=M.GEOM;
-  const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
-  const mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
-  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const unit=a=>mul(a,1/(Math.hypot(...a)||1)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const K=window.Kin,{add,sub,mul,dot,cross,unit,clamp}=K;
   const local=p=>{const d=sub(p,G.O0);return [dot(d,G.U),dot(d,G.V),dot(d,G.W)];};
   const world=p=>M.frame().point(...p);
   const direction=p=>add(add(mul(G.U,p[0]),mul(G.V,p[1])),mul(G.W,p[2]));
@@ -31,9 +28,7 @@ window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato
   // avoids Newton branch changes at note boundaries.
   function ik(f,seed,target){
     const p=sub(target,ROOT[f]),L=FINGER_LENGTHS[f],d=Math.hypot(...p),rho=Math.hypot(p[0],p[1]);
-    const result=q=>[L[0]+L[1]*Math.cos(q)+L[2]*Math.cos(1.67*q),L[1]*Math.sin(q)+L[2]*Math.sin(1.67*q)];
-    let lo=.10,hi=2.18;for(let j=0;j<30;j++){const q=(lo+hi)/2;if(Math.hypot(...result(q))>d)lo=q;else hi=q;}
-    const pip=(lo+hi)/2,[A,B]=result(pip),mcp=Math.atan2(-p[2],rho)-Math.atan2(B,A),abd=Math.atan2(p[0],p[1]);
+    const pip=K.curl(L,d,1.67,2.18,30,.10),[A,B]=K.resultant(L,pip,1.67),mcp=Math.atan2(-p[2],rho)-Math.atan2(B,A),abd=Math.atan2(p[0],p[1]);
     return [mcp,abd,pip];
   }
   function thumbFK(a){
@@ -47,35 +42,12 @@ window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato
     const u=q.u??q.w[0]+.025,h=smooth((.235-u)/.05),lowU=clamp(u+.006,.225,.315);
     const low=[lowU,-.0205,G.wFB(lowU)-.0152],high=[.205,.0243,-.006];
     const target=low.map((v,i)=>v+(high[i]-v)*h);target[2]-=.055*Math.sin(Math.PI*h);
-    const root=H2N(q,THUMB_BASE),delta=sub(target,root),distance=Math.hypot(...delta),X=unit(delta);
-    const d=clamp(distance,Math.abs(THUMB_LEN[0]-THUMB_LEN[1])+.0001,THUMB_LEN[0]+THUMB_LEN[1]-.0001);
-    const seat=add(root,mul(X,d)),hint=[0,h,-1+1.2*h],Y=unit(sub(hint,mul(X,dot(hint,X))));
-    const along=(THUMB_LEN[0]**2-THUMB_LEN[1]**2+d*d)/(2*d),height=Math.sqrt(Math.max(0,THUMB_LEN[0]**2-along*along));
-    const joint=add(root,add(mul(X,along),mul(Y,height)));
+    const root=H2N(q,THUMB_BASE),{elbow:joint,wrist:seat}=K.arm(root,target,THUMB_LEN[0],THUMB_LEN[1],[0,h,-1+1.2*h],{min:Math.abs(THUMB_LEN[0]-THUMB_LEN[1])+.0001,slack:.0001,clampWrist:true});
     const distal=unit([0,-.016*(1-h)+.016*h,.020494]);
     return {points:[root,joint,seat,add(seat,mul(distal,THUMB_LEN[2]))],target,padRadius:.009-h*.001,contact:h<.05||h>.95};
   }
-  function linear(A,b){
-    const n=b.length,L=new Float64Array(n*n);
-    for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i*n+j];for(let k=0;k<j;k++)s-=L[i*n+k]*L[j*n+k];if(i===j){if(s<=1e-30)return null;L[i*n+i]=Math.sqrt(s);}else L[i*n+j]=s/L[j*n+j];}
-    const y=new Float64Array(n),x=new Float64Array(n);for(let i=0;i<n;i++){let s=b[i];for(let j=0;j<i;j++)s-=L[i*n+j]*y[j];y[i]=s/L[i*n+i];}
-    for(let i=n-1;i>=0;i--){let s=y[i];for(let j=i+1;j<n;j++)s-=L[j*n+i]*x[j];x[i]=s/L[i*n+i];}return x;
-  }
   const bounds=[[-1,1],[-1,1],[-.5,.5],[.40,1.20],[-.30,.85],[-.75,1.35],[-.30,2.70],[-1.4,1.10],[-3.14,3.14],[-.05,1.20],[-.15,1.1],[-1.5,1.5],...Array.from({length:4},()=>LIMIT).flat()];
-  function minimize(fn,initial,iterations=40,limits=bounds){
-    let x=initial.map((v,i)=>clamp(v,...limits[i])),r=fn(x),cost=dot(r,r),lambda=.003;
-    for(let it=0;it<iterations;it++){
-      const n=x.length,m=r.length,J=new Float64Array(n*m),A=new Float64Array(n*n),g=new Float64Array(n);
-      for(let j=0;j<n;j++){const y=x.slice(),h=n>3&&j<3?2e-6:2e-5;y[j]+=h;const rr=fn(y);for(let i=0;i<m;i++)J[i*n+j]=(rr[i]-r[i])/h;}
-      for(let k=0;k<m;k++)for(let i=0;i<n;i++){const v=J[k*n+i];g[i]+=v*r[k];for(let j=0;j<=i;j++)A[i*n+j]+=v*J[k*n+j];}
-      for(let i=0;i<n;i++)for(let j=0;j<i;j++)A[j*n+i]=A[i*n+j];let accepted=false;
-      for(let retry=0;retry<9;retry++){
-        const B=A.slice();for(let i=0;i<n;i++)B[i*n+i]+=lambda*(A[i*n+i]+1e-6);const dx=linear(B,g);if(!dx)break;
-        const y=x.map((v,i)=>clamp(v-dx[i],...limits[i])),rr=fn(y),cc=dot(rr,rr);
-        if(cc<cost){const gain=cost-cc;x=y;r=rr;cost=cc;lambda=Math.max(1e-8,lambda*.3);accepted=gain>1e-7;break;}lambda*=5;
-      }if(!accepted)break;
-    }return {x,cost};
-  }
+  const minimize=(fn,initial,iterations=40,limits=bounds)=>K.minimize(fn,initial,limits,{iterations});
   function box(p,c,h){const d=p.map((v,i)=>Math.abs(v-c[i])-h[i]);return Math.hypot(...d.map(v=>Math.max(0,v)))+Math.min(0,Math.max(...d));}
   const slope=-.0125/.328,den=Math.hypot(1,slope);
   function neck(p,full=false){
@@ -324,12 +296,12 @@ window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato
     keys.splice(0,keys.length,...bestKeys);
   }
   function stamp(){
-    const source=window.ViolinHand.toString()+[atLegacy,solveArm,lowerBound,smooth,handDistAt,M.frame].map(f=>f.toString()).join('\n')+(window.BowHand?.source()||'').replace(/-?\d+\.\d+(?:e[+-]?\d+)?/g,n=>Number(n).toFixed(9))+JSON.stringify(FINGER_LENGTHS)+(M.drawForearm?.toString()||'')+M.bodyWidth.toString()+M.bodyTop.toString()+JSON.stringify(G,(k,v)=>typeof v==='function'?v.toString():v);
-    let h=2166136261;for(let i=0;i<source.length;i++)h=Math.imul(h^source.charCodeAt(i),16777619);return (h>>>0).toString(16);
+    const source=window.ViolinHand.toString()+[atLegacy,solveArm,lowerBound,smooth,handDistAt,M.frame].map(f=>f.toString()).join('\n')+(window.BowHand?.source()||'').replace(/-?\d+\.\d+(?:e[+-]?\d+)?/g,n=>Number(n).toFixed(9))+JSON.stringify(FINGER_LENGTHS)+(M.drawForearm?.toString()||'')+M.bodyWidth.toString()+M.bodyTop.toString()+JSON.stringify(G,(k,v)=>typeof v==='function'?v.toString():v)+K.source();
+    return K.digest(source);
   }
   let compiledObject=null,compiledValid=false;
   const signatures=new WeakMap();
-  function signature(P){if(!signatures.has(P))signatures.set(P,JSON.stringify(P.notes));return signatures.get(P);}
+  function signature(P){if(!signatures.has(P))signatures.set(P,K.digest(JSON.stringify(P.notes)));return signatures.get(P);}
   function available(P){
     if(P.naturalTrack)return true;
     const data=window.VIOLIN_HAND_FRAMES;
@@ -379,5 +351,5 @@ window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato
     const basis=q.R.map(direction),thumb=thumbData(q).points.map(world);
     return {hand:{model:'natural',thenarCover:true,wrist:world(q.w),palmPos:world(H2N(q,[0,.035,0])),basis,pitch:0,yaw:0,roll:0,fingers,thumb,thumbAngles:q.th,thumbPadRadius:thumbData(q).padRadius,frameKey:'fk6:'+q.key,carriage:q.x.slice(0,6),swivel:q.x[11]},wrist:world(q.w),contacts:out,q};
   }
-  return {at,prepare,available,stamp,SOLVE_TOL,planAngles,fitJointKey,refine,correctCarriage,nearbyGoals,jointsAt,safety,solveKey,residual,track,decode,blend,armOf,ROOT,THUMB_BASE,THUMB_LEN,FR,TR,LIMIT,fk,ik,thumbFK,thumbData,rotation,local,world,H2N,surface,neck,board,body,palmSamples,stats:()=>({solves:solveCount}),source:()=>window.ViolinHand.toString()};
+  return {at,prepare,available,stamp,signature,SOLVE_TOL,planAngles,fitJointKey,refine,correctCarriage,nearbyGoals,jointsAt,safety,solveKey,residual,track,decode,blend,armOf,ROOT,THUMB_BASE,THUMB_LEN,FR,TR,LIMIT,fk,ik,thumbFK,thumbData,rotation,local,world,H2N,surface,neck,board,body,palmSamples,stats:()=>({solves:solveCount}),source:()=>window.ViolinHand.toString()};
 };

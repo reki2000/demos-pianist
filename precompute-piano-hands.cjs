@@ -2,7 +2,7 @@
 // Offline retargeting to the violin B skeleton. Unreachable chords are rolled
 // with synchronized notes, contacts and short damper-pedal bridges.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');global.window=globalThis;
-vm.runInThisContext(fs.readFileSync('dist/songs.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/motion.js','utf8'));
+vm.runInThisContext(fs.readFileSync('dist/songs.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/instruments/kin.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/motion.js','utf8'));
 const template=JSON.parse(fs.readFileSync('piano-hand-template.json'));
 const stamp=crypto.createHash('sha256').update(fs.readFileSync(__filename)).update(fs.readFileSync('dist/motion.js')).update(fs.readFileSync('piano-hand-template.json')).digest('hex');
 const dir=process.env.PIANO_HAND_WORK||'/tmp/piano-shared-hand-build';fs.mkdirSync(dir,{recursive:true});
@@ -45,4 +45,4 @@ for(const S of SONGS){const source=template.songs[S.id],events=new Map(),keyEven
  let level=0,held=0,lastValue=-1;S.pedals=[];for(const [t,row] of [...timeline].sort((a,b)=>a[0]-b[0])){if(row.value!==undefined)level=row.value;held+=row.delta;const value=held>0?127:level;if(value!==lastValue){S.pedals.push([t,value]);lastValue=value;}}
  keyEvents.sort((a,b)=>a.t-b.t);S.motion.keyEvents=keyEvents;S.motion.maxKeyEventDuration=Math.max(...keyEvents.map(n=>n.end-n.t));S.performance={mode:'compact-hand-rolled-chords',sourceHash:source.audioHash,rolledChords:S.motion.visualRolledChords,pedalBridges:bridges.length};bridgeCount+=bridges.length;S.motion.handStamp=stamp;
 }
-fs.writeFileSync('dist/songs.js','window.SONGS='+JSON.stringify(SONGS)+';');console.log(JSON.stringify({songs:SONGS.length,visualRolledChords:totalRolls,maxFrameContactError:maxError,pitchesAndFingeringsPreserved:true,movedNotes,maxOnsetDelay:maxDelay,pedalBridges:bridgeCount}));
+fs.writeFileSync('dist/songs.js',PianoMotion.serialize(SONGS));console.log(JSON.stringify({songs:SONGS.length,visualRolledChords:totalRolls,maxFrameContactError:maxError,pitchesAndFingeringsPreserved:true,movedNotes,maxOnsetDelay:maxDelay,pedalBridges:bridgeCount}));

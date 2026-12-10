@@ -2,7 +2,7 @@
 // Offline only: nonlinear fitting must never run on the animation clock.
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 process.chdir(__dirname);global.window=globalThis;
-for(const n of ['bow-hand','violin-fingering','violin-songs','violin-model','violin-hand','violin-motion'])
+for(const n of ['kin','bow-hand','violin-fingering','violin-songs','violin-model','violin-hand','violin-motion'])
   vm.runInThisContext(fs.readFileSync(`dist/instruments/${n}.js`,'utf8'),{filename:n});
 const args=process.argv.slice(2),retargetIndex=args.indexOf('--retarget-from');
 let template=null;
@@ -31,7 +31,7 @@ function repairContacts(P,keys){
 // Refit the existing carriage poses when changing finger proportions. This
 // preserves the established pose family while recomputing every sounding grip.
 function retarget(P,entry,save){
- if(entry.signature!==JSON.stringify(P.notes))throw Error('Retarget notes changed: '+P.song.id);
+ if((entry.signature.length>16?Kin.digest(entry.signature):entry.signature)!==N.signature(P))throw Error('Retarget notes changed: '+P.song.id);
  const previousKeys=entry.keys.map(q=>({...q,x:[...q.x.slice(0,12),...q.a.flat()],R:N.rotation(q.x.slice(3,6)),w:q.x.slice(0,3),th:q.x.slice(6,11)}));
  if(reuseCarriages){let previous=null;for(const q of previousKeys){N.fitJointKey(P,q.t,q,previous);previous=q;}save('angles',previousKeys);if(!resumeAngles)N.refine(P,previousKeys);return previousKeys;}
  const groups=[];for(const n of P.notes){if(!n.finger)continue;const last=groups.at(-1);if(last&&last.position===n.position&&last.string===n.string)last.notes.push(n);else groups.push({t:n.t0,position:n.position,string:n.string,notes:[n]});}
@@ -47,7 +47,7 @@ function retarget(P,entry,save){
  const angles=N.planAngles(P,keys);save('angles',angles);if(!resumeAngles)N.refine(P,angles);return angles;
 }
 for(const song of selected){
- const P=ViolinMotion.plan(song),stamp=N.stamp(),signature=JSON.stringify(P.notes),file=path.join(directory,song.id+'.json');
+ const P=ViolinMotion.plan(song),stamp=N.stamp(),signature=N.signature(P),file=path.join(directory,song.id+'.json');
  let state=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):null;
  if(state?.stamp!==stamp||state?.signature!==signature)state=null;
  const save=(phase,keys)=>fs.writeFileSync(file,JSON.stringify({stamp,signature,phase,keys:compact(keys)}));

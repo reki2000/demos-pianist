@@ -11,10 +11,8 @@
  * frame is the one presented. Piano playback is paused on switch-away
  * and its position/song are preserved.
  *
- * Renderer note: instruments/violin-gl.js (loaded before this file)
- * rebinds window.RecitalGL to the violin module's renderer, which is
- * the host renderer plus R.oriented() — the piano's own renderer
- * instance was already created from the host gl.js by app.js.
+ * Renderer note: the shell creates its own RecitalGL instance on the
+ * piano's canvas with the lighter 'strings' mesh profile.
  *
  * Guitar fingering plans are expensive (beam search, seconds per
  * song): instruments/guitar-plans.js ships them precomputed and the
@@ -22,8 +20,7 @@
  * module's plan() runs, so song switches never stall. */
 (() => {
 const $ = id => document.getElementById(id);
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const { clamp, lerp } = window.Kin;
 const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const noteName = n => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][n % 12] + (Math.floor(n / 12) - 1);
 
@@ -32,10 +29,9 @@ const noteName = n => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 
 // ------------------------------------------------------------------
 const cinematic = Object.fromEntries(['guitar','violin','viola','cello','flute','oboe','clarinet','trumpet','harp','bass','percussion','quartet','ensemble'].map(id=>[id,CinematicCamera.create(id)]));
 const plans = new Map();       // 'inst:song' -> motion plan
-const planned = new Set();     // song objects whose plan() already ran
 function getPlan(inst, song) {
   const key = inst.id + ':' + song.id;
-  if (!plans.has(key)) { inst.beforePlan && inst.beforePlan(song); plans.set(key, inst.plan(song)); planned.add(song); }
+  if (!plans.has(key)) { inst.beforePlan && inst.beforePlan(song); plans.set(key, inst.plan(song)); }
   return plans.get(key);
 }
 function makeAdapter(o) {
@@ -101,12 +97,7 @@ const ADAPTERS = {
     drawScore(cv, song, plan, t) { window.GUITAR_INSTRUMENT.drawScore(cv.getContext('2d'), song, plan, t, cv.clientWidth, cv.clientHeight); },
     prepareScoreCanvas: true, // module expects the harness-style sized canvas
     shots: {
-      auto: [
-        { eye: [1.7, 1.9, -2.2], at: [0.1, 1.15, -0.3], label: '01 / Front' },
-        { eye: [0.9, 1.75, -1.15], at: [0.28, 1.22, -0.24], label: '02 / Neck and left hand' },
-        { eye: [-0.75, 1.5, -1.25], at: [0.02, 1.05, -0.28], label: '03 / Soundhole side' },
-        { eye: [2.3, 2.4, 0.9], at: [0.05, 1.1, -0.2], label: '04 / From behind' },
-      ],
+      auto: [{ eye: [1.7, 1.9, -2.2], at: [0.1, 1.15, -0.3], label: '01 / Front' }],
       hands: pose => ({ eye: [pose.palm[0] - 0.18, pose.palm[1] + 0.34, pose.palm[2] - 0.52], at: pose.palm, label: 'Left hand on the neck' }),
       portrait: { eye: [1.15, 1.95, -1.5], at: [0.05, 1.35, -0.1], label: 'Head · torso · wrists' },
       detail: { eye: [-0.75, 1.5, -1.25], at: [0.02, 1.05, -0.28], label: 'Right hand over the soundhole' },
@@ -137,13 +128,7 @@ const ADAPTERS = {
       });
     },
     shots: {
-      auto: [
-        { eye: [0.55, 1.62, -3.05], at: [0.05, 1.22, -0.15], label: '01 / Front' },
-        { eye: [1.00, 1.74, -1.02], at: [0.27, 1.42, -0.34], label: '02 / Hands' },
-        { eye: [-1.30, 1.58, -1.20], at: [-0.12, 1.40, -0.28], label: '03 / Bow side' },
-        { eye: [-0.80, 1.80, -1.30], at: [0.10, 1.46, -0.20], label: '04 / Portrait' },
-        { eye: [2.6, 2.2, -3.4], at: [0, 1.05, 0], label: '05 / Stage' },
-      ],
+      auto: [{ eye: [0.55, 1.62, -3.05], at: [0.05, 1.22, -0.15], label: '01 / Front' }],
       hands: { eye: [1.00, 1.74, -1.02], at: [0.27, 1.42, -0.34], label: 'Hands on the fingerboard' },
       portrait: { eye: [-0.80, 1.80, -1.30], at: [0.10, 1.46, -0.20], label: 'Head · torso · wrists' },
       detail: { eye: [-1.30, 1.58, -1.20], at: [-0.12, 1.40, -0.28], label: 'Bow at the frog' },
@@ -189,13 +174,7 @@ const ADAPTERS = {
       });
     },
     shots: {
-      auto: [
-        { eye: [-2.3, 1.65, -3.3], at: [0, 0.92, -0.10], label: '01 / Stage' },
-        { eye: [-0.80, 1.50, -1.70], at: [0, 1.10, 0.0], label: '02 / Portrait' },
-        { eye: [1.30, 1.60, -1.25], at: [0.30, 1.08, -0.20], label: '03 / Left hand' },
-        { eye: [-1.50, 1.10, -1.50], at: [-0.02, 0.90, -0.30], label: '04 / Bow side' },
-        { eye: [-3.4, 1.05, -0.25], at: [0, 0.92, -0.18], label: '05 / Side profile' },
-      ],
+      auto: [{ eye: [-2.3, 1.65, -3.3], at: [0, 0.92, -0.10], label: '01 / Stage' }],
       hands: { eye: [1.30, 1.60, -1.25], at: [0.30, 1.08, -0.20], label: 'Left hand on the fingerboard' },
       portrait: { eye: [-0.80, 1.50, -1.70], at: [0, 1.10, 0.0], label: 'Head · torso · wrists' },
       detail: { eye: [-1.50, 1.10, -1.50], at: [-0.02, 0.90, -0.30], label: 'Bow at the strings' },
@@ -375,11 +354,7 @@ function voice() { return voices[active.id]; }
 // ------------------------------------------------------------------
 function schedule() {
   if (!playing || !ctx || !active) return;
-  const t = startPos + (ctx.currentTime - anchor) * speed, horizon = t + 0.18 * speed;
-  while (next < song.notes.length && song.notes[next][0] < horizon) {
-    const i = next++, when = anchor + (song.notes[i][0] - startPos) / speed;
-    if (when >= ctx.currentTime - 0.01) active.startNote(voice(), song, i, Math.max(ctx.currentTime, when), speed, plan);
-  }
+  next = window.PianoAudio.scheduleAhead(ctx, song.notes, next, startPos, anchor, speed, (i, when) => active.startNote(voice(), song, i, when, speed, plan));
   if (currentTime() >= song.duration) { pauseStr(); position = song.duration; }
 }
 async function playStr() {
@@ -542,7 +517,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
   const sharedGL = $('scene').getContext('webgl');
   const previousProgram = sharedGL && typeof sharedGL.getParameter === 'function' ? sharedGL.getParameter(sharedGL.CURRENT_PROGRAM) : null;
-  if (!renderer) { try { renderer = window.RecitalGL.create($('scene')); attachCelloMesh(renderer); } catch (e) { return; } }
+  if (!renderer) { try { renderer = window.RecitalGL.create($('scene'), 'strings'); attachCelloMesh(renderer); } catch (e) { return; } }
   const t = currentTime();
   // Avoid redundant pose computation for modes whose camera does not track hands.
   const needsPose = active.id !== 'cello' && !['quartet', 'ensemble', 'harp', 'bass', 'percussion'].includes(active.id);

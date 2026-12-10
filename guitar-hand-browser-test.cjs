@@ -1,12 +1,10 @@
 'use strict';
 // Requires Playwright and Chromium. Real-time guitar playback, including GPU reuse.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const root=path.join(__dirname,'dist'),server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(err,data)=>{if(err)return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'application/javascript','.html':'text/html','.css':'text/css','.mp3':'audio/mpeg'})[path.extname(file)]||'application/octet-stream');res.end(data);});});
-(async()=>{let browser;await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));try{
- browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--no-sandbox','--autoplay-policy=no-user-gesture-required','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const assert=require('node:assert/strict'),{withBrowser}=require('./test-support.cjs');
+withBrowser({args:['--autoplay-policy=no-user-gesture-required']},async({browser,url})=>{
  const page=await browser.newPage({viewport:{width:900,height:700}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>{window.skinRenderers=[];window.gpuBuffers=0;const create=WebGLRenderingContext.prototype.createBuffer;WebGLRenderingContext.prototype.createBuffer=function(){gpuBuffers++;return create.call(this);};Object.defineProperty(window,'RecitalGL',{configurable:true,set(api){const original=api.create;api.create=(...args)=>{const R=original(...args);skinRenderers.push(R);return R;};Object.defineProperty(window,'RecitalGL',{value:api,writable:true,configurable:true});}});});
- await page.goto('http://127.0.0.1:'+server.address().port);await page.evaluate(()=>{const create=RecitalGL.create;RecitalGL.create=(...args)=>{const R=create(...args);skinRenderers.push(R);return R;};multiShell.chooseInstrument('guitar');multiShell.chooseSong('granada');multiShell.seek(0);});await page.waitForTimeout(1500);
+ await page.goto(url);await page.evaluate(()=>{const create=RecitalGL.create;RecitalGL.create=(...args)=>{const R=create(...args);skinRenderers.push(R);return R;};multiShell.chooseInstrument('guitar');multiShell.chooseSong('granada');multiShell.seek(0);});await page.waitForTimeout(1500);
  assert(await page.evaluate(()=>GUITAR_SONGS.every(song=>{song.fingering=GUITAR_PLAN_CACHE[song.id];return GuitarHands.available(GuitarMotion.plan(song));})), 'Missing or stale guitar hand trajectories');
  const sample=()=>page.evaluate(()=>({state:multiShell.getState(),buffers:gpuBuffers,renderers:skinRenderers.filter(r=>r.dynamicStats).map(r=>({...r.dynamicStats(),gl:r.gl.getError()})),solves:GuitarHands.stats().fits}));
  await page.evaluate(()=>multiShell.play());const observations=[await sample()];assert(observations[0].renderers.some(r=>r.buffers===2),'Guitar renderer was not captured');
@@ -15,4 +13,4 @@ const root=path.join(__dirname,'dist'),server=http.createServer((req,res)=>{cons
  for(const song of ['asturias','recuerdos','sevilla','capricho','andaluza','granada']){await page.evaluate(id=>{multiShell.chooseSong(id);multiShell.seek(20);},song);await page.waitForTimeout(300);assert.equal((await sample()).buffers,observations[0].buffers);}
  for(const id of ['piano','violin','cello','guitar']){await page.evaluate(id=>multiShell.chooseInstrument(id),id);await page.waitForTimeout(300);assert.equal((await sample()).state.instrument,id);assert((await sample()).renderers.every(r=>r.gl===0));}
  assert.deepEqual(errors,[]);console.log(JSON.stringify({realTimeSeconds:75,observations,afterSwitches:await sample(),pageErrors:errors,auditoryCheck:false},null,2));
- }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}})().catch(e=>{console.error(e);process.exitCode=1;});
+ });

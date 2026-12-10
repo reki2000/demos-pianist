@@ -5,76 +5,21 @@
  *  - Concert Percussion (Rosewood Marimba with mallets + 4 Copper Timpani)
  */
 window.HarpBassPercEngine = (() => {
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-  const unit = a => mul(a, 1 / (Math.hypot(...a) || 1));
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-
-  function solveArm2(S, W, L1, L2, hint) {
-    const v = sub(W, S), dist = Math.hypot(...v), dir = unit(v);
-    const d = clamp(dist, 0.05, L1 + L2 - 1e-4);
-    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
-    let bend = sub(hint, mul(dir, dot(hint, dir)));
-    if (Math.hypot(...bend) < 1e-6) bend = cross(dir, [0, 0, 1]);
-    bend = unit(bend);
-    const E = add(add(S, mul(dir, a)), mul(bend, Math.sqrt(Math.max(0, L1 * L1 - a * a))));
-    return { shoulder: S, elbow: E, wrist: W };
-  }
+  const WH = window.WindHands, { clamp, add, sub, mul, unit, dot, cross } = WH;
+  // Upper arm / forearm lengths, elbow bend hint.
+  const solveArm2 = (S, W, L1, L2, hint) => WH.solveArm(S, W, hint, [L1, L2], 0.05, 1e-4);
 
   const gold = [.82, .66, .28], goldBright = [.96, .80, .38], spruce = [.76, .58, .34], maple = [.52, .26, .11],
     rosewood = [.36, .16, .09], copper = [.76, .42, .22], drumHead = [.90, .86, .76],
     ebony = [.032, .034, .042], ivory = [.92, .90, .84], redStr = [.82, .18, .18], blueStr = [.18, .32, .78],
-    skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.048, .050, .062], shirt = [.86, .85, .82],
-    hairM = [.07, .055, .048], hairF = [.115, .068, .046], lash = [.20, .12, .10], pearl = [.94, .90, .82];
+    { skin, suit, shirt, hairC: hairM, hairF } = WH;
 
-  function drawHead(R, pos, pitch, yaw, female) {
-    const HS = female ? [.069, .099, .083] : [.076, .107, .090];
-    const FS = [HS[0] / .112, HS[1] / .148, HS[2] / .128];
-    const sc = p => [p[0] * FS[0], p[1] * FS[1], p[2] * FS[2]];
-    const hp = p => {
-      const q = sc(p), c = Math.cos(pitch), s = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const y = q[1] * c - q[2] * s, z = q[1] * s + q[2] * c;
-      return [pos[0] + q[0] * cy + z * sy, pos[1] + y, pos[2] + z * cy - q[0] * sy];
-    };
-    const hc = female ? hairF : hairM;
-    R.setFaceDetail?.(true);
-    R.piece('head', pos, HS, skinLight, pitch, yaw, 0);
-    R.piece('hair', hp([0, 0.004, 0]), sc([.120, .150, .135]), hc, pitch, yaw, 0);
-    if (female) {
-      R.ball(hp([0, -0.022, -0.135]), sc([.054, .052, .048]), hc);
-      for (const x of [-1, 1]) {
-        R.segment(hp([x * 0.098, 0.025, -0.020]), hp([x * 0.096, -0.135, -0.025]), 0.020, hc);
-        R.ball(hp([x * 0.112, -0.036, -0.005]), [.0055, .0055, .0055], pearl, 0.7);
-      }
-    }
-    R.piece('nose', hp([0, -0.012, 0.122]), sc([.015, .032, .019]), skinLight, pitch, yaw, 0);
-    for (const x of [-1, 1]) {
-      const ex = x * 0.04;
-      R.segment(hp([ex - 0.017, 0.010, 0.113]), hp([ex, 0.005, 0.120]), 0.0018, lash);
-      R.segment(hp([ex, 0.005, 0.120]), hp([ex + 0.017, 0.009, 0.114]), 0.0018, lash);
-    }
-    R.segment(hp([-0.018, -0.074, 0.113]), hp([0.018, -0.074, 0.113]), 0.0032, female ? [.74, .34, .36] : [.62, .38, .33]);
-    R.setFaceDetail?.(false);
-  }
+  const drawHead = (R, pos, pitch, yaw, female) => WH.drawHead(R, { pos, pitch, yaw, roll: 0 }, female, female ? hairF : hairM);
 
-  const HARP_FL = [[.0368, .0224, .016], [.0416, .0256, .0176], [.0384, .024, .0168], [.0304, .0192, .0136]];
-  const HARP_TL = [.034, .026, .018];
-  const HARP_TR_F = [.0086, .0073, .0060], HARP_TR_M = [.0090, .0076, .0063];
-  const HARP_FR_F = [[.0065, .0060, .0051], [.0070, .0065, .0055], [.0067, .0062, .0051], [.0058, .0052, .0045]];
+  const { FINGER_LEN: HARP_FL, THUMB_LEN: HARP_TL, THUMB_RADII_F: HARP_TR_F, FINGER_RADII_F: HARP_FR_F, ROOT: HARP_ROOT } = WH;
+  const HARP_TR_M = [.0090, .0076, .0063];
   const HARP_FR_M = [[.0069, .0063, .0054], [.0074, .0068, .0058], [.0070, .0065, .0054], [.0060, .0055, .0047]];
-  const HARP_ROOT = [[.027, .070, 0], [.009, .074, 0], [-.009, .072, 0], [-.027, .066, 0], [.020, .020, -.010]];
-  const harpRes = (L, q) => [L[0] + L[1] * Math.cos(q) + L[2] * Math.cos(1.67 * q), L[1] * Math.sin(q) + L[2] * Math.sin(1.67 * q)];
-  function solveHarpFinger(base, tgt, L, hint) {
-    const v = sub(tgt, base), reach = clamp(Math.hypot(...v), Math.hypot(...harpRes(L, 2.0)), L[0] + L[1] + L[2] - 1e-6), ax = unit(v);
-    let ay = sub(hint, mul(ax, dot(hint, ax))); if (Math.hypot(...ay) < 1e-6) ay = cross(ax, [0, 1, 0]); ay = unit(ay);
-    let lo = 0, hi = 2.0; for (let k = 0; k < 14; k++) { const q = (lo + hi) / 2; if (Math.hypot(...harpRes(L, q)) > reach) lo = q; else hi = q; }
-    const q = (lo + hi) / 2, [a, b] = harpRes(L, q), ang = Math.atan2(b, a), pts = [base];
-    for (let j = 0; j < 3; j++) { const th = ang - (j === 0 ? 0 : j === 1 ? q : 1.67 * q); pts.push(add(pts[j], add(mul(ax, L[j] * Math.cos(th)), mul(ay, L[j] * Math.sin(th))))); }
-    return pts;
-  }
+  const solveHarpFinger = (base, tgt, L, hint) => WH.solveFinger(base, tgt, L, hint, 14).points;
   const harpSkins = new WeakMap();
   const bassSkins = new WeakMap();
   const percSkins = new WeakMap();

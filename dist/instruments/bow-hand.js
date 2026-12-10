@@ -2,9 +2,7 @@
 // Bow-local overhand grips. X: frog -> tip; Y: toward the wrist;
 // Z: away from the hair. Cello pinky drapes; violin pinky balances on top.
 window.BowHand = (() => {
-  const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,s)=>a.map(v=>v*s);
-  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-  const unit=a=>mul(a,1/(Math.hypot(...a)||1)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const K=window.Kin,{add,sub,mul,dot,cross,unit,clamp}=K;
   const spec={violin:{stick:.0029,halfWidth:.006,depth:.018,front:.022,back:-.026},cello:{stick:.006,halfWidth:.008,depth:.022,front:.025,back:-.030}};
   // Cello natural-hand proportions, shared by both instruments and hands.
   const dimensions={fingers:[[.043,.029,.021],[.046,.031,.023],[.045,.030,.022],[.036,.023,.017]],
@@ -12,14 +10,13 @@ window.BowHand = (() => {
     thumb:[.046,.034,.0162],thumbRadii:[.009425,.008775,.007475],armScale:.92};
   function armLengths(type){return (type==='cello'?[.30,.28]:[.36,.34]).map(v=>v*dimensions.armScale);}
   function arm(type,shoulder,wrist,pole){
-    const [upper,lower]=armLengths(type),d=sub(wrist,shoulder),distance=Math.hypot(...d),axis=unit(d);
+    const [upper,lower]=armLengths(type),d=sub(wrist,shoulder);
     // A small shoulder reach preserves the musical contact at full bow reach.
     // The arm bones retain their shortened lengths instead of stretching.
-    const reach=Math.max(0,distance-(upper+lower-.003)),S=add(shoulder,mul(axis,reach));
-    const span=Math.min(distance,upper+lower-.003),along=(upper*upper-lower*lower+span*span)/(2*span),height=Math.sqrt(Math.max(0,upper*upper-along*along));
-    let side=sub(pole,mul(axis,dot(pole,axis)));if(Math.hypot(...side)<1e-8)side=cross(axis,[0,0,1]);side=unit(side);
-    return {shoulder:S,elbow:add(S,add(mul(axis,along),mul(side,height))),wrist:[...wrist],requestedWrist:[...wrist],lengths:[upper,lower],error:0,shoulderReach:reach};
+    const reach=Math.max(0,Math.hypot(...d)-(upper+lower-.003)),A=K.arm(add(shoulder,mul(unit(d),reach)),wrist,upper,lower,pole,{min:0,slack:.003});
+    return {...A,wrist:[...wrist],requestedWrist:[...wrist],error:0,shoulderReach:reach};
   }
+
   function drawForearm(R,A,H,colors){
     const {suit,skin,shirt}=colors,Y=unit(sub(A.wrist,A.elbow));
     const radial=H.basis?H.basis[0]:[1,0,0];let X=sub(radial,mul(Y,dot(radial,Y)));if(Math.hypot(...X)<1e-6)X=cross([0,0,1],Y);X=unit(X);const Z=cross(X,Y);
@@ -36,19 +33,8 @@ window.BowHand = (() => {
     oriented(R,'joint',A.elbow,[.046,.046,.046],colors.suit,basis);
     drawForearm(R,A,H,colors);
   }
-  function two(root,end,l1,l2,hint){
-    const delta=sub(end,root),d=Math.hypot(...delta),x=unit(delta),y=unit(sub(hint,mul(x,dot(hint,x))));
-    const a=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
-    return add(root,add(mul(x,a),mul(y,h)));
-  }
-  function chain(root,end,lengths,hint){
-    const delta=sub(end,root),distance=Math.hypot(...delta),x=unit(delta),y=unit(sub(hint,mul(x,dot(hint,x))));
-    const sum=q=>[lengths[0]+lengths[1]*Math.cos(q)+lengths[2]*Math.cos(1.65*q),-lengths[1]*Math.sin(q)-lengths[2]*Math.sin(1.65*q)];
-    let lo=0,hi=1.82;for(let i=0;i<32;i++){const q=(lo+hi)/2;if(Math.hypot(...sum(q))>distance)lo=q;else hi=q;}
-    const q=(lo+hi)/2,r=sum(q),a=-Math.atan2(r[1],r[0]),points=[root];
-    for(let j=0;j<3;j++){const angle=a-(j===0?0:j===1?q:1.65*q);points.push(add(points.at(-1),mul(add(mul(x,Math.cos(angle)),mul(y,Math.sin(angle))),lengths[j])));}
-    return points;
-  }
+  const two=(root,end,l1,l2,hint)=>K.arm(root,end,l1,l2,hint,{min:0,slack:0}).elbow;
+  const chain=(root,end,lengths,hint)=>K.finger(root,end,lengths,hint,{iterations:32}).points;
   function canonical(type){
     const s=spec[type],contact=(kind,centre,target,radius)=>({kind,centre,target,radius});
     const digits=[];

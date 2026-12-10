@@ -36,7 +36,7 @@ window.EnsembleEngine = (() => {
   }
 
   // Proxy renderer that composes any inner withTransform (e.g. upper-body expression)
-  // onto the performer's stage seat frame without mutating violin-gl.js.
+  // onto the performer's stage seat frame without mutating the renderer.
   // Cached per (R, partId) so WeakMap hand-skin caches hit 100% every frame (0 allocations!).
   const proxyCache = new WeakMap();
   function placedRenderer(R, partId, seatFrame) {

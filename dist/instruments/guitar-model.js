@@ -8,7 +8,7 @@
 window.GuitarModel = (() => {
 const GM = window.GuitarMotion;
 const { u, w, n, NUT } = GM;
-const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, s) => a.map(v => v * s);
+const { add, mul, sub, cross, dot } = window.Kin;
 const spruce = [.72, .55, .32], spruceLight = [.80, .63, .38], mahogany = [.30, .15, .08], darkWood = [.16, .09, .05],
   fretboardC = [.09, .06, .045], steel = [.75, .76, .78], brass = [.63, .46, .2], boneC = [.88, .85, .78],
   skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.05, .05, .065], shirt = [.84, .83, .80], hair = [.07, .055, .048], lash = [.20, .12, .10];
@@ -19,7 +19,6 @@ const BODY_SPEC=GM.BODY_SPEC,OUTLINE=GM.BODY_OUTLINE,bodyWidth=GM.bodyWidth;
 const BODY_MESH=(()=>{
  const stations=[...new Set([...Array.from({length:57},(_,i)=>.325+.490*i/56),...OUTLINE.map(p=>p[0])])].sort((a,b)=>a-b),edge=stations.map(d=>[d,bodyWidth(d)]).concat(stations.slice(1,-1).reverse().map(d=>[d,-bodyWidth(d)]));
  const top=[],back=[],ribs=[],P=(v,z)=>add(NUT,add(mul(u,-v[0]),add(mul(w,v[1]),mul(n,z)))),C=P([.56,0],-.006),B=P([.56,0],-.105);
- const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
  const tri=(out,a,b,c,N)=>{if(dot(cross(sub(b,a),sub(c,a)),N)<0)[b,c]=[c,b];for(const p of [a,b,c])out.push(...p,...N);};
  const normals=edge.map((a,i)=>{const prev=edge[(i+edge.length-1)%edge.length],next=edge[(i+1)%edge.length],t=sub(P(next,0),P(prev,0));let N=cross(t,n),outside=sub(P(a,0),P([.56,0],0));if(dot(N,outside)<0)N=N.map(v=>-v);return N.map(v=>v/Math.hypot(...N));});
  for(let i=0;i<edge.length;i++){
@@ -32,7 +31,6 @@ const BODY_MESH=(()=>{
 // 64 mm at its body end. The old tail loft narrowed its nut to about 30 mm.
 const FRETBOARD_MESH=(()=>{
  const data=[],point=(d,s,z)=>add(NUT,add(mul(u,-d),add(mul(w,s*GM.fretboardHalfWidth(d)),mul(n,z)))),centre=point(GM.BOARD_END/2,0,-.003);
- const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((v,i)=>v-b[i]);
  const face=(a,b,c,d)=>{let N=cross(sub(b,a),sub(c,a));if(N.reduce((s,v,i)=>s+v*(a[i]-centre[i]),0)<0){[b,d]=[d,b];N=N.map(v=>-v);}const l=Math.hypot(...N);N=N.map(v=>v/l);for(const p of [a,b,c,a,c,d])data.push(...p,...N);};
  const stations=[0,.325,GM.BOARD_END];for(let i=0;i<2;i++){
   const a=stations[i],b=stations[i+1],p=[point(a,-1,-.006),point(a,1,-.006),point(b,1,-.006),point(b,-1,-.006),point(a,-1,0),point(a,1,0),point(b,1,0),point(b,-1,0)];
@@ -43,7 +41,7 @@ const FRETBOARD_MESH=(()=>{
 // Elliptical shaft: 21 mm total depth at the nut, 23 mm at fret 12,
 // including the 6 mm ebony board. A short heel joins it to the body.
 const NECK_MESH=(()=>{
- const sections=[-.05,0,.10,.20,.325,GM.NECK_END],sides=16,pts=[],normals=[],data=[],sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const sections=[-.05,0,.10,.20,.325,GM.NECK_END],sides=16,pts=[],normals=[],data=[];
  for(const d of sections){const q=GM.neckSection(d);for(let j=0;j<sides;j++){const a=j*Math.PI*2/sides,c=Math.cos(a),s=Math.sin(a);pts.push(add(NUT,add(mul(u,-d),add(mul(w,q.width*c),mul(n,q.centre+q.depth*s)))));let N=add(mul(w,c/q.width),mul(n,s/q.depth));const l=Math.hypot(...N);normals.push(N.map(v=>v/l));}}
  const tri=(ids,N)=>{const ps=ids.map(i=>pts[i]);if(dot(cross(sub(ps[1],ps[0]),sub(ps[2],ps[0])),N||normals[ids[0]])<0)[ids[1],ids[2]]=[ids[2],ids[1]];for(const i of ids)data.push(...pts[i],...(N||normals[i]));};
  for(let r=0;r<sections.length-1;r++)for(let j=0;j<sides;j++){const a=r*sides+j,b=a+sides,c=r*sides+(j+1)%sides,d=c+sides;tri([a,b,d]);tri([a,d,c]);}

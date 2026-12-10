@@ -14,12 +14,7 @@
  * A stopped note at distance d mm from the nut sits at u = 0.328 - d/1000.
  */
 window.ViolinModel = (() => {
-const norm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
-const add = (a, b) => a.map((v, i) => v + b[i]);
-const mul = (a, s) => a.map(v => v * s);
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const sub = (a, b) => a.map((v, i) => v - b[i]);
-const dot = (a, b) => a.reduce((s,v,i)=>s+v*b[i],0);
+const { unit: norm, add, mul, cross, sub, dot } = window.Kin;
 
 const STRING_LENGTH = 0.328;
 const O0 = [0.105, 1.438, -0.205];                    // top plate under the bridge

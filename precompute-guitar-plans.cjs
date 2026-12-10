@@ -16,7 +16,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = r
 const DIST = path.join(__dirname, 'dist', 'instruments');
 const stamp = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(DIST, f))).digest('hex').slice(0, 16);
 global.window = global;
-for (const f of ['guitar-songs.js', 'guitar-fingering.js', 'guitar-motion.js'])
+for (const f of ['kin.js', 'guitar-songs.js', 'guitar-fingering.js', 'guitar-motion.js'])
   vm.runInThisContext(fs.readFileSync(path.join(DIST, f), 'utf8'));
 
 const cache = {}, report = [];

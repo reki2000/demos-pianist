@@ -30,7 +30,7 @@ const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 function freshCtx(files) {
-  files = [DI('bow-hand.js'), DI('hand-surface.js'), DI('violin-skin.js'), ...files];
+  files = [DI('kin.js'), DI('bow-hand.js'), DI('hand-surface.js'), DI('violin-skin.js'), ...files];
   const c = { window: null, console }; c.window = c; vm.createContext(c);
   for (const f of files) vm.runInContext(fs.readFileSync(f, 'utf8'), c, { filename: path.basename(f) });
   return c;
@@ -50,7 +50,6 @@ const PAIRS = [
   ['guitar-audio.js', H + '/workspace/demos-guitarist/guitar-audio.js'],
   ['guitar-score.js', H + '/workspace/demos-guitarist/guitar-score.js'],
   ['guitar-instrument.js', H + '/workspace/demos-guitarist/guitar-instrument.js'],
-  ['violin-gl.js', H + '/workspace/demos-violinist/dist/gl.js'],
   ['violin-fingering.js', H + '/workspace/demos-violinist/dist/violin-fingering.js'],
   ['violin-songs.js', H + '/workspace/demos-violinist/dist/violin-songs.js'],
   ['violin-model.js', H + '/workspace/demos-violinist/dist/violin-model.js'],
@@ -87,23 +86,6 @@ for (const [name, src] of PAIRS) {
     assert.equal(sha(DI(name)), geometryPatch.integrated, 'geometry patch changed: review and update hashes for ' + name);
     continue;
   }
-  if (name === 'violin-gl.js') {
-    // Deliberate, documented renderer divergence: the integrated
-    // copy's begin() re-binds its shader program every frame
-    // (gl.useProgram) because in the integrated app two RecitalGL
-    // instances share one canvas and the program binding is
-    // context-global — without it, the instance created last hijacks
-    // the binding and the piano renders a black stage after any string
-    // instrument is shown (uniform uploads fail INVALID_OPERATION).
-    // Strip exactly that block and require byte-identity of the rest,
-    // so any OTHER drift from the module repo still fails here.
-    const integ = fs.readFileSync(DI(name), 'utf8');
-    const stripped = integ.replace(/\n\/\/ INTEGRATION DIVERGENCE[\s\S]*?carries the same fix\.\ngl\.useProgram\(prog\);/, '');
-    assert.notEqual(stripped, integ, 'violin-gl.js: documented divergence block not found');
-    const hashText = s => crypto.createHash('sha256').update(s).digest('hex');
-    assert.equal(hashText(stripped), hashText(fs.readFileSync(src, 'utf8')), 'integrated copy drifted from its module repo beyond the documented divergence: ' + name);
-    continue;
-  }
   assert.equal(sha(DI(name)), sha(src), 'integrated copy drifted from its module repo: ' + name);
 }
 // The guitar plan cache must have been generated from THESE engine/song
@@ -116,15 +98,15 @@ for (const [name, src] of PAIRS) {
 }
 
 // ---- Part 0b: shared-canvas renderer invariant ----------------------
-// Both RecitalGL copies in the integrated app (host dist/gl.js and
-// instruments/violin-gl.js) must re-bind their shader program inside
+// The RecitalGL renderer (dist/gl.js; the piano and the shell each create
+// an instance) must re-bind their shader program inside
 // begin(): two instances share the piano's canvas, the program binding
 // is context-global, and without the re-bind the first-created instance
 // (the piano) renders a black stage after any string instrument is
 // shown. (Verified against a real GL context in headless Chrome:
 // without the re-bind, begin() raises INVALID_OPERATION (1282) and the
 // framebuffer stays at the clear colour.)
-for (const f of ['dist/gl.js', DI('violin-gl.js')]) {
+for (const f of ['dist/gl.js']) {
   const src = fs.readFileSync(f, 'utf8');
   const begin = src.slice(src.indexOf('function begin('), src.indexOf('function begin(') + 1200);
   assert(begin.includes('gl.useProgram(prog);'), f + ': begin() must re-bind its program (shared-canvas invariant)');
@@ -133,7 +115,7 @@ for (const f of ['dist/gl.js', DI('violin-gl.js')]) {
 // ---- Part G: guitar drawn handedness (posture-test formulation) ----
 let gReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('guitar-songs.js'), DI('guitar-fingering.js'), DI('guitar-motion.js'), DI('guitar-hands.js'), DI('guitar-hand-frames.js'), DI('guitar-skin.js'), DI('guitar-model.js'), DI('guitar-plans.js')]);
+  const c = freshCtx(['dist/gl.js', DI('kin.js'), DI('guitar-songs.js'), DI('guitar-fingering.js'), DI('guitar-motion.js'), DI('guitar-hands.js'), DI('guitar-hand-frames.js'), DI('guitar-skin.js'), DI('guitar-model.js'), DI('guitar-plans.js')]);
   const RG = c.RecitalGL, GM = c.GuitarMotion, GMod = c.GuitarModel, W = RG.toWorld;
   const projFront = projector(RG, [0, 1.25, -3.4], [0, 0.95, -0.15]);
   let frames = 0, worstL = -1e9, worstR = 1e9, projFrames = 0, minScreenGap = 1e9;
@@ -168,7 +150,7 @@ let gReport;
 // ---- Part V: violin drawn handedness (clearance-test (d)) ----------
 let vReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('violin-fingering.js'), DI('violin-songs.js'), DI('violin-skin.js'), DI('violin-model.js'), DI('violin-hand.js'), DI('violin-hand-frames.js'), DI('violin-motion.js'), DI('violin-audio.js'), DI('violin-instrument.js')]);
+  const c = freshCtx(['dist/gl.js', DI('kin.js'), DI('violin-fingering.js'), DI('violin-songs.js'), DI('violin-skin.js'), DI('violin-model.js'), DI('violin-hand.js'), DI('violin-hand-frames.js'), DI('violin-motion.js'), DI('violin-audio.js'), DI('violin-instrument.js')]);
   const RG = c.RecitalGL, I = c.VIOLIN_INSTRUMENT;
   const hp = (Hh, p) => {
     const cr = Math.cos(Hh.roll), sr = Math.sin(Hh.roll), px = p[0] * cr - p[1] * sr, py = p[0] * sr + p[1] * cr;
@@ -215,7 +197,7 @@ let vReport;
 // ---- Part C: cello drawn handedness (geometry-test §7) -------------
 let cReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('cello-fingering.js'), DI('cello-model.js'), DI('cello-motion.js'), DI('cello-songs.js')]);
+  const c = freshCtx(['dist/gl.js', DI('kin.js'), DI('cello-fingering.js'), DI('cello-model.js'), DI('cello-motion.js'), DI('cello-songs.js')]);
   const RG = c.RecitalGL, M = c.CelloModel, Mo = c.CelloMotion;
   const recorder = () => {
     const calls = [];
@@ -291,9 +273,9 @@ const documentStub = {
 let rafQ = [];
 const c = { window: null, document: documentStub, performance: { now: () => 0 }, requestAnimationFrame: f => { rafQ.push(f); }, devicePixelRatio: 1, innerWidth: 1440, matchMedia: () => ({ matches: false }), addEventListener() {}, console, setInterval: () => 1, clearInterval() {}, AudioContext: undefined };
 c.window = c; vm.createContext(c);
-const SCRIPTS = ['songs.js', 'gl.js', 'motion.js', 'pedal.js', 'score.js', 'audio-manifest.js', 'audio.js', 'instruments/hand-surface.js', 'instruments/violin-skin.js', 'piano-skin.js', 'cinematic-camera.js', 'camera-gestures.js', 'app.js',
+const SCRIPTS = ['songs.js', 'instruments/kin.js', 'gl.js', 'motion.js', 'pedal.js', 'score.js', 'audio-manifest.js', 'audio.js', 'instruments/hand-surface.js', 'instruments/violin-skin.js', 'piano-skin.js', 'cinematic-camera.js', 'camera-gestures.js', 'app.js',
   'instruments/guitar-songs.js', 'instruments/guitar-fingering.js', 'instruments/guitar-motion.js', 'instruments/guitar-hands.js', 'instruments/guitar-hand-frames.js', 'instruments/guitar-skin.js', 'instruments/guitar-model.js', 'instruments/guitar-audio.js', 'instruments/guitar-score.js', 'instruments/guitar-instrument.js', 'instruments/guitar-plans.js',
-  'instruments/bow-hand.js', 'instruments/violin-gl.js', 'instruments/violin-fingering.js', 'instruments/violin-songs.js', 'instruments/hand-surface.js', 'instruments/violin-skin.js', 'instruments/violin-model.js', 'instruments/violin-hand.js', 'instruments/violin-hand-frames.js', 'instruments/violin-motion.js', 'instruments/violin-audio.js', 'instruments/violin-instrument.js',
+  'instruments/bow-hand.js', 'instruments/violin-fingering.js', 'instruments/violin-songs.js', 'instruments/hand-surface.js', 'instruments/violin-skin.js', 'instruments/violin-model.js', 'instruments/violin-hand.js', 'instruments/violin-hand-frames.js', 'instruments/violin-motion.js', 'instruments/violin-audio.js', 'instruments/violin-instrument.js',
   'instruments/cello-fingering.js', 'instruments/cello-model.js', 'instruments/cello-motion.js', 'instruments/cello-audio.js', 'instruments/cello-songs.js', 'instruments/cello-instrument.js',
   'instruments/staff-score.js', 'instruments/shell.js'];
 for (const f of SCRIPTS) vm.runInContext(fs.readFileSync(path.join('dist', f), 'utf8'), c, { filename: f });

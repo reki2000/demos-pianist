@@ -2,7 +2,7 @@
 // Offline common-carriage fitting: keep a chord shape through its repeated
 // plucks, and change the wrist only when the next region needs another shape.
 const fs=require('node:fs'),vm=require('node:vm');process.chdir(__dirname);global.window=globalThis;
-for(const f of ['guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
+for(const f of ['kin','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-plans'])vm.runInThisContext(fs.readFileSync('dist/instruments/'+f+'.js','utf8'),{filename:f});
 const G=GuitarMotion,N=GuitarHands,D=GUITAR_HAND_FRAMES,song=GUITAR_SONGS.find(s=>s.id==='recuerdos');song.fingering=GUITAR_PLAN_CACHE.recuerdos;const P=G.plan(song),phases=song.leftHandPhrases;
 const folder=process.env.ALHAMBRA_GRIP_WORK||'/tmp/alhambra-grip-build';fs.mkdirSync(folder,{recursive:true});const results=[];let previous=null;
 function error(x,t){const T=N.leftTargets(P,t),H=N.buildHand(x,0,T);return Math.max(0,...H.fingers.map((f,i)=>T[i].contact?f.error:0),.0051-N.fingerClearance(H));}

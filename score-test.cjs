@@ -1,4 +1,4 @@
-const fs=require('fs'),vm=require('vm'),assert=require('assert');global.window=global;vm.runInThisContext(fs.readFileSync('dist/songs.js','utf8'));vm.runInThisContext(fs.readFileSync('dist/score.js','utf8'));
+const assert=require('assert'),{loadDist}=require('./test-support.cjs');loadDist(['songs','score']);
 const song=(notes,n=4,d=4)=>({notes,scoreMetadata:{tempos:[{time:0,beat:0,bpm:60}],timeSignatures:[{beat:0,numerator:n,denominator:d}],keySignatures:[]}}),notes=(times,dur=.4)=>times.map((t,i)=>[t,dur,64+i%4,80,0,1]);
 let simple=PianoScore.model(song(notes([0,.5,1,1.5,2,2.5,3,3.5])));assert.equal(simple.beams.length,4);assert(simple.beams.every(b=>b.clusters.length===2));
 let compound=PianoScore.model(song(notes([0,.5,1,1.5,2,2.5]),6,8));assert.equal(compound.beams.length,2);assert(compound.beams.every(b=>b.clusters.length===3));

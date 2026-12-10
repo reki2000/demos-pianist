@@ -3,8 +3,7 @@
 // linked PIP/DIP flexion, and opposite handed frames after renderer X reflection.
 window.makeGuitarHands=()=>{
  const G=window.GuitarMotion,{u,w,n,NUT,LENGTHS}=G;
- const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),norm=a=>mul(a,1/(Math.hypot(...a)||1));
- const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ const K=window.Kin,{add,sub,mul,dot,clamp,smoothstep:smooth}=K,norm=K.unit;
  const ROOT=[[.027,.070,0],[.009,.074,0],[-.009,.072,0],[-.027,.066,0],[.020,.020,-.010]];
  const local=p=>{const d=sub(p,NUT);return [-dot(d,u),dot(d,w),dot(d,n)];},world=p=>add(NUT,add(mul(u,-p[0]),add(mul(w,p[1]),mul(n,p[2]))));
  function basis(x,hand){
@@ -15,20 +14,12 @@ window.makeGuitarHands=()=>{
  }
  const point=(H,p)=>add(H.wrist,H.basis.reduce((s,a,j)=>add(s,mul(a,p[j])),[0,0,0]));
  function frame(x,hand){const H={model:'guitar-B',wrist:world(x),basis:basis(x,hand)};H.palmPos=point(H,[0,.035,0]);return H;}
- const resultant=(L,q)=>[L[0]+L[1]*Math.cos(q)+L[2]*Math.cos(1.67*q),L[1]*Math.sin(q)+L[2]*Math.sin(1.67*q)];
- function finger(base,target,digit,hint,swivel=0){
-  const L=LENGTHS[digit],v=sub(target,base),distance=Math.hypot(...v),X=norm(v);let Y=norm(sub(hint,mul(X,dot(hint,X))));
-  if(swivel){const Z=[X[1]*Y[2]-X[2]*Y[1],X[2]*Y[0]-X[0]*Y[2],X[0]*Y[1]-X[1]*Y[0]];Y=add(mul(Y,Math.cos(swivel)),mul(Z,Math.sin(swivel)));}
-  let lo=0,hi=2.18;for(let j=0;j<16;j++){const q=(lo+hi)/2;if(Math.hypot(...resultant(L,q))>distance)lo=q;else hi=q;}
-  const q=(lo+hi)/2,[a,b]=resultant(L,q),angle=Math.atan2(b,a),points=[base];
-  for(let j=0;j<3;j++){const t=angle-(j===0?0:j===1?q:1.67*q);points.push(add(points[j],add(mul(X,L[j]*Math.cos(t)),mul(Y,L[j]*Math.sin(t)))));}
-  return {points,lengths:L,angles:[angle,q,.67*q],target,error:Math.hypot(...sub(points[3],target)),digit};
- }
+ // Guitar fingers curl PIP q, DIP 1.67q over 0..2.18 rad; swivel rolls the bend plane.
+ const finger=(base,target,digit,hint,swivel=0)=>({...K.finger(base,target,LENGTHS[digit],hint,{ratio:1.67,qmax:2.18,iterations:16,swivel}),digit});
  function barreFinger(root,target,span){
   const L=LENGTHS[1],points=[root],X=mul(w,-1),reach=span+.004;let error=0;
   if(reach<=L[2]+.001){
-   const goal=sub(target,mul(X,L[2])),delta=sub(goal,root),distance=Math.hypot(...delta),D=norm(delta),d=clamp(distance,Math.abs(L[0]-L[1])+.000001,L[0]+L[1]-.000001),end=add(root,mul(D,d));
-   const Y=norm(sub(n,mul(D,dot(n,D)))),a=(L[0]**2-L[1]**2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L[0]**2-a*a));points.push(add(root,add(mul(D,a),mul(Y,h))),end,add(end,mul(X,L[2])));
+   const A=K.arm(root,sub(target,mul(X,L[2])),L[0],L[1],n,{min:Math.abs(L[0]-L[1])+.000001,slack:.000001,clampWrist:true});points.push(A.elbow,A.wrist,add(A.wrist,mul(X,L[2])));
   }else if(reach<=L[1]+L[2]){
    const goal=sub(target,mul(X,L[1]+L[2])),first=add(root,mul(norm(sub(goal,root)),L[0]));points.push(first,add(first,mul(X,L[1])),add(first,mul(X,L[1]+L[2])));
   }else for(let j=0;j<3;j++)points.push(add(points[j],mul(X,L[j])));
@@ -146,16 +137,7 @@ window.makeGuitarHands=()=>{
   return r;
  }
  const limits=[[0,.50],[.025,.20],[-.10,.18],[.20,1.50],[-.65,.65],[-1.40,.55],...Array.from({length:4},()=>[-1.25,1.25])],rightLimits=[[.48,.60],[-.10,.02],[.045,.15],[-.30,.80],[-.55,.55],[-.5,.5]];
- function linear(A,b){
-  const n=b.length,m=A.map((r,i)=>[...r,b[i]]);for(let j=0;j<n;j++){let k=j;for(let i=j+1;i<n;i++)if(Math.abs(m[i][j])>Math.abs(m[k][j]))k=i;[m[k],m[j]]=[m[j],m[k]];if(Math.abs(m[j][j])<1e-18)return null;const d=m[j][j];for(let c=j;c<=n;c++)m[j][c]/=d;for(let i=0;i<n;i++)if(i!==j){const a=m[i][j];for(let c=j;c<=n;c++)m[i][c]-=a*m[j][c];}}return m.map(r=>r[n]);
- }
- function minimize(fn,initial,iterations=12,bounds=limits){
-  let x=bounds.map((b,i)=>clamp(initial[i]||0,...b)),r=fn(x),cost=dot(r,r),lambda=.03;
-  for(let it=0;it<iterations;it++){
-   const J=x.map((v,j)=>{const y=x.slice(),h=j<3?2e-6:2e-5;y[j]+=h;const s=fn(y);return s.map((v,i)=>(v-r[i])/h);}),A=x.map((_,i)=>x.map((_,j)=>dot(J[i],J[j]))),b=J.map(v=>dot(v,r));let accepted=false;
-   for(let retry=0;retry<7;retry++){const M=A.map((row,i)=>row.map((v,j)=>v+(i===j?lambda*(A[i][i]+1e-6):0))),d=linear(M,b);if(!d)break;const y=x.map((v,i)=>clamp(v-d[i],...bounds[i])),s=fn(y),c=dot(s,s);if(c<cost){const gain=cost-c;x=y;r=s;cost=c;lambda=Math.max(1e-7,lambda*.3);accepted=gain>1e-8;break;}lambda*=5;}if(!accepted)break;
-  }return {x,cost};
- }
+ const minimize=(fn,initial,iterations=12,bounds=limits)=>K.minimize(fn,initial,bounds,{iterations,lambda:.03,retries:7,minGain:1e-8});
  let fits=0;
  function fitLeft(P,t,seed){
   const S=G.poseLegacy(P,t,false),T=leftTargets(P,t,S),barres=T.map((f,i)=>f.contact&&f.barre?barrePoints(P,t,i):[]),reference=[S.anchorD+.02,.080,-.035,.95,0,0];
@@ -186,12 +168,12 @@ window.makeGuitarHands=()=>{
    if(i>=0){keys[i]=key;for(let j=keys.length-1;j>i;j--)if(Math.abs(keys[j].t-t)<1e-7)keys.splice(j,1);}else keys.push(key);keys.sort((a,b)=>a.t-b.t);
   }return keys;
  }
- function stamp(){const text=window.makeGuitarHands.toString()+G.poseLegacy.toString()+G.plan.toString()+(G.gripSource?.()||'')+G.stringPoint.toString()+G.bodyWidth.toString()+JSON.stringify([G.BODY_SPEC,G.BODY_OUTLINE])+G.neckSection.toString()+G.neckDistance.toString()+G.fretboardHalfWidth.toString()+G.fretPoint.toString()+G.pluckPoint.toString()+JSON.stringify([G.SCALE,G.NUT,G.u,G.w,G.n,G.BOARD_END,G.NECK_END,G.FRETS,LENGTHS]);let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return (h>>>0).toString(16);}
+ function stamp(){const text=window.makeGuitarHands.toString()+G.poseLegacy.toString()+G.plan.toString()+(G.gripSource?.()||'')+G.stringPoint.toString()+G.bodyWidth.toString()+JSON.stringify([G.BODY_SPEC,G.BODY_OUTLINE])+G.neckSection.toString()+G.neckDistance.toString()+G.fretboardHalfWidth.toString()+G.fretPoint.toString()+G.pluckPoint.toString()+JSON.stringify([G.SCALE,G.NUT,G.u,G.w,G.n,G.BOARD_END,G.NECK_END,G.FRETS,LENGTHS])+K.source();return K.digest(text);}
  const validated=new WeakMap();let dataObject,validStamp;
- const signature=P=>JSON.stringify([P.song.notes,P.song.fingering.assignments,...(P.song.leftHandPhrases?[P.song.leftHandPhrases]:[])]);
+ const signature=P=>K.digest(JSON.stringify([P.song.notes,P.song.fingering.assignments,...(P.song.leftHandPhrases?[P.song.leftHandPhrases]:[])]));
  function available(P){const D=window.GUITAR_HAND_FRAMES,cached=validated.get(P);if(cached?.data===D)return cached.ok;if(D!==dataObject){dataObject=D;validStamp=!!D&&D.stamp===stamp();}const ok=!!(validStamp&&D.songs[P.song.id]?.signature===signature(P));validated.set(P,{data:D,ok});return ok;}
  function carriage(keys,t){let i=G.lowerBound(keys,t+1e-8)-1;i=clamp(i,0,keys.length-1);const a=keys[i],b=keys[Math.min(i+1,keys.length-1)],s=b.t>a.t?smooth((t-a.t)/(b.t-a.t)):0;return a.x.map((v,k)=>v+(b.x[k]-v)*s);}
- function arm(S,W,hint){const v=sub(W,S),distance=Math.hypot(...v),dir=norm(v),d=clamp(distance,.015,.615-1e-6),a=(.315**2-.30**2+d*d)/(2*d),bend=norm(sub(hint,mul(dir,dot(hint,dir)))),E=add(add(S,mul(dir,a)),mul(bend,Math.sqrt(Math.max(0,.315**2-a*a))));return {shoulder:S,elbow:E,wrist:W,lengths:[.315,.30],error:Math.abs(distance-d)};}
+ const arm=(S,W,hint)=>K.arm(S,W,.315,.30,hint,{min:.015,slack:1e-6});
  function pose(P,t,S){
   const D=window.GUITAR_HAND_FRAMES,H=buildHand(carriage(D.songs[P.song.id].keys,t),0,leftTargets(P,t,S)),R=buildHand(D.right,1,rightTargets(S));
   for(let f=0;f<4;f++){H.fingers[f].requestedContact=H.fingers[f].contact;H.fingers[f].contact=H.fingers[f].contact&&H.fingers[f].error<.002;}
