@@ -4,7 +4,7 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 assert(scripts.length>=9);assert(!/<script\s+src=|href="style.css"/.test(html));
 for(const [i,script] of scripts.entries())new vm.Script(script,{filename:'inline-'+i+'.js'});
 const c={window:null};c.window=c;vm.createContext(c);
-for(const i of [0,2,3,5,6,7])vm.runInContext(scripts[i],c);
+for(const i of [0,1,3,4,6,7,8])vm.runInContext(scripts[i],c);
 const manifest=c.PIANO_AUDIO_MANIFEST,data=c.PIANO_AUDIO_DATA;
 assert.equal(Object.keys(data).length,Object.keys(manifest.assets).length);
 let bytes=0;
