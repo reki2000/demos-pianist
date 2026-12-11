@@ -12,7 +12,7 @@ for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','piano-
  assert(byName.has(req),'Missing inline script: '+req);
  vm.runInContext(byName.get(req),c,{filename:req});
 }
-for(const req of ['instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js']){
+for(const req of ['instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/quintet-songs.js']){
  assert(byName.has(req),'Missing inline script: '+req);
 }
 const manifest=c.PIANO_AUDIO_MANIFEST,data=c.PIANO_AUDIO_DATA;

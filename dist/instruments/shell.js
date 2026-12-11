@@ -287,6 +287,36 @@ const ADAPTERS = {
       wide: { eye: [-0.80, 1.42, -2.81], at: [0, 1.18, -0.26], label: '01 / Stage' },
     },
   }),
+  bassoon: makeAdapter({
+    id: 'bassoon', family: 'woodwinds', label: 'Bassoon', performerLabel: 'BASSOONIST', collection: 'THE BASSOON COLLECTION', detailLabel: 'KEYS', global: 'BASSOON_INSTRUMENT', wrists: windWrists,
+    clefFor: () => 'bass',
+    scoreHint: 'Gold notes are sounding · Heckel Bassoon (B♭1–C5) · LT+holes | RH holes (+ = pinky)',
+    shots: {
+      auto: [{ eye: [-0.55, 1.25, -3.00], at: [0, 1.10, -0.30], label: '01 / Bassoon' }],
+      hands: pose => {
+        const m = pose?.cameraSubjects?.hands || [-0.01, 1.12, -0.26];
+        return { eye: [m[0] - 0.80, m[1] + 0.30, m[2] - 1.10], at: m, label: 'LH wing & RH boot joints' };
+      },
+      portrait: { eye: [0.58, 1.64, -0.94], at: [0, 1.52, -0.14], label: 'Bocal & double reed' },
+      detail: { eye: [0.58, 1.36, 0.48], at: [0.03, 1.24, -0.22], label: 'Back thumb whisper & flick keys' },
+      wide: { eye: [1.20, 1.35, -3.25], at: [0, 1.00, -0.25], label: '01 / Stage' },
+    },
+  }),
+  tuba: makeAdapter({
+    id: 'tuba', family: 'brass', label: 'Tuba', performerLabel: 'TUBIST', collection: 'THE TUBA COLLECTION', detailLabel: 'VALVES', global: 'TUBA_INSTRUMENT', wrists: windWrists,
+    clefFor: () => 'bass',
+    scoreHint: 'Gold notes are sounding · 4-Valve BB♭ Concert Tuba · piston combinations 0–24 below',
+    shots: {
+      auto: [{ eye: [-0.65, 0.92, -2.92], at: [0, 0.74, -0.12], label: '01 / Tuba' }],
+      hands: pose => {
+        const v = pose?.cameraSubjects?.valves || [-0.19, 0.82, -0.35];
+        return { eye: [v[0] - 0.70, v[1] + 0.22, v[2] - 0.72], at: v, label: 'Four pistons' };
+      },
+      portrait: { eye: [-0.90, 1.36, -1.00], at: [0, 1.22, -0.10], label: 'Tubist embouchure' },
+      detail: { eye: [0.85, 1.02, -1.14], at: [0.205, 1.405, -0.285], label: 'Bell flare' },
+      wide: { eye: [-1.60, 1.09, -2.95], at: [0, 0.85, -0.20], label: '01 / Stage' },
+    },
+  }),
   harp: makeAdapter({
     id: 'harp', family: 'strings', trackPose: false, label: 'Harp', performerLabel: 'HARPIST', collection: 'THE HARP COLLECTION', detailLabel: 'STRINGS', global: 'HARP_INSTRUMENT',
     scoreHint: 'Gold notes are sounding · 47-string Concert Grand Harp (red = C, blue = F)',
@@ -330,6 +360,28 @@ const ADAPTERS = {
       portrait: { eye: [-1.45, 1.30, -2.15], at: [-0.82, 1.02, -0.05], label: 'Viola & Cello' },
       detail: { eye: [0.35, 2.55, -3.75], at: [0, 0.95, 0], label: 'Quartet semicircle' },
       wide: { eye: [0, 1.25, -5.05], at: [0, 0.82, -0.05], label: '01 / Hall' },
+    },
+  }),
+  windquintet: makeAdapter({
+    id: 'windquintet', family: 'ensemble', trackPose: false, label: 'Wind Quintet', performerLabel: 'QUINTET', collection: 'WOODWIND QUINTET (5 PLAYERS)', detailLabel: 'WINDS', global: 'WIND_QUINTET_INSTRUMENT',
+    scoreHint: 'Gold notes are sounding · Woodwind Quintet (Flute · Oboe · Clarinet · Horn · Bassoon) · lead voice shown',
+    shots: {
+      auto: [{ eye: [0, 1.38, -6.45], at: [0, 0.92, 0.12], label: '01 / Wind Quintet' }],
+      hands: { eye: [1.55, 1.56, -2.15], at: [1.10, 1.26, 0.02], label: 'Flute & Oboe' },
+      portrait: { eye: [-1.55, 1.56, -2.15], at: [-1.15, 1.24, 0.02], label: 'Horn & Bassoon' },
+      detail: { eye: [0.35, 3.15, -5.45], at: [0, 1.00, 0.18], label: 'Quintet semicircle' },
+      wide: { eye: [0, 1.46, -6.70], at: [0, 0.94, 0.12], label: '01 / Hall' },
+    },
+  }),
+  brassquintet: makeAdapter({
+    id: 'brassquintet', family: 'ensemble', trackPose: false, label: 'Brass Quintet', performerLabel: 'BRASS', collection: 'BRASS QUINTET (5 PLAYERS)', detailLabel: 'BRASS', global: 'BRASS_QUINTET_INSTRUMENT',
+    scoreHint: 'Gold notes are sounding · Brass Quintet (2 Trumpets · F Horn · Trombone · BB♭ Tuba) · lead voice shown',
+    shots: {
+      auto: [{ eye: [0, 1.40, -6.65], at: [0, 0.94, 0.14], label: '01 / Brass Quintet' }],
+      hands: { eye: [1.65, 1.58, -2.20], at: [1.22, 1.32, 0.02], label: 'Trumpet I & II' },
+      portrait: { eye: [-1.65, 1.54, -2.20], at: [-1.25, 1.28, 0.02], label: 'Horn & Trombone' },
+      detail: { eye: [0.35, 2.75, -4.25], at: [0, 0.98, 0.22], label: 'Tuba & Brass arc' },
+      wide: { eye: [0, 1.48, -6.90], at: [0, 0.96, 0.14], label: '01 / Hall' },
     },
   }),
   ensemble: makeAdapter({
@@ -496,7 +548,7 @@ function enterString(a, songId) {
   selectSong(songId || (mem && a.songs().some(s => s.id === mem.songId) ? mem.songId : a.songs()[0].id));
   if (mem && mem.songId === song.id) position = clamp(mem.position || 0, 0, song.duration);
   $('play').disabled = false;
-  setScoreOpen(a.id !== 'quartet' && a.id !== 'ensemble');
+  setScoreOpen(a.family !== 'ensemble');
 }
 function enterPiano() {
   if (!active) return;
