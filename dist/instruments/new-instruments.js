@@ -46,17 +46,34 @@
     createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('viola', ctx, opts),
   };
 
-  window.TRUMPET_INSTRUMENT = bc('trumpet', 'Trumpet');
-  window.TROMBONE_INSTRUMENT = {
-    id: 'trombone', label: 'Trombone', songs: window.TROMBONE_DATA.songs,
-    scoreConfig: { clef: 'bass', annotation: nt => nt?.label || '' },
-    plan: song => window.TromboneEngine.plan(song),
-    stateAt: (p, t) => window.TromboneEngine.stateAt(p, t),
-    draw: (R, st, opts) => window.TromboneEngine.draw(R, st, opts),
-    createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('trombone', ctx, opts),
-  };
-  window.CLARINET_INSTRUMENT = bc('clarinet', 'Clarinet');
-  window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
-  window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');
-  window.PERCUSSION_INSTRUMENT = hbp('percussion', 'Percussion', 'treble');
+  if (window.BRASS_CLARINET_DATA && window.BrassClarinetEngine) {
+    window.TRUMPET_INSTRUMENT = bc('trumpet', 'Trumpet');
+    window.CLARINET_INSTRUMENT = bc('clarinet', 'Clarinet');
+  }
+  if (window.HornEngine && window.HORN_DATA) {
+    window.NewInstrumentsAudio.registerVoice('horn', window.HornEngine.playVoice);
+    window.HORN_INSTRUMENT = {
+      id: 'horn', label: 'Horn', songs: window.HORN_DATA.songs,
+      scoreConfig: { clef: 'treble', annotation: nt => nt?.label || '' },
+      plan: song => window.HornEngine.plan(song),
+      stateAt: (p, t) => window.HornEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.HornEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('horn', ctx, opts),
+    };
+  }
+  if (window.TromboneEngine && window.TROMBONE_DATA) {
+    window.TROMBONE_INSTRUMENT = {
+      id: 'trombone', label: 'Trombone', songs: window.TROMBONE_DATA.songs,
+      scoreConfig: { clef: 'bass', annotation: nt => nt?.label || '' },
+      plan: song => window.TromboneEngine.plan(song),
+      stateAt: (p, t) => window.TromboneEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.TromboneEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('trombone', ctx, opts),
+    };
+  }
+  if (window.HARP_BASS_PERC_SONGS && window.HarpBassPercEngine) {
+    window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
+    window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');
+    window.PERCUSSION_INSTRUMENT = hbp('percussion', 'Percussion', 'treble');
+  }
 })();

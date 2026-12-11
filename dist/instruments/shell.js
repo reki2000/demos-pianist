@@ -63,6 +63,7 @@ function makeAdapter(o) {
   };
 }
 const windWrists = st => ({ bow: st.armR.wrist, fin: st.armL.wrist, shB: st.armR.shoulder, shF: st.armL.shoulder });
+const transposedScores = new WeakMap();
 const ADAPTERS = {
   guitar: {
     id: 'guitar', family: 'strings', trackPose: true, label: 'Guitar', performerLabel: 'GUITARIST', collection: 'THE GUITAR COLLECTION',
@@ -251,6 +252,39 @@ const ADAPTERS = {
       portrait: { eye: [0.85, 1.68, -1.09], at: [0, 1.54, -0.14], label: 'Trombonist portrait' },
       detail: { eye: [-0.55, 1.58, -1.83], at: [-0.03, 1.38, -0.78], label: 'Outer slide & bell' },
       wide: { eye: [-1.95, 1.68, -2.85], at: [0, 1.12, -0.32], label: '01 / Stage' },
+    },
+  }),
+  horn: makeAdapter({
+    id: 'horn', family: 'brass', label: 'Horn', performerLabel: 'HORNIST', collection: 'THE FRENCH HORN COLLECTION', detailLabel: 'BELL', global: 'HORN_INSTRUMENT', wrists: windWrists,
+    scoreHint: 'Gold notes are sounding · F/B♭ Double Horn · written in F (P5 above concert) · T = B♭ thumb trigger',
+    drawScore(cv, song, plan, t) {
+      let scoreSong = song;
+      if (song.writtenTranspose) {
+        scoreSong = transposedScores.get(song);
+        if (!scoreSong) {
+          const tr = song.writtenTranspose;
+          scoreSong = { ...song, notes: song.notes.map(([s, d, p, v]) => [s, d, p + tr, v]) };
+          transposedScores.set(song, scoreSong);
+        }
+      }
+      window.StringScore.render(cv, {
+        song: scoreSong, t,
+        beatAt: s => s * song.bpm / 60,
+        signature: song.signatures[0],
+        fifths: song.writtenFifths ?? song.keySignature.fifths,
+        clefFor: () => 'treble',
+        annotation: i => window.HORN_INSTRUMENT.scoreConfig.annotation(plan.notes[i]),
+      });
+    },
+    shots: {
+      auto: [{ eye: [0.65, 1.36, -2.61], at: [0, 1.18, -0.26], label: '01 / French Horn' }],
+      hands: pose => {
+        const v = pose?.cameraSubjects?.valves || [0.06, 1.28, -0.32];
+        return { eye: [v[0] + 0.58, v[1] + 0.22, v[2] - 0.52], at: v, label: 'LH rotary valves & B♭ trigger' };
+      },
+      portrait: { eye: [0.85, 1.70, -1.09], at: [0, 1.54, -0.14], label: 'Hornist portrait' },
+      detail: { eye: [-0.79, 1.29, 0.34], at: [-0.17, 1.15, -0.24], label: 'RH cupped inside bell' },
+      wide: { eye: [-0.80, 1.42, -2.81], at: [0, 1.18, -0.26], label: '01 / Stage' },
     },
   }),
   harp: makeAdapter({
