@@ -2,18 +2,27 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),crypto=require(
 const html=fs.readFileSync('piano-recital-v8.html','utf8');
 const entries=[...html.matchAll(/<script(?:\s+data-source="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>({name:m[1],code:m[2]}));
 assert(entries.length>=9);assert(!/<script\s+src=|href="style.css"/.test(html));
-const byName=new Map();
+const byName=new Map(),order=new Map();
 for(const [i,{name,code}] of entries.entries()){
  new vm.Script(code,{filename:name||('inline-'+i+'.js')});
- if(name){assert(!byName.has(name),'Duplicate inline script: '+name);byName.set(name,code);}
+ if(name){assert(!byName.has(name),'Duplicate inline script: '+name);byName.set(name,code);order.set(name,i);}
 }
-const c={window:null};c.window=c;vm.createContext(c);
-for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','piano-audio-data','audio-manifest.js','audio.js']){
+for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','piano-audio-data','audio-manifest.js','audio.js','instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/quintet-songs.js','app.js','instruments/shell.js']){
  assert(byName.has(req),'Missing inline script: '+req);
- vm.runInContext(byName.get(req),c,{filename:req});
 }
-for(const req of ['instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/quintet-songs.js']){
- assert(byName.has(req),'Missing inline script: '+req);
+for(const beforeShell of ['app.js','instruments/new-instruments.js','instruments/staff-score.js']){
+ assert(order.get(beforeShell)<order.get('instruments/shell.js'),`Script order violation: ${beforeShell} must precede instruments/shell.js`);
+}
+// Execute every packed non-DOM script in exact inline document order to catch dependency-order bugs.
+const skipDom=new Set(['app.js','instruments/shell.js']);
+const c={window:null,document:{},devicePixelRatio:1,Math,Array,Object,Number,String,Map,Set,WeakMap,Float32Array,Infinity,isNaN,isFinite,console,performance:{now:()=>0}};
+c.window=c;vm.createContext(c);
+for(const [i,{name,code}] of entries.entries()){
+ if(name&&skipDom.has(name))continue;
+ vm.runInContext(code,c,{filename:name||('inline-'+i+'.js')});
+}
+for(const inst of ['TROMBONE_INSTRUMENT','HORN_INSTRUMENT','BASSOON_INSTRUMENT','TUBA_INSTRUMENT','WIND_QUINTET_INSTRUMENT','BRASS_QUINTET_INSTRUMENT','QUARTET_INSTRUMENT','ENSEMBLE_INSTRUMENT']){
+ assert(c[inst],'Missing registered global after packed startup: '+inst);
 }
 const manifest=c.PIANO_AUDIO_MANIFEST,data=c.PIANO_AUDIO_DATA;
 assert.equal(Object.keys(data).length,Object.keys(manifest.assets).length);
@@ -25,4 +34,4 @@ for(const [id,a] of Object.entries(manifest.assets)){
 const hashes=JSON.parse(fs.readFileSync('piano-performance-hashes.json'));
 for(const song of c.SONGS){assert.equal(crypto.createHash('sha256').update(JSON.stringify(song.notes)).digest('hex'),hashes[song.id].notes);for(const n of song.notes)for(const p of c.PianoAudio.notePlan(n))assert(data[p.id]);}
 
-console.log(JSON.stringify({inlineScriptSyntaxChecks:entries.length,embeddedAssetsVerified:Object.keys(data).length,embeddedAudioBytes:bytes,songs:c.SONGS.length,performedNoteHashesVerified:true,allNotesHaveEmbeddedSamples:true,externalScriptOrStylesheetDependencies:0}));
+console.log(JSON.stringify({inlineScriptSyntaxChecks:entries.length,executedStartupScripts:entries.length-skipDom.size,embeddedAssetsVerified:Object.keys(data).length,embeddedAudioBytes:bytes,songs:c.SONGS.length,performedNoteHashesVerified:true,allNotesHaveEmbeddedSamples:true,externalScriptOrStylesheetDependencies:0}));

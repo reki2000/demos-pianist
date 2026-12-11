@@ -41,7 +41,8 @@ window.TubaEngine = (() => {
     const from=prev?.valves||{v1:0,v2:0,v3:0,v4:0};
     const target=activeNote?from:next?.valves||from;
     const start=prev?Math.min(prev.t1,next?.t0??Infinity):0;
-    const u=activeNote?1:smooth((tc-Math.max(start,(next?.t0??start)-.09))/.09);
+    const t0=Math.max(start,(next?.t0??start)-.09), span=(next?.t0??start)-t0;
+    const u=activeNote?1:span>1e-6?smooth((tc-t0)/span):1;
     const valves=Object.fromEntries([1,2,3,4].map(i=>['v'+i,from['v'+i]+(target['v'+i]-from['v'+i])*u]));
     const energy=activeNote?activeNote.vel/127:0, breath=Math.sin(tc*2*Math.PI/5.7);
     const yaw=.018*Math.sin(tc*.65), roll=.009*Math.sin(tc*.43), pivot=[0,.57,.08];

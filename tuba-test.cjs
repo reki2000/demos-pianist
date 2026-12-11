@@ -94,6 +94,10 @@ for(let mask=0;mask<16;mask++) {
   CP.notes[mask].valves=Object.fromEntries([1,2,3,4].map(i=>['v'+i,(mask>>(i-1))&1]));
   checkState(E.stateAt(CP,mask+.2));
 }
+// Short inter-note gaps (< 90 ms) must still reach target valve positions cleanly without snapping at onset.
+const shortGap=E.plan({duration:2,notes:[[0,.97,46,90],[1,.97,45,90]]}); // Bb2(0) -> A2(12) across 30ms gap
+const preOnset=E.stateAt(shortGap,.9999), atOnset=E.stateAt(shortGap,1.0);
+for(const v of ['v1','v2','v3','v4'])assert(Math.abs(preOnset.valves[v]-atOnset.valves[v])<1e-3,`Short-gap snap on ${v}`);
 
 function mockAudioContext() {
   const nodes=[];

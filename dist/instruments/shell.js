@@ -290,7 +290,7 @@ const ADAPTERS = {
   bassoon: makeAdapter({
     id: 'bassoon', family: 'woodwinds', label: 'Bassoon', performerLabel: 'BASSOONIST', collection: 'THE BASSOON COLLECTION', detailLabel: 'KEYS', global: 'BASSOON_INSTRUMENT', wrists: windWrists,
     clefFor: () => 'bass',
-    scoreHint: 'Gold notes are sounding · Heckel Bassoon (B♭1–C5) · LT+holes | RH holes (+ = pinky)',
+    scoreHint: 'Gold notes are sounding · Heckel Bassoon (B♭1–C5) · LT+holes | RT+holes (+ = pinky)',
     shots: {
       auto: [{ eye: [-0.55, 1.25, -3.00], at: [0, 1.10, -0.30], label: '01 / Bassoon' }],
       hands: pose => {

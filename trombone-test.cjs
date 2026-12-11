@@ -157,7 +157,7 @@ function mockAudioContext() {
     const p = {
       value: init,
       ramps: [],
-      setValueAtTime(v) { this.value = v; },
+      setValueAtTime(v, t = 0) { if (t <= 0) this.value = v; },
       linearRampToValueAtTime() {},
       exponentialRampToValueAtTime(v, t) { p.ramps.push({ v, t }); },
       cancelScheduledValues() {},
@@ -201,13 +201,15 @@ function mockAudioContext() {
   assert.equal(voice.stats.activeVoices, 0);
   assert(ctx.nodes.slice(sharedCount).every(n => n.connections.length === 0), 'Normal note leaked connections');
 
-  // Explicit glissando note: pitch ramps to glissTo!
+  // Explicit glissando note: pitch ramps to glissTo even when scheduled in the future!
   const beforeGliss = ctx.nodes.length;
   const gIdx = glissNotes[0].i;
   voice.startNote(TD.calibrationSong, TD.calibrationSong.notes[gIdx], 1.0, 1, glissNotes[0]);
   const glissOscs = ctx.nodes.slice(beforeGliss).filter(n => n.source);
+  const glissEndF = mtof(glissNotes[0].glissTo);
   assert(glissOscs[0].frequency.ramps.length === 1, 'Explicit glissando must ramp pitch');
-  assert(Math.abs(glissOscs[0].frequency.ramps[0].v - mtof(glissNotes[0].glissTo)) < 0.05);
+  assert(Math.abs(glissOscs[0].frequency.ramps[0].v - glissEndF) < 0.05);
+  assert(Math.abs(glissOscs[2].frequency.ramps[0].v - glissEndF * 2) < 0.10, 'Octave oscillator lost octave ratio');
 
   // Early stopAll disconnects everything
   voice.stopAll();

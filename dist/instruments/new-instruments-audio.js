@@ -126,16 +126,17 @@
       const lp = filter(env, 'lowpass', Math.min(2200, f * 1.85), now, 1.9);
       lp.frequency.linearRampToValueAtTime(Math.min(3400, f * (3.8 + 2.2 * vNorm)), now + Math.min(0.055, d * 0.4));
       lp.frequency.setValueAtTime(Math.min(2600, f * 3.4), now + d);
-      const oscs = oscillators(lp, now, end + 0.02, [['sawtooth', f], ['triangle', f, 0.38], ['triangle', f * 2, 0.18]]);
+      const bases = [f, f, f * 2];
+      const oscs = oscillators(lp, now, end + 0.02, [['sawtooth', bases[0]], ['triangle', bases[1], 0.38], ['triangle', bases[2], 0.18]]);
       if (planNote && Number.isFinite(planNote.glissTo) && planNote.glissTo !== note?.[2]) {
         const ratio = mtof(planNote.glissTo) / f;
         const gStart = now + Math.min(d * 0.25, 0.06);
         const gEnd = Math.max(gStart + 0.03, now + d);
-        for (const o of oscs) {
-          const base = o.frequency.value;
+        oscs.forEach((o, i) => {
+          const base = bases[i];
           o.frequency.setValueAtTime(base, gStart);
           o.frequency.exponentialRampToValueAtTime(base * ratio, gEnd);
-        }
+        });
       }
     } else if (kind === 'clarinet') {
       const env = envelope(out, now, v, 0.04, 0.68, [now + Math.max(0.05, d - 0.02), 0.62], now + d + 0.08);
