@@ -47,6 +47,14 @@
   };
 
   window.TRUMPET_INSTRUMENT = bc('trumpet', 'Trumpet');
+  window.TROMBONE_INSTRUMENT = {
+    id: 'trombone', label: 'Trombone', songs: window.TROMBONE_DATA.songs,
+    scoreConfig: { clef: 'bass', annotation: nt => nt?.label || '' },
+    plan: song => window.TromboneEngine.plan(song),
+    stateAt: (p, t) => window.TromboneEngine.stateAt(p, t),
+    draw: (R, st, opts) => window.TromboneEngine.draw(R, st, opts),
+    createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('trombone', ctx, opts),
+  };
   window.CLARINET_INSTRUMENT = bc('clarinet', 'Clarinet');
   window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
   window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');

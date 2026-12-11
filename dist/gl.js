@@ -59,13 +59,13 @@ if(parentFrame){const {U,V,W,O}=parentFrame;for(let j=0;j<4;j++){const k=j*4,x=m
 function box(p,s,c,metal=0,r=0){draw('box',model(p,s,r),c,metal)}
 function ball(p,s,c,metal=0,r=0){draw('sphere',model(p,s,r),c,metal)}
 function piece(shape,p,s,c,rx=0,ry=0,rz=0){let m=model(p,s,rx);if(ry){let cy=Math.cos(ry),sy=Math.sin(ry);for(let i=0;i<3;i++){let x=m[i*4],z=m[i*4+2];m[i*4]=x*cy+z*sy;m[i*4+2]=z*cy-x*sy}}if(rz){let c=Math.cos(rz),s=Math.sin(rz);for(let j=0;j<3;j++){let k=j*4,x=m[k],y=m[k+1];m[k]=x*c-y*s;m[k+1]=x*s+y*c}}draw(shape,m,c,0)}
-function segment(a,b,r,c,shape=faceDetail?'limb':'bodyLimb'){let d=sub(b,a),l=Math.hypot(...d),y=norm(d),x=norm(cross(Math.abs(y[2])>.9?[1,0,0]:[0,0,1],y)),z=cross(x,y),mid=a.map((v,i)=>(v+b[i])/2);let m=new Float32Array([...x.map(v=>v*r),0,...y.map(v=>v*l/2),0,...z.map(v=>v*r),0,...mid,1]);draw(shape,m,c)}
+function segment(a,b,r,c,shape=faceDetail?'limb':'bodyLimb',metal=0){let d=sub(b,a),l=Math.hypot(...d),y=norm(d),x=norm(cross(Math.abs(y[2])>.9?[1,0,0]:[0,0,1],y)),z=cross(x,y),mid=a.map((v,i)=>(v+b[i])/2);let m=new Float32Array([...x.map(v=>v*r),0,...y.map(v=>v*l/2),0,...z.map(v=>v*r),0,...mid,1]);draw(shape,m,c,metal)}
 function bone(a,b,r,c){let d=sub(b,a),l=Math.hypot(...d),y=norm(d),x=norm(cross(Math.abs(y[2])>.9?[1,0,0]:[0,0,1],y)),z=cross(x,y),mid=a.map((v,i)=>(v+b[i])/2);let m=new Float32Array([...x.map(v=>v*r),0,...y.map(v=>v*l/2),0,...z.map(v=>v*r),0,...mid,1]);draw('rod',m,c)}
 // Shape with an explicit orthonormal basis (X,Y,Z) and per-axis scale: the
 // violin's body, fingerboard and bow are tilted in all three axes at once.
 function oriented(shape,p,s,c,metal,X,Y,Z){draw(shape,new Float32Array([X[0]*s[0],X[1]*s[0],X[2]*s[0],0,Y[0]*s[1],Y[1]*s[1],Y[2]*s[1],0,Z[0]*s[2],Z[1]*s[2],Z[2]*s[2],0,...p,1]),c,metal)}
 const meshBuffers=new WeakMap();
-function drawMesh(data,color,F){let key=meshBuffers.get(data);if(!key){key='custom'+Object.keys(shapes).length;shapes[key]=mesh(data);meshBuffers.set(data,key)}const {U,V,W,O}=F||{U:[1,0,0],V:[0,1,0],W:[0,0,1],O:[0,0,0]};draw(key,new Float32Array([...U,0,...V,0,...W,0,...O,1]),color)}
+function drawMesh(data,color,F,metal=0){let key=meshBuffers.get(data);if(!key){key='custom'+Object.keys(shapes).length;shapes[key]=mesh(data);meshBuffers.set(data,key)}const {U,V,W,O}=F||{U:[1,0,0],V:[0,1,0],W:[0,0,1],O:[0,0,0]};draw(key,new Float32Array([...U,0,...V,0,...W,0,...O,1]),color,metal)}
 const dynamicBuffers=new Map(),identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 let dynamicUploads=0,dynamicBytes=0;
 function dynamicMesh(key,data,color){
@@ -88,5 +88,5 @@ function begin(eye,at,up=[0,1,0]){eye=toWorld(eye.map(v=>v*worldScale));at=toWor
 // and this instance's uniform uploads would fail with INVALID_OPERATION,
 // leaving a black stage. Re-bind every frame.
 gl.useProgram(prog);gl.uniform1f(u.uWorldScale,worldScale);let dpr=Math.min(devicePixelRatio||1,lite?1.25:1.8),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.028,.032,.04,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(u.uVP,false,(vp=multiply(perspective(w/h),look(eye,at,up))));gl.uniform3fv(u.uEye,eye)}
-return{box,ball,bone,piece,segment,setFaceDetail,setWorldScale,withTransform,oriented,mesh:drawMesh,dynamicMesh,dynamicStats,begin,project,gl};}
+return{box,ball,bone,piece,segment,setFaceDetail,setWorldScale,withTransform,oriented,mesh:drawMesh,staticMesh:drawMesh,dynamicMesh,dynamicStats,begin,project,gl};}
 return{create,toWorld,look,perspective,multiply};})();

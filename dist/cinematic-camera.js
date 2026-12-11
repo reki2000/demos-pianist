@@ -131,6 +131,20 @@ window.CinematicCamera=(()=>{
    shot('Stage · high reverse angle',7,[0,1.18,-.18],[2.1,1.10,1.0],null,1.6,1.95,-.24,-.10),
    shot('Trumpet · wide recital angle',6,[0,1.18,-.24],[.75,.25,-2.55],null,1.4,1.65,.20,.08),
   ],
+  trombone:[
+   shot('Trombone · concert front',7,[0,1.15,-.34],[-.72,.18,-2.45],null,1.4,1.60),
+   shot('Right-side profile · bell to slide tip',6,[-.03,1.43,-.45],[-1.45,.14,-.25],'slideGrip',1.15,.72,.20,.08),
+   shot('Slide grip · right hand work',6,[-.04,1.43,-.40],[-.62,.18,-.58],'slideGrip',.46,.42,-.24,.10),
+   shot('Brass bell & left-hand brace',5,[.06,1.48,-.46],[.75,.16,-.78],'left',.55,.52,.24,.08),
+   shot('Slide extension · high angle',7,[-.02,1.44,-.42],[-.35,.82,-.72],'hands',.85,.65,.22,.08),
+   shot('Bell flare · low hero angle',5,[.04,1.44,-.54],[.42,-.28,-.88],'bellMouth',.62,.50,-.22,.10),
+   shot('Trombonist · embouchure & portrait',5,[0,1.54,-.14],[.85,.14,-.95],null,.72,.75,.22,-.08),
+   shot('Over the trombonist’s shoulder',7,[0,1.46,-.35],[-.65,.45,.78],'hands',.90,.65,.22,.08),
+   shot('Outer slide bow · front detail',6,[-.03,1.38,-.78],[-.52,.20,-1.05],'slideGrip',.68,.55,.22,.10),
+   shot('Performer · left profile & counterweight',6,[.05,1.36,-.18],[1.65,.22,-.35],null,1.15,1.30,-.24,.10),
+   shot('Stage · high reverse angle',7,[0,1.18,-.20],[2.10,1.10,1.05],null,1.60,1.95,-.24,-.10),
+   shot('Trombone · wide concert hall',6,[0,1.18,-.30],[.85,.24,-2.65],null,1.50,1.70,.20,.08),
+  ],
   harp:[
    shot('Concert Harp · front three-quarter',7,[0,.82,-.38],[-1.15,.20,-2.65],null,1.7,1.85),
    shot('47 Strings · hands plucking',6,[-.04,1.02,-.44],[-.95,.18,-.68],null,.95,.95,.22,.08),
@@ -208,10 +222,12 @@ window.CinematicCamera=(()=>{
   let left,right;
   if(kind==='piano'){left=centre(pose?.hands?.[1]);right=centre(pose?.hands?.[0]);}
   else if(kind==='guitar'){left=centre(pose?.hands?.[0])||point(pose?.wristL);right=centre(pose?.hands?.[1])||point(pose?.wristR);}
-  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'){left=centre(pose?.handL);right=centre(pose?.handR);}
+  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'||kind==='trombone'){left=centre(pose?.handL);right=centre(pose?.handR);}
   else if(kind==='cello'){left=point(pose?.hand?.masses?.palm?.centre||pose?.leftArm?.wrist);right=centre(pose?.bowHand)||point(pose?.rightArm?.wrist);}
   const result={};if(left?.every(Number.isFinite))result.left=left;if(right?.every(Number.isFinite))result.right=right;
-  if(result.left&&result.right)result.hands=mul(add(left,right),.5);return result;
+  if(result.left&&result.right)result.hands=mul(add(left,right),.5);
+  if(pose?.cameraSubjects){for(const [k,v]of Object.entries(pose.cameraSubjects))if(Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))result[k]=v;}
+  return result;
  }
  function sample(kind,t,subjects={},options={}){
   const shots=C[kind];if(!shots)throw Error('Unknown cinematic instrument: '+kind);
