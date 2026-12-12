@@ -8,7 +8,6 @@
 window.HornEngine = (() => {
   const WH = window.WindHands;
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII_F, THUMB_RADII_F, ROOT, ARM_LEN, solveFinger, solveArm } = WH;
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
   const LIPS = [0, 1.525, -0.120];
   const COIL_C = [-0.032, 1.245, -0.330];
@@ -52,7 +51,7 @@ window.HornEngine = (() => {
       for (let j = 0; j < sides; j++) {
         const k = (j + 1) % sides;
         const a = rings[i][j], b = rings[i + 1][j], c = rings[i + 1][k], d = rings[i][k];
-        const f = cross(sub(b, a), sub(c, a)), g = cross(sub(c, a), sub(d, a));
+        const f = cross(sub(c, a), sub(b, a)), g = cross(sub(d, a), sub(c, a));
         for (const [ri, rj] of [[i, j], [i + 1, j], [i + 1, k]]) accum(ri, rj, f);
         for (const [ri, rj] of [[i, j], [i + 1, k], [i, k]]) accum(ri, rj, g);
       }
@@ -129,8 +128,8 @@ window.HornEngine = (() => {
 
     // 4. Sweeping flared bell curving down-right-backward to anatomical right (-X)
     const bellPts = [];
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14;
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
       const th = 5.05 + u * 1.18;
       const rad = COIL_R + u * 0.055;
       const offN = -0.015 - u * 0.145;
@@ -138,16 +137,49 @@ window.HornEngine = (() => {
       const tubeR = 0.010 + 0.022 * u + 0.115 * Math.pow(u, 3.2);
       bellPts.push([p, tubeR]);
     }
-    parts.push(...buildTubeMesh(bellPts, 14, true, false));
+    parts.push(...buildTubeMesh(bellPts, 32, true, false));
     fallbackSegments.push(bellPts);
 
     const bellCenter = bellPts[bellPts.length - 1][0];
     const bellDir = unit(sub(bellCenter, bellPts[bellPts.length - 2][0]));
-    const throatPts = [
-      [add(bellCenter, mul(bellDir, -0.065)), 0.045],
-      [add(bellCenter, mul(bellDir, -0.004)), 0.132],
-    ];
-    const throatMesh = new Float32Array(buildTubeMesh(throatPts, 14, true, true));
+    const bellR = bellPts[bellPts.length - 1][1];
+    // Rolled brass bell rim torus (merged into coilMesh to preserve 2 staticMesh draw calls)
+    {
+      const bX = unit(cross(Math.abs(bellDir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], bellDir));
+      const bY = unit(cross(bellDir, bX));
+      const rimSteps = 32, rimSides = 8, rimR = bellR - 0.0015, tubeR = 0.0032;
+      const ring = a => {
+        const rad = add(mul(bX, Math.cos(a)), mul(bY, Math.sin(a)));
+        const ctr = add(bellCenter, mul(rad, rimR));
+        return Array.from({ length: rimSides }, (_, j) => {
+          const b = (j / rimSides) * Math.PI * 2;
+          const nr = add(mul(rad, Math.cos(b)), mul(bellDir, Math.sin(b)));
+          return [add(ctr, mul(nr, tubeR)), nr];
+        });
+      };
+      const rings = Array.from({ length: rimSteps }, (_, i) => ring((i / rimSteps) * Math.PI * 2));
+      for (let i = 0; i < rimSteps; i++) {
+        const ni = (i + 1) % rimSteps;
+        for (let j = 0; j < rimSides; j++) {
+          const nj = (j + 1) % rimSides;
+          const a = rings[i][j], b = rings[ni][j], c = rings[ni][nj], d = rings[i][nj];
+          parts.push(...a[0], ...a[1], ...b[0], ...b[1], ...c[0], ...c[1]);
+          parts.push(...a[0], ...a[1], ...c[0], ...c[1], ...d[0], ...d[1]);
+        }
+      }
+    }
+    // Hollow inward-facing inner bell lining (open mouth, capped deep inner throat)
+    const bellInnerPts = bellPts.slice(9).map(([p, r]) => [p, Math.max(0.010, r - 0.003)]);
+    const throatRaw = buildTubeMesh(bellInnerPts, 32, true, false);
+    for (let i = 0; i < throatRaw.length; i += 18) {
+      for (let k = 0; k < 6; k++) {
+        const tmp = throatRaw[i + 6 + k];
+        throatRaw[i + 6 + k] = throatRaw[i + 12 + k];
+        throatRaw[i + 12 + k] = tmp;
+      }
+      for (let v = 0; v < 3; v++) for (let k = 3; k < 6; k++) throatRaw[i + v * 6 + k] *= -1;
+    }
+    const throatMesh = new Float32Array(throatRaw);
 
     return {
       coilMesh: new Float32Array(parts),
@@ -243,7 +275,8 @@ window.HornEngine = (() => {
     const keys = { tb: 0, v1: 0, v2: 0, v3: 0 };
     if (cur) Object.assign(keys, cur.fingering);
     if (nxt) {
-      const lead = 0.045;
+      const gap = cur ? Math.max(0.01, nxt.t0 - cur.t0) : 0.25;
+      const lead = Math.min(0.045, gap * 0.4);
       if (tc >= nxt.t0 - lead && tc < nxt.t0) {
         const u = smooth((tc - (nxt.t0 - lead)) / lead);
         for (const k of Object.keys(keys)) keys[k] += (nxt.fingering[k] - keys[k]) * u;
@@ -372,7 +405,7 @@ window.HornEngine = (() => {
   const cameraShots = [
     shot('French Horn · concert front', 7, [0, 1.18, -0.26], [0.65, 0.18, -2.35], null, 1.4, 1.60),
     shot('Left shoulder · rotary valves', 6, [0.06, 1.28, -0.32], [0.58, 0.24, -0.52], 'valves', 0.36, 0.36, 0.22, 0.10),
-    shot('Rear bell flare · right hand inside', 6, [-0.17, 1.15, -0.24], [-0.62, 0.14, 0.58], 'bellHand', 0.44, 0.42, -0.22, 0.10),
+    shot('Rear bell flare · right hand inside', 6, [-0.17, 1.15, -0.24], [-0.75, -0.09, 0.58], 'bellHand', 0.44, 0.42, -0.22, 0.10),
     shot('Double horn coil · front detail', 6, [-0.03, 1.24, -0.33], [-0.45, 0.16, -0.82], 'hands', 0.65, 0.55, 0.22, 0.08),
     shot('Thumb trigger · Bb valve side', 5, [0.06, 1.28, -0.32], [0.52, 0.16, 0.48], 'left', 0.36, 0.36, -0.22, 0.10),
     shot('Hornist · embouchure & portrait', 5, [0, 1.54, -0.14], [0.85, 0.16, -0.95], null, 0.72, 0.72, 0.22, -0.08),

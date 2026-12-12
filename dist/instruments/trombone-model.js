@@ -125,8 +125,8 @@ window.TromboneEngine = (() => {
     const fromS = cur ? (cur.glissToSlideS ?? cur.slideS) : notes[0].slideS;
     const fromPos = cur ? (cur.glissToPos ?? cur.pos) : notes[0].pos;
     if (nxt && tc >= nxt.prepStart && tc < nxt.t0) {
-      const span = Math.max(0.01, nxt.t0 - nxt.prepStart);
-      const u = smooth((tc - nxt.prepStart) / span);
+      const span = nxt.t0 - nxt.prepStart;
+      const u = span > 1e-6 ? smooth((tc - nxt.prepStart) / span) : 1;
       return {
         slideS: fromS + (nxt.slideS - fromS) * u,
         pos: fromPos + (nxt.pos - fromPos) * u,
@@ -203,9 +203,114 @@ window.TromboneEngine = (() => {
   const brass = [0.88, 0.70, 0.28], brassBright = [0.97, 0.82, 0.38], silver = [0.85, 0.87, 0.91], ebony = [0.032, 0.034, 0.042];
   const drawHands = WH.handDrawer();
 
+  function buildTube(samples, sides = 24, capStart = false, capEnd = false) {
+    const rings = [], n = samples.length;
+    let prevX = null;
+    for (let i = 0; i < n; i++) {
+      const [p, r] = samples[i];
+      const tan = i === 0 ? unit(sub(samples[1][0], p))
+        : i === n - 1 ? unit(sub(p, samples[n - 2][0]))
+          : unit(sub(samples[i + 1][0], samples[i - 1][0]));
+      let x;
+      if (!prevX) x = unit(cross(Math.abs(tan[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], tan));
+      else {
+        const pr = sub(prevX, mul(tan, dot(prevX, tan)));
+        x = Math.hypot(...pr) < 1e-6 ? unit(cross([0, 1, 0], tan)) : unit(pr);
+      }
+      prevX = x;
+      const y = unit(cross(tan, x)), ring = [];
+      for (let j = 0; j < sides; j++) {
+        const a = (j * Math.PI * 2) / sides;
+        ring.push(add(p, add(mul(x, Math.cos(a) * r), mul(y, Math.sin(a) * r))));
+      }
+      rings.push(ring);
+    }
+    const normals = rings.map(r => r.map(() => [0, 0, 0]));
+    const accum = (i, j, v) => { for (let k = 0; k < 3; k++) normals[i][j][k] += v[k]; };
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = 0; j < sides; j++) {
+        const k = (j + 1) % sides;
+        const a = rings[i][j], b = rings[i + 1][j], c = rings[i + 1][k], d = rings[i][k];
+        const f = cross(sub(c, a), sub(b, a)), g = cross(sub(d, a), sub(c, a));
+        for (const [ri, rj] of [[i, j], [i + 1, j], [i + 1, k]]) accum(ri, rj, f);
+        for (const [ri, rj] of [[i, j], [i + 1, k], [i, k]]) accum(ri, rj, g);
+      }
+    }
+    const normRings = normals.map(r => r.map(unit)), out = [];
+    const pushV = (i, j) => out.push(...rings[i][j], ...normRings[i][j]);
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = 0; j < sides; j++) {
+        const k = (j + 1) % sides;
+        pushV(i, j); pushV(i + 1, j); pushV(i + 1, k);
+        pushV(i, j); pushV(i + 1, k); pushV(i, k);
+      }
+    }
+    if (capStart) {
+      const c0 = samples[0][0], n0 = unit(sub(c0, samples[1][0]));
+      for (let j = 0; j < sides; j++) { const k = (j + 1) % sides; out.push(...c0, ...n0, ...rings[0][k], ...n0, ...rings[0][j], ...n0); }
+    }
+    if (capEnd) {
+      const c1 = samples[n - 1][0], n1 = unit(sub(c1, samples[n - 2][0]));
+      for (let j = 0; j < sides; j++) { const k = (j + 1) % sides; out.push(...c1, ...n1, ...rings[n - 1][j], ...n1, ...rings[n - 1][k], ...n1); }
+    }
+    return out;
+  }
+
+  function buildStaticMeshes() {
+    const F = instrumentFrame();
+    const bellPts = [], innerPts = [];
+    for (let i = 0; i <= 22; i++) {
+      const u = i / 22, s = 0.18 + u * 0.288;
+      const r = 0.011 + 0.089 * Math.pow(u, 3.1);
+      bellPts.push([F.pt(s, 0.068, 0.028), r]);
+      if (i >= 8) innerPts.push([F.pt(s, 0.068, 0.028), Math.max(0.009, r - 0.0028)]);
+    }
+    const outerParts = buildTube(bellPts, 32, true, false);
+    // Rolled brass bell rim torus around bell exit
+    const bellC = F.pt(0.468, 0.068, 0.028), rimSteps = 32, rimSides = 8, rimR = 0.0985, tubeR = 0.0030;
+    const rimRings = Array.from({ length: rimSteps }, (_, i) => {
+      const a = (i / rimSteps) * Math.PI * 2;
+      const rad = add(mul(F.F, Math.cos(a)), mul(F.N, Math.sin(a)));
+      const ctr = add(bellC, mul(rad, rimR));
+      return Array.from({ length: rimSides }, (_, j) => {
+        const b = (j / rimSides) * Math.PI * 2;
+        const nr = add(mul(rad, Math.cos(b)), mul(F.U, Math.sin(b)));
+        return [add(ctr, mul(nr, tubeR)), nr];
+      });
+    });
+    for (let i = 0; i < rimSteps; i++) {
+      const ni = (i + 1) % rimSteps;
+      for (let j = 0; j < rimSides; j++) {
+        const nj = (j + 1) % rimSides;
+        const a = rimRings[i][j], b = rimRings[ni][j], c = rimRings[ni][nj], d = rimRings[i][nj];
+        outerParts.push(...a[0], ...a[1], ...b[0], ...b[1], ...c[0], ...c[1]);
+        outerParts.push(...a[0], ...a[1], ...c[0], ...c[1], ...d[0], ...d[1]);
+      }
+    }
+    const innerRaw = buildTube(innerPts, 32, true, false);
+    for (let i = 0; i < innerRaw.length; i += 18) {
+      for (let k = 0; k < 6; k++) { const tmp = innerRaw[i + 6 + k]; innerRaw[i + 6 + k] = innerRaw[i + 12 + k]; innerRaw[i + 12 + k] = tmp; }
+      for (let v = 0; v < 3; v++) for (let k = 3; k < 6; k++) innerRaw[i + v * 6 + k] *= -1;
+    }
+    const bowPts = (sArc, l, nTop, nBot, r, dir) => {
+      const midN = (nTop + nBot) * 0.5, radN = Math.abs(nTop - nBot) * 0.5;
+      return Array.from({ length: 17 }, (_, i) => {
+        const a = -Math.PI * 0.5 + Math.PI * (i / 16);
+        return [F.pt(sArc + dir * Math.cos(a) * radN, l, midN + Math.sin(a) * radN), r];
+      });
+    };
+    return {
+      bellOuter: new Float32Array(outerParts),
+      bellInner: new Float32Array(innerRaw),
+      tuningBow: new Float32Array(buildTube(bowPts(-0.22, 0.043, 0.028, -0.020, 0.0082, -1), 16, true, true)),
+      slideBow: new Float32Array(buildTube(bowPts(0, SLIDE_L, UPPER_N, LOWER_N, 0.0084, 1), 16, true, true)),
+    };
+  }
+  const STATIC_MESHES = buildStaticMeshes();
+
   function drawBow(R, F, sArc, l, nTop, nBot, r, col, metal, dir = 1) {
     const midN = (nTop + nBot) * 0.5, radN = Math.abs(nTop - nBot) * 0.5;
-    const steps = 6;
+    const steps = 16;
     for (let i = 0; i < steps; i++) {
       const a0 = -Math.PI * 0.5 + Math.PI * (i / steps);
       const a1 = -Math.PI * 0.5 + Math.PI * ((i + 1) / steps);
@@ -233,23 +338,36 @@ window.TromboneEngine = (() => {
     // Bell section over anatomical left (+X) shoulder with tuning slide bow & counterweight
     R.segment(F.pt(0.068, SLIDE_L, LOWER_N), F.pt(-0.22, 0.018, -0.020), 0.0078, brass, 'limb', 0.90);
     R.segment(F.pt(-0.22, 0.018, -0.020), F.pt(-0.22, 0.068, 0.028), 0.0082, brass, 'limb', 0.90);
-    drawBow(R, F, -0.22, 0.043, 0.030, -0.016, 0.0082, brass, 0.90, -1);
+    if (R.staticMesh) {
+      R.staticMesh(STATIC_MESHES.tuningBow, brass, null, 0.90);
+    } else {
+      drawBow(R, F, -0.22, 0.043, 0.030, -0.016, 0.0082, brass, 0.90, -1);
+    }
     R.oriented('sphere', F.pt(-0.20, 0.045, 0.008), [0.022, 0.022, 0.007], brassBright, 0.92, F.U, F.N, F.F);
 
-    // Gradually flaring brass bell tube + bell mouth
-    R.segment(F.pt(-0.22, 0.068, 0.028), F.pt(0.18, 0.068, 0.028), 0.0105, brass, 'limb', 0.90);
-    R.segment(F.pt(0.18, 0.068, 0.028), F.pt(0.36, 0.068, 0.028), 0.018, brass, 'limb', 0.90);
-    R.segment(F.pt(0.36, 0.068, 0.028), F.pt(0.455, 0.068, 0.028), 0.038, brassBright, 'limb', 0.92);
-    R.oriented('sphere', F.pt(0.460, 0.068, 0.028), [0.016, 0.098, 0.098], brassBright, 0.94, F.U, F.N, F.F);
-    R.oriented('sphere', F.pt(0.465, 0.068, 0.028), [0.005, 0.084, 0.084], [0.20, 0.14, 0.05], 0.25, F.U, F.N, F.F);
+    // Gradually flaring brass bell tube + hollow bell flare & interior throat
+    R.segment(F.pt(-0.22, 0.068, 0.028), F.pt(0.185, 0.068, 0.028), 0.0108, brass, 'limb', 0.90);
+    if (R.staticMesh) {
+      R.staticMesh(STATIC_MESHES.bellOuter, brassBright, null, 0.93);
+      R.staticMesh(STATIC_MESHES.bellInner, [0.20, 0.14, 0.05], null, 0.25);
+    } else {
+      R.segment(F.pt(0.18, 0.068, 0.028), F.pt(0.36, 0.068, 0.028), 0.018, brass, 'limb', 0.90);
+      R.segment(F.pt(0.36, 0.068, 0.028), F.pt(0.455, 0.068, 0.028), 0.038, brassBright, 'limb', 0.92);
+      R.oriented('sphere', F.pt(0.460, 0.068, 0.028), [0.016, 0.098, 0.098], brassBright, 0.94, F.U, F.N, F.F);
+      R.oriented('sphere', F.pt(0.473, 0.068, 0.028), [0.004, 0.084, 0.084], [0.20, 0.14, 0.05], 0.25, F.U, F.N, F.F);
+    }
 
-    // Moving outer slide assembly (parameterized by sGrip): tubes, grip brace, U-bow & water key
+    // Moving outer slide assembly (parameterized by sGrip): tubes, grip brace, smooth U-bow & water key
     R.segment(F.pt(sGrip - 0.012, SLIDE_L, UPPER_N), F.pt(sBow, SLIDE_L, UPPER_N), 0.0082, brass, 'limb', 0.92);
     R.segment(F.pt(sGrip - 0.012, SLIDE_L, LOWER_N), F.pt(sBow, SLIDE_L, LOWER_N), 0.0082, brass, 'limb', 0.92);
     R.segment(F.pt(sGrip, SLIDE_L, UPPER_N), F.pt(sGrip, SLIDE_L, LOWER_N), 0.0062, brassBright, 'limb', 0.92);
     R.oriented('sphere', F.pt(sGrip - 0.012, SLIDE_L, UPPER_N), [0.008, 0.0105, 0.0105], silver, 0.90, F.U, F.N, F.F);
     R.oriented('sphere', F.pt(sGrip - 0.012, SLIDE_L, LOWER_N), [0.008, 0.0105, 0.0105], silver, 0.90, F.U, F.N, F.F);
-    drawBow(R, F, sBow, SLIDE_L, UPPER_N, LOWER_N, 0.0084, brassBright, 0.92, 1);
+    if (R.staticMesh) {
+      R.staticMesh(STATIC_MESHES.slideBow, brassBright, { U: [1, 0, 0], V: [0, 1, 0], W: [0, 0, 1], O: mul(F.U, sBow) }, 0.92);
+    } else {
+      drawBow(R, F, sBow, SLIDE_L, UPPER_N, LOWER_N, 0.0084, brassBright, 0.92, 1);
+    }
     R.bone(F.pt(sBow + 0.014, SLIDE_L, LOWER_N - 0.004), F.pt(sBow - 0.018, SLIDE_L, LOWER_N - 0.014), 0.0022, silver);
   }
 

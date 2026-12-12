@@ -4,7 +4,7 @@
  * shared by the instrument, head and arms, including ensemble placement. */
 window.TubaEngine = (() => {
   const WH = window.WindHands;
-  const { add, sub, mul, unit, cross, clamp, smooth, rotAxis, solveArm, solveFinger,
+  const { add, sub, mul, dot, unit, cross, clamp, smooth, rotAxis, solveArm, solveFinger,
     FINGER_LEN, THUMB_LEN, FINGER_RADII, THUMB_RADII, ROOT, ARM_LEN } = WH;
   const LIPS = [0,1.225,-.100];
   const brass = [.88,.69,.25], bright = [.98,.82,.36], silver = [.85,.87,.91], dark = [.19,.12,.035];
@@ -21,12 +21,19 @@ window.TubaEngine = (() => {
       mouthpieceTip:F.pt(...LIPS), bellMouth:F.pt(.205,1.405,-.285) };
   }
   function hand(right, geom) {
-    const wrist = right ? [-.190,.940,-.350] : [.240,.880,-.270];
-    const X = [right?1:-1,0,0], Y = [0,-1,0], Z = [0,0,-1];
+    const wrist = right ? [-.205,.934,-.340] : [.240,.880,-.270];
+    let X, Y, Z;
+    if (right) {
+      Y = unit([.22, -.95, -.22]);
+      X = unit(sub([1, 0, 0], mul(Y, dot([1, 0, 0], Y))));
+      Z = unit(cross(X, Y));
+    } else {
+      X = [-1, 0, 0]; Y = [0, -1, 0]; Z = [0, 0, -1];
+    }
     const basis = [X,Y,Z], pt = p => add(wrist,add(mul(X,p[0]),add(mul(Y,p[1]),mul(Z,p[2]))));
     const targets = right ? geom.rightTargets : geom.leftTargets;
-    const fingers = targets.slice(0,4).map((p,i) => ({...solveFinger(pt(ROOT[i]),p,FINGER_LEN[i],[0,0,-1]),radii:FINGER_RADII[i]}));
-    const thumbInfo = {...solveFinger(pt(ROOT[4]),targets[4],THUMB_LEN,[0,0,-1]),radii:THUMB_RADII};
+    const fingers = targets.slice(0,4).map((p,i) => ({...solveFinger(pt(ROOT[i]),p,FINGER_LEN[i],right ? [.25, 0, -1] : [0,0,-1]),radii:FINGER_RADII[i]}));
+    const thumbInfo = {...solveFinger(pt(ROOT[4]),targets[4],THUMB_LEN,right ? [.2, 0, -1] : [0,0,-1]),radii:THUMB_RADII};
     return { model:'brass',wrist,palmPos:pt([0,.035,0]),basis,fingers,thumb:thumbInfo.points,thumbInfo };
   }
   function plan(song) {
@@ -50,7 +57,7 @@ window.TubaEngine = (() => {
     const expression={energy,breath,frame:{U:rotate([1,0,0]),V:rotate([0,1,0]),W:rotate([0,0,1]),O:sub(add(pivot,[0,breath*.002,0]),rotate(pivot))}};
     const F=instrumentFrame(), geom=geometryAt(F,valves), handL=hand(false,geom), handR=hand(true,geom);
     const armL=solveArm([.18,1.09,.02],handL.wrist,[.7,-.5,.2]);
-    const armR=solveArm([-.18,1.09,.02],handR.wrist,[-.7,-.5,.2]);
+    const armR=solveArm([-.18,1.09,.02],handR.wrist,[-.75,.15,.10]);
     return {kind:'tuba',time:tc,frame:F,valves,activeNote,expression,geom,handL,handR,armL,armR,
       head:{pos:[0,1.278,-.0205],pitch:0,yaw:Math.PI,roll:0},
       cameraSubjects:{left:handL.palmPos,right:handR.palmPos,valves:mul(geom.valves.reduce((a,p)=>add(a,p),[0,0,0]),.25),bellMouth:geom.bellMouth}};
@@ -59,12 +66,17 @@ window.TubaEngine = (() => {
   // Precompute conical tube meshes once. Each ring stores position + normal;
   // normals include the conical slope, and triangle winding points outward.
   const tubeSegments=[];
-  function tube(path,radii,sides=16) {
-    const rings=[],normals=[],data=[];
-    for(let i=0;i<path.length;i++) {
-      const tangent=unit(sub(path[Math.min(i+1,path.length-1)],path[Math.max(0,i-1)]));
-      const A=unit(cross(tangent,Math.abs(tangent[2])>.9?[0,1,0]:[0,0,1])), B=cross(tangent,A);
-      const a=Math.max(0,i-1),b=Math.min(path.length-1,i+1),slope=(radii[b]-radii[a])/Math.max(1e-8,Math.hypot(...sub(path[b],path[a])));
+  function tube(path,radii,sides=16,closed=false) {
+    const rings=[],normals=[],data=[],n=path.length;
+    let prevA=null;
+    for(let i=0;i<n;i++) {
+      const i0=closed?(i-1+n)%n:Math.max(0,i-1),i1=closed?(i+1)%n:Math.min(i+1,n-1);
+      const tangent=unit(sub(path[i1],path[i0]));
+      let A;
+      if(!prevA)A=unit(cross(tangent,Math.abs(tangent[2])>.9?[0,1,0]:[0,0,1]));
+      else{const p=sub(prevA,mul(tangent,dot(prevA,tangent)));A=Math.hypot(...p)<1e-6?unit(cross(tangent,[0,1,0])):unit(p);}
+      prevA=A;const B=cross(tangent,A);
+      const slope=(radii[i1]-radii[i0])/Math.max(1e-8,Math.hypot(...sub(path[i1],path[i0])));
       rings[i]=[];normals[i]=[];
       for(let j=0;j<sides;j++) {
         const theta=j/sides*Math.PI*2, radial=add(mul(A,Math.cos(theta)),mul(B,Math.sin(theta)));
@@ -74,11 +86,12 @@ window.TubaEngine = (() => {
       if(i)tubeSegments.push([path[i-1],path[i],(radii[i-1]+radii[i])*.5]);
     }
     const vertex=(i,j)=>data.push(...rings[i][j],...normals[i][j]);
-    for(let i=0;i<path.length-1;i++)for(let j=0;j<sides;j++) {
+    const limit=closed?n:n-1;
+    for(let i=0;i<limit;i++){const ni=(i+1)%n;for(let j=0;j<sides;j++) {
       const k=(j+1)%sides;
-      vertex(i,j);vertex(i,k);vertex(i+1,j);
-      vertex(i,k);vertex(i+1,k);vertex(i+1,j);
-    }
+      vertex(i,j);vertex(i,k);vertex(ni,j);
+      vertex(i,k);vertex(ni,k);vertex(ni,j);
+    }}
     return new Float32Array(data);
   }
   const merge=meshes=>{const data=new Float32Array(meshes.reduce((n,m)=>n+m.length,0));let at=0;for(const m of meshes){data.set(m,at);at+=m.length;}return data;};
@@ -135,11 +148,11 @@ window.TubaEngine = (() => {
     for(let j=0;j<3;j++)for(let k=3;k<6;k++)inner[i+j*6+k]*=-1;
   }
   const rim=[];
-  for(let i=0;i<=64;i++) {
+  for(let i=0;i<64;i++) {
     const a=i/64*Math.PI*2;
     rim.push(add(fixedGeom.bellMouth,[.210*Math.cos(a),0,.210*Math.sin(a)]));
   }
-  const rimMesh=tube(rim,rim.map(()=>.0035),12),bellSegments=tubeSegments.slice();
+  const rimMesh=tube(rim,rim.map(()=>.0035),12,true),bellSegments=tubeSegments.slice();
   const bellMesh=merge([outer,inner,rimMesh]);
   function drawInstrument(R,S) {
     if(R.staticMesh) {

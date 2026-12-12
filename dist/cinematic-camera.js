@@ -134,7 +134,7 @@ window.CinematicCamera=(()=>{
   horn:[
    shot('French Horn · concert front',7,[0,1.18,-.26],[.65,.18,-2.35],null,1.4,1.60),
    shot('Left shoulder · rotary valves',6,[.06,1.28,-.32],[.58,.24,-.52],'valves',.36,.36,.22,.10),
-   shot('Rear bell flare · right hand inside',6,[-.17,1.15,-.24],[-.62,.14,.58],'bellHand',.44,.42,-.22,.10),
+   shot('Rear bell flare · right hand inside',6,[-.17,1.15,-.24],[-.75,-.09,.58],'bellHand',.44,.42,-.22,.10),
    shot('Double horn coil · front detail',6,[-.03,1.24,-.33],[-.45,.16,-.82],'hands',.65,.55,.22,.08),
    shot('Thumb trigger · Bb valve side',5,[.06,1.28,-.32],[.52,.16,.48],'left',.36,.36,-.22,.10),
    shot('Hornist · embouchure & portrait',5,[0,1.54,-.14],[.85,.16,-.95],null,.72,.72,.22,-.08),
@@ -232,7 +232,7 @@ window.CinematicCamera=(()=>{
   bassoon:[
    shot('Bassoon · concert front',7,[0,1.10,-.30],[-.55,.15,-2.70],null,1.5,1.9,.24,.10),
    shot('Left hand · wing joint holes',6,[.06,1.22,-.24],[-.62,.18,-.85],'left',.50,.50,.22,.10),
-   shot('Left thumb · whisper & flick keys',6,[.03,1.24,-.22],[.55,.12,.70],'leftThumb',.42,.42,-.24,.10),
+   shot('Left thumb · whisper & flick keys',6,[.03,1.24,-.22],[-.62,.04,.06],'leftThumb',.42,.42,-.24,.10),
    shot('Right hand · boot joint',6,[-.08,1.02,-.30],[-.72,.16,-.90],'right',.55,.55,.24,.10),
    shot('Bocal & double reed · embouchure',5,[0,1.52,-.14],[.58,.12,-.80],'bocalTip',.55,.55,-.22,.08),
    shot('Bell & ivory ring · low hero angle',5,[.05,1.50,-.25],[.42,-.50,-1.05],'bellTop',.62,.62,.22,.10),
@@ -240,7 +240,7 @@ window.CinematicCamera=(()=>{
    shot('Boot U-turn · low angle',6,[.03,.78,-.38],[.90,-.05,-1.00],null,.80,.80,.22,.08),
    shot('Bassoonist · left profile',6,[0,1.22,-.20],[1.80,.20,-.50],null,1.2,1.5,-.24,.10),
    shot('Over the bassoonist’s shoulder',7,[0,1.15,-.30],[-.70,.50,1.30],null,1.0,1.3,.22,.08),
-   shot('Left thumb · back levers close-up',5,[.03,1.22,-.22],[-.50,.15,.62],'leftThumb',.40,.40,.24,.10),
+   shot('Left thumb · back levers close-up',5,[.03,1.22,-.22],[-.58,.08,.04],'leftThumb',.40,.40,.24,.10),
    shot('Bassoonist · diagonal full figure',6,[0,1.00,-.25],[1.20,.35,-3.00],null,1.4,1.9,.20,.08),
   ],
   tuba:[

@@ -131,24 +131,38 @@ for (const song of [TD.calibrationSong, ...TD.songs]) {
   assert.deepEqual(d1.expression, d2.expression);
   assert.equal(d1.slideS, d2.slideS);
 
-  // Draw check
-  let faceOn = 0, faceOff = 0, pieces = 0;
-  const mockR = {
-    setFaceDetail: v => { if (v) faceOn++; else faceOff++; },
-    withTransform: (m, fn) => fn(),
-    piece: () => { pieces++; },
-    oriented: () => { pieces++; },
-    segment: () => { pieces++; },
-    ball: () => { pieces++; },
-    bone: () => { pieces++; },
-    dynamicMesh: () => { pieces++; },
-  };
-  TROMBONE_INSTRUMENT.draw(mockR, TE.stateAt(P, song.duration * 0.3));
-  assert.equal(faceOn, 1, `${song.id} draw must enable face detail once`);
-  assert.equal(faceOff, 1, `${song.id} draw must disable face detail once`);
-  assert(pieces > 40, `${song.id} draw emitted too few primitives (${pieces})`);
+  // Draw check (with and without staticMesh)
+  for (const useStatic of [false, true]) {
+    let faceOn = 0, faceOff = 0, pieces = 0, staticCalls = 0;
+    const mockR = {
+      setFaceDetail: v => { if (v) faceOn++; else faceOff++; },
+      withTransform: (m, fn) => fn(),
+      piece: () => { pieces++; },
+      oriented: () => { pieces++; },
+      segment: () => { pieces++; },
+      ball: () => { pieces++; },
+      bone: () => { pieces++; },
+      dynamicMesh: () => { pieces++; },
+      ...(useStatic ? {
+        staticMesh: data => {
+          assert(data instanceof Float32Array && data.every(Number.isFinite));
+          staticCalls++;
+          pieces += 10;
+        },
+      } : {}),
+    };
+    TROMBONE_INSTRUMENT.draw(mockR, TE.stateAt(P, song.duration * 0.3));
+    assert.equal(faceOn, 1, `${song.id} draw must enable face detail once`);
+    assert.equal(faceOff, 1, `${song.id} draw must disable face detail once`);
+    assert(pieces > 40, `${song.id} draw emitted too few primitives (${pieces})`);
+    if (useStatic) assert.equal(staticCalls, 4);
+  }
   report.drawChecks++;
 }
+
+// Short inter-note gap (< 10 ms) must reach target slide position continuously without snapping at onset.
+const shortGapPlan = TE.plan({ duration: 2, notes: [[0, 0.995, 46, 90], [1.0, 0.99, 45, 90]] });
+assert(Math.abs(TE.stateAt(shortGapPlan, 0.9999).slideS - TE.stateAt(shortGapPlan, 1.0).slideS) < 1e-4);
 
 // 3. Audio pitch stability (normal vs explicit glissando) and AudioNode lifecycle
 function mockAudioContext() {

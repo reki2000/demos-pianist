@@ -79,7 +79,7 @@ window.BassoonEngine = (() => {
     const thumb = (pos, press, lift) => F.pt(pos[0], pos[1], pos[2] - (1 - press) * 0.008 + press * 0.002 - lift);
     const leftThumb = thumb(keys.ltPos, keys.lt, keys.ltLift), rightThumb = thumb(keys.rtPos, keys.rt, keys.rtLift);
     const bocalTip = F.pt(REED_TIP[0], REED_TIP[1], REED_TIP[2]);
-    const bocalSocket = F.pt(-0.012);
+    const bocalSocket = F.pt(0.008);
     const bellTop = F.pt(BELL_TOP, BELL_L, BELL_N);
     return { left, right, leftThumb, rightThumb, bocalTip, bocalSocket, bellTop, keys };
   }
@@ -248,7 +248,7 @@ window.BassoonEngine = (() => {
       R.segment(bp[i], bp[i + 1], reed ? 0.0042 : 0.0048 - i * 0.00004, reed ? cane : silver, 'limb', reed ? 0 : 0.9);
     }
     R.oriented('sphere', bp[14], [0.0012, 0.0062, 0.0030], cane, 0, unit(sub(bp[14], bp[13])), [0, 1, 0], [1, 0, 0]);
-    R.oriented('sphere', bp[1], [0.0045, 0.0075, 0.0075], silverBright, 0.9, F.U, F.N, F.F);   // socket ring
+    R.oriented('sphere', pt(-0.001), [0.0045, 0.0085, 0.0085], silverBright, 0.9, ...ax);   // socket ferrule at wing top
     R.oriented('sphere', bp[10], [0.0026, 0.0060, 0.0060], [0.12, 0.10, 0.08], 0, unit(sub(bp[11], bp[9])), [0, 1, 0], [1, 0, 0]);   // wire binding
 
     // Column A: wing joint (maple, then darker mahogany boot) with silver tenon rings
@@ -348,7 +348,7 @@ window.BassoonEngine = (() => {
   const cameraShots = [
     shot('Bassoon · concert front', 7, [0, 1.10, -0.30], [-0.55, 0.15, -2.70], null, 1.5, 1.9),
     shot('Left hand · wing joint holes', 6, [0.06, 1.22, -0.24], [-0.62, 0.18, -0.85], 'left', 0.50, 0.50, 0.22, 0.10),
-    shot('Left thumb · whisper & flick keys', 6, [0.03, 1.24, -0.22], [0.55, 0.12, 0.70], 'leftThumb', 0.42, 0.42, -0.24, 0.10),
+    shot('Left thumb · whisper & flick keys', 6, [0.03, 1.24, -0.22], [-0.62, 0.04, 0.06], 'leftThumb', 0.42, 0.42, -0.24, 0.10),
     shot('Right hand · boot joint', 6, [-0.08, 1.02, -0.30], [-0.72, 0.16, -0.90], 'right', 0.55, 0.55, 0.24, 0.10),
     shot('Bocal & double reed · embouchure', 5, [0, 1.52, -0.14], [0.58, 0.12, -0.80], 'bocalTip', 0.55, 0.55, -0.22, 0.08),
     shot('Bell & ivory ring · low hero angle', 5, [0.05, 1.50, -0.25], [0.42, -0.50, -1.05], 'bellTop', 0.62, 0.62, 0.22, 0.10),
@@ -356,7 +356,7 @@ window.BassoonEngine = (() => {
     shot('Boot U-turn · low angle', 6, [0.03, 0.78, -0.38], [0.90, -0.05, -1.00], null, 0.80, 0.80, 0.22, 0.08),
     shot('Bassoonist · left profile', 6, [0, 1.22, -0.20], [1.80, 0.20, -0.50], null, 1.2, 1.5, -0.24, 0.10),
     shot('Over the bassoonist’s shoulder', 7, [0, 1.15, -0.30], [-0.70, 0.50, 1.30], null, 1.0, 1.3, 0.22, 0.08),
-    shot('Left thumb · back levers close-up', 5, [0.03, 1.22, -0.22], [-0.50, 0.15, 0.62], 'leftThumb', 0.40, 0.40, 0.24, 0.10),
+    shot('Left thumb · back levers close-up', 5, [0.03, 1.22, -0.22], [-0.58, 0.08, 0.04], 'leftThumb', 0.40, 0.40, 0.24, 0.10),
     shot('Bassoonist · diagonal full figure', 6, [0, 1.00, -0.25], [1.20, 0.35, -3.00], null, 1.4, 1.9, 0.20, 0.08),
   ];
 

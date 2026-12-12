@@ -20,7 +20,7 @@
  * module's plan() runs, so song switches never stall. */
 (() => {
 const $ = id => document.getElementById(id);
-const { clamp, lerp } = window.Kin;
+const { clamp, lerp, sub, cross, unit } = window.Kin;
 const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const noteName = n => ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][n % 12] + (Math.floor(n / 12) - 1);
 
@@ -283,7 +283,7 @@ const ADAPTERS = {
         return { eye: [v[0] + 0.58, v[1] + 0.22, v[2] - 0.52], at: v, label: 'LH rotary valves & B♭ trigger' };
       },
       portrait: { eye: [0.85, 1.70, -1.09], at: [0, 1.54, -0.14], label: 'Hornist portrait' },
-      detail: { eye: [-0.79, 1.29, 0.34], at: [-0.17, 1.15, -0.24], label: 'RH cupped inside bell' },
+      detail: { eye: [-0.92, 1.06, 0.34], at: [-0.17, 1.15, -0.24], label: 'RH cupped inside bell' },
       wide: { eye: [-0.80, 1.42, -2.81], at: [0, 1.18, -0.26], label: '01 / Stage' },
     },
   }),
@@ -298,7 +298,7 @@ const ADAPTERS = {
         return { eye: [m[0] - 0.80, m[1] + 0.30, m[2] - 1.10], at: m, label: 'LH wing & RH boot joints' };
       },
       portrait: { eye: [0.58, 1.64, -0.94], at: [0, 1.52, -0.14], label: 'Bocal & double reed' },
-      detail: { eye: [0.58, 1.36, 0.48], at: [0.03, 1.24, -0.22], label: 'Back thumb whisper & flick keys' },
+      detail: { eye: [-0.59, 1.28, -0.16], at: [0.03, 1.24, -0.22], label: 'Back thumb whisper & flick keys' },
       wide: { eye: [1.20, 1.35, -3.25], at: [0, 1.00, -0.25], label: '01 / Stage' },
     },
   }),
@@ -646,10 +646,23 @@ function frame(now) {
   else if (camMode === 'orbit') { dynEye = manualCamera?manualCamera.eye:[Math.sin(orbitA) * orbitR, orbitH, Math.cos(orbitA) * orbitR]; dynAt = manualCamera?manualCamera.at:[0, 1.05, 0]; shot = { label: 'Drag to rotate · pinch/scroll to zoom · two fingers to pan' }; }
   else shot = S[camMode === 'pedal' ? 'detail' : camMode] || S.auto[0];
   const manual=camMode==='orbit'&&manualCamera;
+  const orbitLerp = (e0, a0, e1, a1, u) => {
+    const nt = lerp(a0, a1, u), o0 = sub(e0, a0), o1 = sub(e1, a1);
+    const l0 = Math.hypot(...o0), l1 = Math.hypot(...o1);
+    if (l0 < 1e-6 || l1 < 1e-6) return [lerp(e0, e1, u), nt];
+    let dir = o0.map((v, i) => v / l0 + (o1[i] / l1 - v / l0) * u);
+    const len = Math.hypot(...dir);
+    if (len < 0.25) {
+      const side = unit(cross(Math.abs(o0[1] / l0) > 0.9 ? [0, 0, 1] : [0, 1, 0], o0));
+      dir = Math.hypot(...side) > 1e-6 ? side : [1, 0, 0];
+    }
+    const r = l0 + (l1 - l0) * u, n = Math.hypot(...dir);
+    return [nt.map((v, i) => v + (dir[i] / n) * r), nt];
+  };
   if(manual){eye=manual.eye;target=manual.at;}
   else if(camMode==='auto'){eye=shot.eye;target=shot.at;}
-  else if (dynEye) { eye = lerp(eye, dynEye, 1 - Math.exp(-dt * 3)); target = lerp(target, dynAt, 1 - Math.exp(-dt * 3)); }
-  else if (shot) { const k = camMode === 'auto' ? 2 : 3; eye = lerp(eye, shot.eye, 1 - Math.exp(-dt * k)); target = lerp(target, shot.at, 1 - Math.exp(-dt * k)); }
+  else if (dynEye) { [eye, target] = orbitLerp(eye, target, dynEye, dynAt, 1 - Math.exp(-dt * 3)); }
+  else if (shot) { const k = camMode === 'auto' ? 2 : 3; [eye, target] = orbitLerp(eye, target, shot.eye, shot.at, 1 - Math.exp(-dt * k)); }
   const narrow = !manual && camMode!=='auto' && $('scene').clientWidth < 650 && !['hands', 'pedal', 'portrait'].includes(camMode);
   const renderEye = narrow ? eye.map((v, i) => i === 1 ? v + 0.4 : v * 1.23) : eye;
   lastCamera={eye:renderEye.slice(),at:target.slice(),up:manual?manual.up.slice():camMode==='auto'?shot.up:[0,1,0]};
