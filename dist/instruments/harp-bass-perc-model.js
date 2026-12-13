@@ -48,7 +48,7 @@ window.HarpBassPercEngine = (() => {
     const sF = clamp(activeStr >= 0 ? activeStr : 1, 0, 3);
     const pivot = (3 - sF) / 3;
     const g = bassGeom(stopY, sF);
-    const wrist = [g.fb[0] + 0.110 - pivot * 0.010, stopY - 0.018, g.fb[2] - 0.003 - pivot * 0.022];
+    const wrist = [g.fb[0] + 0.110 - pivot * 0.010, stopY - 0.018, g.str[2] + 0.045 - pivot * 0.022];
     const Y = unit([-0.80 - pivot * 0.08, 0.14, -0.58 + pivot * 0.10]);
     const X = unit(sub([0, 1, 0], mul(Y, dot([0, 1, 0], Y))));
     let Z = unit(cross(X, Y));
@@ -59,8 +59,10 @@ window.HarpBassPercEngine = (() => {
       const gy = bassGeom(stopY + dy, sF);
       return [gy.str[0] + dx, stopY + dy, gy.str[2] + dz];
     };
+    const topAdj = Math.max(0, (stopY - 1.60) / 0.12) * 0.0005;
+    const dz = -0.00405 + topAdj;
     const targets = [
-      ptAt(0.022, 0, -0.0158),
+      ptAt(0.022, 0, dz),
       ptAt(0.002, -0.006, -0.0255),
       ptAt(-0.018, -0.004, -0.0275),
       ptAt(-0.036, 0.000, -0.0275),
@@ -96,27 +98,27 @@ window.HarpBassPercEngine = (() => {
   function buildBassPizzRightHand(strF, w0, w1) {
     const sF = clamp(strF >= 0 ? strF : 1, 0, 3);
     const vx = (sF - 1.5) * 0.018;
-    const gP = bassGeom(0.90, sF), gTh = bassGeom(0.936, sF);
+    const g0 = bassGeom(0.916, sF), g1 = bassGeom(0.895, sF), gTh = bassGeom(0.936, sF);
     const Y = unit([0.96, -0.06, -0.27]);
     const X = unit(sub([0.06, 0.995, -0.05], mul(Y, dot([0.06, 0.995, -0.05], Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
-    const wrist = [0.088 + vx * 0.35, 0.896, -0.402];
+    const wrist = [0.088 + vx * 0.42, 0.896, -0.391];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     const hint = unit(add(mul(Y, 0.65), mul(Z, 0.76)));
-    const strX = gP.str[0], strZ = gP.str[2];
     const targets = [
-      [strX - 0.008 * w0, 0.916, strZ - 0.020 + 0.0085 * w0 - 0.003 * w0],
-      [strX - 0.008 * w1, 0.895, strZ - 0.020 + 0.0085 * w1 - 0.003 * w1],
-      hpt([-0.024, 0.072, -0.039]),
-      hpt([-0.038, 0.066, -0.033]),
+      [g0.str[0], 0.916, g0.str[2] - 0.020 + (0.020 - 0.0044) * w0],
+      [g1.str[0], 0.895, g1.str[2] - 0.020 + (0.020 - 0.0045) * w1],
+      hpt([-0.024, 0.088, -0.022]),
+      hpt([-0.038, 0.080, -0.018]),
     ];
     const fingers = targets.map((pt, i) => {
       const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint, 22);
       return { points: r.points, angles: r.angles, error: r.error, radii: HARP_FR_M[i] };
     });
-    const thTgt = [gTh.fb[0] - FB_R - 0.011, 0.936, gTh.fb[2] - 0.028];
+    const thRad = FB_R + 0.0054;
+    const thTgt = [gTh.fb[0] - thRad * 0.82, 0.936, gTh.fb[2] - thRad * 0.57];
     const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, 0.55), mul(Z, 0.83))), 22);
     return {
       model: 'bass-pizz-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers,
@@ -364,15 +366,17 @@ window.HarpBassPercEngine = (() => {
         const pBr = [0.20 + vx, 0.68, -0.395];
         const pTop = [0.18 + vx * 0.7, 1.78, -0.260];
         const dtStr = nt ? S.time - nt.t0 : 99;
-        R.bone(pTail, pBr, hot ? 0.0038 : 0.0024, hot ? goldBright : [.76, .78, .80]);
-        if (hot && dtStr >= 0 && dtStr <= 0.25) {
-          const vibAmp = 0.0085 * Math.exp(-dtStr / 0.08) * Math.sin(dtStr * 95);
+        const col = hot ? goldBright : [.76, .78, .80];
+        const rad = hot ? 0.0038 : 0.0024;
+        R.segment(pTail, pBr, rad, col, 'limb');
+        const vibAmp = (hot && dtStr >= 0 && dtStr <= 0.25) ? 0.0085 * Math.exp(-dtStr / 0.08) * Math.sin(dtStr * 95) : 0;
+        if (Math.abs(vibAmp) > 0.0002) {
           const gp = bassGeom(0.90, i).str;
           const pPluck = [gp[0] + vibAmp, 0.90, gp[2]];
-          R.bone(pBr, pPluck, 0.0038, goldBright);
-          R.bone(pPluck, pTop, 0.0038, goldBright);
+          R.segment(pBr, pPluck, rad, col, 'limb');
+          R.segment(pPluck, pTop, rad, col, 'limb');
         } else {
-          R.bone(pBr, pTop, hot ? 0.0038 : 0.0024, hot ? goldBright : [.76, .78, .80]);
+          R.segment(pBr, pTop, rad, col, 'limb');
         }
       } else {
         R.bone([0.20 + vx, 0.32, -0.37], [0.18 + vx * 0.7, 1.78, -0.25], hot ? 0.0038 : 0.0024, hot ? goldBright : [.76, .78, .80]);

@@ -109,7 +109,7 @@ function makeCapturer() {
     },
   };
   const R = window.RecitalGL.create({ getContext: () => gl, width: 1280, height: 800 }, 'strings');
-  const origSticks = DE.layers.sticks, origHands = DE.layers.hands;
+  const origSticks = DE.layers.sticks, origHands = DE.layers.hands, origKit = DE.layers.kit;
   return {
     capture(S) {
       cap = [];
@@ -126,6 +126,28 @@ function makeCapturer() {
       const sR = rawSR.slice(0, rawSR.length / 2);
       const hCalls = cap.filter(x => x.bucket === 'h');
       return { sL, sR, hL: hCalls[0]?.tris || [], hR: hCalls[1]?.tris || [] };
+    },
+    captureHHTopAndStickR(S) {
+      cap = [];
+      const wrapKit = new Proxy(R, {
+        get(t, p) {
+          if (p === 'staticMesh' || p === 'mesh') {
+            return (data, col, F, met) => {
+              const isHHTop = F?.O && Math.abs(F.O[0] - DE.KIT.hh.center[0]) < 0.02 && F.O[1] > 0.967;
+              bucket = isHHTop ? 'hhTop' : '';
+              t[p](data, col, F, met);
+              bucket = '';
+            };
+          }
+          return typeof t[p] === 'function' ? t[p].bind(t) : t[p];
+        },
+      });
+      DE.layers.kit = (_r, s) => origKit(wrapKit, s);
+      DE.layers.sticks = (r, s) => { bucket = 'sR'; origSticks(r, { stickL: s.stickR, stickR: s.stickR }); bucket = ''; };
+      try { DE.draw(R, S); } finally { DE.layers.kit = origKit; DE.layers.sticks = origSticks; }
+      const hhTop = cap.filter(x => x.bucket === 'hhTop').flatMap(x => x.tris);
+      const rawSR = cap.filter(x => x.bucket === 'sR').flatMap(x => x.tris);
+      return { hhTop, sR: rawSR.slice(0, rawSR.length / 2) };
     },
   };
 }
@@ -152,6 +174,7 @@ const report = {
   maxTransitionStepMm: 0,
   kickRestCheck: false,
   hhDynamicCheck: false,
+  hhBeadClearChecks: 0,
   openHHCleanupCheck: false,
 };
 
@@ -289,8 +312,8 @@ for (const song of DD.songs) {
           report.gripGapMinMm = Math.min(report.gripGapMinMm, gMm);
           assert(gMm > 0.2, `${song.id} ${lbl} handle clearance <= 0.2mm (${gMm.toFixed(2)}mm)`);
         }
-        assert(gaps[4] < 3.5 && gaps[1] < 3.5, `${song.id} ${lbl} thumb/middle floating (${gaps[4].toFixed(2)}, ${gaps[1].toFixed(2)}mm)`);
-        assert(gaps[0] < 5.0 && gaps[2] < 5.0, `${song.id} ${lbl} index/ring floating (${gaps[0].toFixed(2)}, ${gaps[2].toFixed(2)}mm)`);
+        assert(gaps[4] < 1.0 && gaps[0] < 1.0, `${song.id} ${lbl} fulcrum thumb/index floating (${gaps[4].toFixed(2)}, ${gaps[0].toFixed(2)}mm)`);
+        assert(gaps[1] < 1.0 && gaps[2] < 1.0, `${song.id} ${lbl} middle/ring floating (${gaps[1].toFixed(2)}, ${gaps[2].toFixed(2)}mm)`);
       }
     }
   }
@@ -376,6 +399,18 @@ for (let i = 0; i < 12; i++) {
   const hhOpenY = DE.targetPoint('hh', 'RH', 1)[1];
   assert(hhOpenY - hhClosedY > 0.020, `Open HH strike did not track lift (${((hhOpenY - hhClosedY) * 1000).toFixed(2)}mm)`);
   report.hhDynamicCheck = true;
+
+  for (const song of DD.songs) {
+    const hhPlan = DE.plan(song);
+    for (const isOpen of [false, true]) {
+      const ev = hhPlan.byTarget.hh.find(nt => (nt.midi === 46) === isOpen);
+      assert(ev, `${song.id} missing ${isOpen ? 'open' : 'closed'} hh event`);
+      const { hhTop, sR } = capturer.captureHHTopAndStickR(DE.stateAt(hhPlan, ev.t));
+      assert(hhTop.length > 0 && sR.length > 0);
+      assert.equal(hitsBetween(sR, hhTop), 0, `${song.id} hh bead overlaps top cymbal at t=${ev.t.toFixed(4)} (${isOpen ? 'open' : 'closed'})`);
+      report.hhBeadClearChecks++;
+    }
+  }
 }
 
 // 7. WebAudio lifecycle: 10 GM pitches + scheduled HH choke (46->42, 46->44) + re-trigger after end()

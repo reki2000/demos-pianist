@@ -12,7 +12,7 @@ loadDist([
   'ensemble-model', 'ensemble-instrument', 'new-instruments-audio', 'new-instruments',
 ], 'instruments');
 
-const report = { quartetSongs: 0, ensembleSongs: 0, windquintetSongs: 0, brassquintetSongs: 0, jazzquartetSongs: 0, maxPlayers: 0, drawPrimitives: {}, staticMeshes: {}, minSeatSpacingM: Infinity, minSpacingByKind: {}, pizzChecks: 0, bassLiveCollisionChecks: 0, bassMaxTransitionStepMm: 0, audioChecks: 0 };
+const report = { quartetSongs: 0, ensembleSongs: 0, windquintetSongs: 0, brassquintetSongs: 0, jazzquartetSongs: 0, maxPlayers: 0, drawPrimitives: {}, staticMeshes: {}, minSeatSpacingM: Infinity, minSpacingByKind: {}, pizzChecks: 0, bassLiveCollisionChecks: 0, bassMaxContactMm: 0, bassMaxTransitionStepMm: 0, audioChecks: 0 };
 
 for (const [kind, inst, expectedPlayers] of [
   ['quartet', QUARTET_INSTRUMENT, 4],
@@ -219,8 +219,8 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     const strCenter = [0.20 + (nt.string - 1.5) * 0.018 + (0.18 + (nt.string - 1.5) * 0.018 * 0.7 - (0.20 + (nt.string - 1.5) * 0.018)) * ((0.90 - 0.68) / 1.10), 0.90, -0.395 + 0.135 * ((0.90 - 0.68) / 1.10)];
     const pluckDist = vlen(Kin.sub(S.handR.fingers[nt.i & 1].points[3], strCenter));
     const thDist = vlen(Kin.sub(S.handR.thumb[3], S.handR.thumbAnchor));
-    assert(pluckDist < 0.025, `pizz RH pluck finger off string: ${(pluckDist * 1000).toFixed(2)}mm`);
-    assert(thDist < 0.010, `pizz RH thumb off fingerboard edge: ${(thDist * 1000).toFixed(2)}mm`);
+    assert(pluckDist < 0.022, `pizz RH pluck finger off string: ${(pluckDist * 1000).toFixed(2)}mm`);
+    assert(thDist < 0.002, `pizz RH thumb off fingerboard edge: ${(thDist * 1000).toFixed(2)}mm`);
     for (const [isR, H, sk] of [[false, S.handL, skL], [true, S.handR, skR]]) {
       assert(H.thumbInfo.error < 0.001, `pizz ${isR ? 'R' : 'L'} thumb IK err ${(H.thumbInfo.error * 1000).toFixed(2)}mm`);
       for (const fg of H.fingers) {
@@ -265,11 +265,25 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     },
   };
   const rawR = RecitalGL.create({ getContext: () => glCap, width: 1280, height: 800 }, 'strings');
+  let strIdx = -1;
   const wrapR = {
     setFaceDetail: v => rawR.setFaceDetail?.(v), withTransform: (m, fn) => rawR.withTransform(m, fn),
     box: (...a) => rawR.box(...a), ball: (...a) => rawR.ball(...a), piece: (...a) => rawR.piece(...a), oriented: (...a) => rawR.oriented(...a),
-    segment: (a, b, r, ...rest) => { bucket = (Math.abs(r - 0.034) < 1e-4 && Math.abs(a[1] - 0.82) < 1e-4) ? 'fb' : ''; rawR.segment(a, b, r, ...rest); bucket = ''; },
-    bone: (a, b, r, ...rest) => { bucket = (Math.abs(r - 0.0024) < 1e-4 || Math.abs(r - 0.0038) < 1e-4) ? 'str' : ''; rawR.bone(a, b, r, ...rest); bucket = ''; },
+    segment: (a, b, r, ...rest) => {
+      if (Math.abs(r - 0.034) < 1e-4 && Math.abs(a[1] - 0.82) < 1e-4) bucket = 'fb';
+      else if (Math.abs(r - 0.0024) < 1e-4 || Math.abs(r - 0.0038) < 1e-4) {
+        if (Math.abs(a[1] - 0.32) < 1e-3) strIdx++;
+        bucket = 'str' + strIdx;
+      } else bucket = '';
+      rawR.segment(a, b, r, ...rest); bucket = '';
+    },
+    bone: (a, b, r, ...rest) => {
+      if (Math.abs(r - 0.0024) < 1e-4 || Math.abs(r - 0.0038) < 1e-4) {
+        if (Math.abs(a[1] - 0.32) < 1e-3) strIdx++;
+        bucket = 'str' + strIdx;
+      } else bucket = '';
+      rawR.bone(a, b, r, ...rest); bucket = '';
+    },
     dynamicMesh: (k, d, c) => { bucket = k === 'bass-hand-0' ? 'hL' : k === 'bass-hand-1' ? 'hR' : ''; rawR.dynamicMesh(k, d, c); bucket = ''; },
   };
   const triBox = tr => [Math.min(tr[0][0], tr[1][0], tr[2][0]), Math.min(tr[0][1], tr[1][1], tr[2][1]), Math.min(tr[0][2], tr[1][2], tr[2][2]), Math.max(tr[0][0], tr[1][0], tr[2][0]), Math.max(tr[0][1], tr[1][1], tr[2][1]), Math.max(tr[0][2], tr[1][2], tr[2][2])];
@@ -283,22 +297,87 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     }
     return h;
   };
-  const blueLantern = JAZZ_QUARTET_INSTRUMENT.songs[0];
-  const bpBlue = JAZZ_QUARTET_INSTRUMENT.plan(blueLantern).parts.find(p => p.id === 'upright').plan;
-  for (const t of [0.0, 0.9375, 4.2, 9.375]) {
-    cap = [];
-    HarpBassPercEngine.draw(wrapR, HarpBassPercEngine.stateAt(bpBlue, t));
+  const ptTriDist = (p, a, b, c) => {
+    const { sub, add, mul, dot } = Kin;
+    const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap);
+    if (d1 <= 0 && d2 <= 0) return vlen(ap);
+    const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+    if (d3 >= 0 && d4 <= d3) return vlen(bp);
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) return vlen(sub(p, add(a, mul(ab, d1 / (d1 - d3)))));
+    const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+    if (d6 >= 0 && d5 <= d6) return vlen(cp);
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) return vlen(sub(p, add(a, mul(ac, d2 / (d2 - d6)))));
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) return vlen(sub(p, add(b, mul(sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6))))));
+    const dn = 1 / (va + vb + vc);
+    return vlen(sub(p, add(a, add(mul(ab, vb * dn), mul(ac, vc * dn)))));
+  };
+  const segSegDist = (p0, p1, q0, q1) => {
+    const { sub, add, mul, dot } = Kin;
+    const u = sub(p1, p0), v = sub(q1, q0), w = sub(p0, q0);
+    const a = dot(u, u), b = dot(u, v), c = dot(v, v), d = dot(u, w), e = dot(v, w), D = a * c - b * b;
+    let sN, sD = D, tN, tD = D;
+    if (D < 1e-12) { sN = 0; sD = 1; tN = e; tD = c; }
+    else { sN = b * e - c * d; tN = a * e - b * d; if (sN < 0) { sN = 0; tN = e; tD = c; } else if (sN > sD) { sN = sD; tN = e + b; tD = c; } }
+    if (tN < 0) { tN = 0; if (-d < 0) sN = 0; else if (-d > a) sN = sD; else { sN = -d; sD = a; } }
+    else if (tN > tD) { tN = tD; if (-d + b < 0) sN = 0; else if (-d + b > a) sN = sD; else { sN = -d + b; sD = a; } }
+    const sc = Math.abs(sN) < 1e-12 ? 0 : sN / sD, tc = Math.abs(tN) < 1e-12 ? 0 : tN / tD;
+    return vlen(sub(add(w, mul(u, sc)), mul(v, tc)));
+  };
+  const meshMinDistMm = (trisA, trisB) => {
+    const bbB = trisB.map(triBox);
+    let best = 1e9;
+    for (const ta of trisA) {
+      const ba = triBox(ta);
+      for (let j = 0; j < trisB.length; j++) {
+        const bb = bbB[j];
+        const dx = Math.max(0, ba[0] - bb[3], bb[0] - ba[3]), dy = Math.max(0, ba[1] - bb[4], bb[1] - ba[4]), dz = Math.max(0, ba[2] - bb[5], bb[2] - ba[5]);
+        if (dx * dx + dy * dy + dz * dz >= best * best) continue;
+        if (dx === 0 && dy === 0 && dz === 0 && triTri(ta[0], ta[1], ta[2], trisB[j][0], trisB[j][1], trisB[j][2])) return 0;
+        for (let i = 0; i < 3; i++) {
+          const d1 = ptTriDist(ta[i], trisB[j][0], trisB[j][1], trisB[j][2]); if (d1 < best) best = d1;
+          const d2 = ptTriDist(trisB[j][i], ta[0], ta[1], ta[2]); if (d2 < best) best = d2;
+          for (let k = 0; k < 3; k++) { const ds = segSegDist(ta[i], ta[(i + 1) % 3], trisB[j][k], trisB[j][(k + 1) % 3]); if (ds < best) best = ds; }
+        }
+      }
+    }
+    return best * 1000;
+  };
+  const bassChecks = [
+    ...[[0.0, false], [0.05, true], [0.9375, false], [9.375, false], [18.2813, false]].map(([t, vib]) => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[0], t, vib })),
+    ...[0.7895, 27.2368].map(t => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[1], t, vib: false })),
+  ];
+  for (const { js, t, vib } of bassChecks) {
+    const bp = JAZZ_QUARTET_INSTRUMENT.plan(js).parts.find(p => p.id === 'upright').plan;
+    const S = HarpBassPercEngine.stateAt(bp, t);
+    cap = []; strIdx = -1;
+    HarpBassPercEngine.draw(wrapR, S);
     const fb = cap.filter(x => x.bucket === 'fb').flatMap(x => x.tris);
-    const str = cap.filter(x => x.bucket === 'str').flatMap(x => x.tris);
+    const strs = [0, 1, 2, 3].map(i => cap.filter(x => x.bucket === 'str' + i).flatMap(x => x.tris));
+    const str = strs.flat();
     const hL = cap.filter(x => x.bucket === 'hL').flatMap(x => x.tris);
     const hR = cap.filter(x => x.bucket === 'hR').flatMap(x => x.tris);
-    assert.equal(meshHits(hL, fb), 0, `Bass LH intersects fingerboard at t=${t}`);
-    assert.equal(meshHits(hL, str), 0, `Bass LH intersects strings at t=${t}`);
-    assert.equal(meshHits(hR, fb), 0, `Bass RH intersects fingerboard at t=${t}`);
-    assert.equal(meshHits(hR, str), 0, `Bass RH intersects strings at t=${t}`);
+    assert(fb.length > 0 && str.length > 0 && hL.length > 0 && hR.length > 0);
+    assert.equal(meshHits(hL, fb), 0, `${js.id} Bass LH intersects fingerboard at t=${t}`);
+    assert.equal(meshHits(hL, str), 0, `${js.id} Bass LH intersects strings at t=${t}`);
+    assert.equal(meshHits(hR, fb), 0, `${js.id} Bass RH intersects fingerboard at t=${t}`);
+    assert.equal(meshHits(hR, str), 0, `${js.id} Bass RH intersects strings at t=${t}`);
     for (const ht of [hL, hR]) {
       const ds = [0, 1, 2, 3, 4].map(i => ht.slice(i * 184, (i + 1) * 184));
-      for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.equal(meshHits(ds[a], ds[b]), 0, `Bass digits ${a}-${b} collide at t=${t}`);
+      for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.equal(meshHits(ds[a], ds[b]), 0, `${js.id} Bass digits ${a}-${b} collide at t=${t}`);
+    }
+    const activeIdx = Math.max(0, Math.min(3, Math.round(S.strF)));
+    const lhStrMm = meshMinDistMm(hL, strs[activeIdx]);
+    const rhThFbMm = meshMinDistMm(hR.slice(4 * 184, 5 * 184), fb);
+    assert(lhStrMm >= 0.10 && lhStrMm <= 1.00, `${js.id} Bass LH-to-string out of range (${lhStrMm.toFixed(2)}mm) at t=${t}`);
+    assert(rhThFbMm >= 0.10 && rhThFbMm <= 1.00, `${js.id} Bass RH thumb-to-FB out of range (${rhThFbMm.toFixed(2)}mm) at t=${t}`);
+    report.bassMaxContactMm = Math.max(report.bassMaxContactMm, lhStrMm, rhThFbMm);
+    if (!vib && (S.w0 > 0.95 || S.w1 > 0.95)) {
+      const rhStrMm = meshMinDistMm(hR, strs[activeIdx]);
+      assert(rhStrMm >= 0.10 && rhStrMm <= 1.00, `${js.id} Bass RH-to-string out of range (${rhStrMm.toFixed(2)}mm) at t=${t}`);
+      report.bassMaxContactMm = Math.max(report.bassMaxContactMm, rhStrMm);
     }
     report.bassLiveCollisionChecks++;
   }

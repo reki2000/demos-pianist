@@ -63,7 +63,8 @@ window.DrumsEngine = (() => {
     const topY = cymbalTopLocalY(r, rOuter, rBell, hBell, bowDrop);
     const rx = r > 1e-6 ? (lx / r) * n2[0] : 0;
     const rz = r > 1e-6 ? (lz / r) * n2[0] : 0;
-    const p = [lx + rx * TIP_RADIUS, topY + n2[1] * TIP_RADIUS, lz + rz * TIP_RADIUS];
+    const rTip = TIP_RADIUS + 0.0003;
+    const p = [lx + rx * rTip, topY + n2[1] * rTip, lz + rz * rTip];
     return add(frame.O, add(mul(frame.U, p[0]), add(mul(frame.V, p[1]), mul(frame.W, p[2]))));
   }
 
@@ -580,9 +581,9 @@ window.DrumsEngine = (() => {
 
     // Tight cylinder-derived wrap: Thumb pad + Index/Middle/Ring/Pinky wrap cleanly around handle (0 hits)
     const fingerSpecs = [
-      { rx:  0.0215, ry: 0.082, rz: -0.0345, hy: 0.48, hz: 0.88 },
-      { rx:  0.0025, ry: 0.118, rz: -0.0185, hy: 0.56, hz: 0.83 },
-      { rx: -0.0120, ry: 0.102, rz: -0.0422, hy: 0.36, hz: 0.93 },
+      { rx:  0.0188, ry: 0.082, rz: -0.0326, hy: 0.48, hz: 0.88 },
+      { rx:  0.0025, ry: 0.118, rz: -0.0205, hy: 0.56, hz: 0.83 },
+      { rx: -0.0108, ry: 0.102, rz: -0.0420, hy: 0.36, hz: 0.93 },
       { rx: -0.0270, ry: 0.086, rz: -0.0335, hy: 0.62, hz: 0.78 },
     ];
     const fingers = fingerSpecs.map((sp, i) => {
@@ -592,7 +593,7 @@ window.DrumsEngine = (() => {
       return { points: res.points, angles: res.angles, error: res.error, target: targetPt, radii: WH.FINGER_RADII[i] };
     });
 
-    const thumbTarget = hpt([sx + 0.0154 * 0.62, 0.056, sz + 0.0154 * 0.78]);
+    const thumbTarget = hpt([sx + 0.0138 * 0.62, 0.056, sz + 0.0138 * 0.78]);
     const thumbHint = unit(add(mul(X, 0.65), add(mul(Y, 0.10), mul(Z, 0.75))));
     const thumbRes = solveFinger(hpt(ROOT[4]), thumbTarget, THUMB_LEN, thumbHint, 22);
 
