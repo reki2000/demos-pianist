@@ -299,6 +299,20 @@ window.CinematicCamera=(()=>{
    shot('Center low brass · Tuba, Hn & Tb',6,[-.75,1.10,.36],[-.45,.34,-2.55],null,2.5,1.40,.22,.08),
    shot('Brass Quintet · wide fanfare',6,[0,.96,.14],[-.55,.54,-6.75],null,4.8,2.05,.16,.06),
   ],
+  drums:[
+   shot('Jazz Kit · concert front',7,[0,.72,-.35],[.45,.46,-2.65],'kit',1.60,1.40,.22,.10),
+   shot('Matched grip · both hands & sticks',6,[.02,.90,-.28],[.22,.42,-.92],'hands',.76,.56,.22,.08),
+   shot('Crossover · hi-hat & snare',6,[.25,.88,-.30],[.68,.36,-.82],'hihat',.68,.58,.24,.10),
+   shot('20″ Ride cymbal · bead & bell',6,[-.30,1.04,-.46],[-.82,.34,-.78],'ride',.72,.58,-.22,.10),
+   shot('Left hand · coated snare & high tom',5,[.15,.80,-.34],[.58,.44,-.86],'snare',.62,.52,.20,.08),
+   shot('Pedals · kick beater & hi-hat foot',6,[-.02,.18,-.34],[.60,.24,.88],'pedals',.78,.52,.20,.08),
+   shot('Drummer · right three-quarter',6,[-.05,.88,-.24],[-1.75,.44,-1.35],null,1.35,1.25,.24,.10),
+   shot('Toms & walnut 18″ kick shell',6,[-.14,.82,-.44],[.95,.42,-1.65],'toms',1.10,.95,-.22,.08),
+   shot('Drummer’s POV · overhead kit',7,[0,.82,-.34],[.10,1.05,.92],'hands',1.15,.95,.18,.08),
+   shot('Stage left · crash & hi-hat pair',6,[.36,1.02,-.34],[1.65,.36,-1.05],null,1.20,1.10,-.22,.10),
+   shot('Low kick resonant head · hero angle',5,[-.08,.38,-.58],[.65,.18,-1.55],'kick',.95,.78,.22,.08),
+   shot('Jazz Kit · wide stage',6,[0,.72,-.35],[-.75,.52,-2.85],'kit',1.70,1.45,.20,.08),
+  ],
  };
  function subjects(kind,pose){
   const point=p=>Array.isArray(p)?p:p&&[p.x,p.y,p.z];
@@ -306,7 +320,7 @@ window.CinematicCamera=(()=>{
   let left,right;
   if(kind==='piano'){left=centre(pose?.hands?.[1]);right=centre(pose?.hands?.[0]);}
   else if(kind==='guitar'){left=centre(pose?.hands?.[0])||point(pose?.wristL);right=centre(pose?.hands?.[1])||point(pose?.wristR);}
-  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'||kind==='horn'||kind==='trombone'||kind==='bassoon'||kind==='tuba'||kind==='saxophone'){left=centre(pose?.handL);right=centre(pose?.handR);}
+  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'||kind==='horn'||kind==='trombone'||kind==='bassoon'||kind==='tuba'||kind==='saxophone'||kind==='drums'){left=centre(pose?.handL);right=centre(pose?.handR);}
   else if(kind==='cello'){left=point(pose?.hand?.masses?.palm?.centre||pose?.leftArm?.wrist);right=centre(pose?.bowHand)||point(pose?.rightArm?.wrist);}
   const result={};if(left?.every(Number.isFinite))result.left=left;if(right?.every(Number.isFinite))result.right=right;
   if(result.left&&result.right)result.hands=mul(add(left,right),.5);

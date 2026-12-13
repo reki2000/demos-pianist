@@ -166,6 +166,7 @@ window.EnsembleEngine = (() => {
       else if (pt.kind === 'trombone') partPlan = window.TromboneEngine.plan(pt.song);
       else if (pt.kind === 'tuba') partPlan = window.TubaEngine.plan(pt.song);
       else if (pt.kind === 'saxophone' && window.SaxEngine) partPlan = window.SaxEngine.plan(pt.song);
+      else if (pt.kind === 'drums' && window.DrumsEngine) partPlan = window.DrumsEngine.plan(pt.song);
       else if (pt.kind === 'piano') partPlan = pt.song;
       return { ...pt, plan: partPlan, seatFrame: makeSeat(pt.seat) };
     });
@@ -319,6 +320,8 @@ window.EnsembleEngine = (() => {
         st = window.TubaEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'saxophone' && window.SaxEngine) {
         st = window.SaxEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'drums' && window.DrumsEngine) {
+        st = window.DrumsEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'piano') {
         const active = [];
         for (const n of pt.song.notes) if (t >= n[0] && t <= n[0] + n[1]) active.push(n[2]);
@@ -365,12 +368,14 @@ window.EnsembleEngine = (() => {
           window.TubaEngine.draw(R2, state, opts);
         } else if (part.kind === 'saxophone' && window.SaxEngine) {
           window.SaxEngine.draw(R2, state, opts);
+        } else if (part.kind === 'drums' && window.DrumsEngine) {
+          window.DrumsEngine.draw(R2, state, opts);
         } else if (part.kind === 'piano') {
           drawStagePiano(R2, state.active, S.time, opts);
         }
       });
-      // Music stands (skip piano/guitar/tuba or explicit stand:false to keep sightlines clear)
-      if (part.stand !== false && part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba') {
+      // Music stands (skip piano/guitar/tuba/drums or explicit stand:false to keep sightlines clear)
+      if (part.stand !== false && part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba' && part.kind !== 'drums') {
         const y = part.seat.yaw || 0, side = part.kind === 'trombone' ? 0.34 : 0;
         drawStand(R, part.seat.x + side * Math.cos(y), part.seat.z - side * Math.sin(y), y);
       }

@@ -38,7 +38,7 @@ function makeAdapter(o) {
   return {
     id: o.id, family: o.family || 'other', trackPose: o.trackPose !== false,
     label: o.label, performerLabel: o.performerLabel, collection: o.collection,
-    detailLabel: o.detailLabel, scoreHint: o.scoreHint, I,
+    detailLabel: o.detailLabel, scoreHint: o.scoreHint, formatNote: o.formatNote, I,
     songs: () => I().songs, plan: s => I().plan(s), pose: (p, t) => I().stateAt(p, t),
     draw(R, p, t) { const st = I().stateAt(p, t); I().draw(R, st); return st; },
     wrists: o.wrists || (() => ({})),
@@ -369,6 +369,22 @@ const ADAPTERS = {
       portrait: { eye: [0.85, 1.48, -1.70], at: [0, 1.22, -0.25], label: 'Percussionist' },
       detail: { eye: [-0.45, 1.32, -1.65], at: [0, 0.94, -0.48], label: 'Mallet detail' },
       wide: { eye: [-1.8, 1.65, -3.3], at: [0, 0.86, -0.46], label: '01 / Stage' },
+    },
+  }),
+  drums: makeAdapter({
+    id: 'drums', family: 'percussion', trackPose: true, label: 'Jazz Drums', performerLabel: 'DRUMMER', collection: 'THE JAZZ DRUM COLLECTION', detailLabel: 'PEDALS', global: 'DRUMS_INSTRUMENT', wrists: windWrists,
+    formatNote: p => window.DRUMS_DATA?.formatNote(p) || noteName(p),
+    drawScore: (cv, song, plan, t) => window.DrumsScore.render(cv, { song, plan, t }),
+    scoreHint: 'Gold hits are sounding · Jazz Drum Kit (Ride · HH · Snare · Toms · Kick) · × cymbals · ● drums · ○ open HH',
+    shots: {
+      auto: [{ eye: [0.45, 1.18, -3.00], at: [0, 0.72, -0.35], label: '01 / Jazz Kit' }],
+      hands: pose => {
+        const h = pose?.cameraSubjects?.hands || [0.02, 0.92, -0.32];
+        return { eye: [h[0] - 0.14, h[1] + 0.34, h[2] - 0.88], at: h, label: 'Matched grip & sticks' };
+      },
+      portrait: { eye: [-1.15, 1.48, -1.45], at: [0, 1.12, -0.04], label: 'Drummer portrait' },
+      detail: { eye: [0.58, 0.42, 0.54], at: [-0.02, 0.18, -0.34], label: 'Kick beater & hi-hat pedal' },
+      wide: { eye: [-1.45, 1.42, -3.15], at: [0, 0.76, -0.32], label: '01 / Stage' },
     },
   }),
   quartet: makeAdapter({
@@ -710,7 +726,8 @@ function frame(now) {
   const act = [];
   for (let i = lowerBound(song.notes, t) - 1; i >= 0 && song.notes[i][0] > t - 8; i--) { const n = song.notes[i]; if (n[0] <= t && n[0] + n[1] > t) act.push(n[2]); }
   act.sort((a, b) => a - b);
-  $('notes').textContent = playing || position > 0 ? (act.length ? [...new Set(act)].map(noteName).join(' · ') : 'Rest') : 'Waiting to play';
+  const fmtNote = active.formatNote || noteName;
+  $('notes').textContent = playing || position > 0 ? (act.length ? [...new Set(act)].map(fmtNote).join(' · ') : 'Rest') : 'Waiting to play';
   $('time').textContent = fmt(t);
   if (document.activeElement !== $('seek')) $('seek').value = t;
   $('bassLabel').classList.add('hidden'); $('trebleLabel').classList.add('hidden');
