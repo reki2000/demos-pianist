@@ -36,7 +36,7 @@
         if (cleaned) return;
         cleaned = true;
         noteCleanups.delete(cleanup);
-        for (const h of noteHooks) stopHooks.delete(h);
+        for (const h of noteHooks) { if (stopHooks.delete(h)) { try { h(); } catch {} } }
         for (const n of owned) { try { n.disconnect(); } catch {} }
       };
       noteCleanups.add(cleanup);

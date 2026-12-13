@@ -38,7 +38,7 @@ function makeAdapter(o) {
   return {
     id: o.id, family: o.family || 'other', trackPose: o.trackPose !== false,
     label: o.label, performerLabel: o.performerLabel, collection: o.collection,
-    detailLabel: o.detailLabel, scoreHint: o.scoreHint, formatNote: o.formatNote, I,
+    detailLabel: o.detailLabel, buttonLabels: o.buttonLabels || null, scoreHint: o.scoreHint, formatNote: o.formatNote, I,
     songs: () => I().songs, plan: s => I().plan(s), pose: (p, t) => I().stateAt(p, t),
     draw(R, p, t) { const st = I().stateAt(p, t); I().draw(R, st); return st; },
     wrists: o.wrists || (() => ({})),
@@ -248,7 +248,7 @@ const ADAPTERS = {
     },
   }),
   saxophone: makeAdapter({
-    id: 'saxophone', family: 'woodwinds', label: 'Saxophone', performerLabel: 'SAXOPHONIST', collection: 'THE SAXOPHONE COLLECTION', detailLabel: 'BELL', global: 'SAX_INSTRUMENT', wrists: windWrists,
+    id: 'saxophone', family: 'woodwinds', label: 'Saxophone', performerLabel: 'SAXOPHONIST', collection: 'THE SAXOPHONE COLLECTION', detailLabel: 'BELL', buttonLabels: { portrait: 'Neck & Reed', pedal: 'Bell' }, global: 'SAX_INSTRUMENT', wrists: windWrists,
     scoreHint: 'Gold notes are sounding · E♭ Alto Saxophone · written in treble clef (+M6) · fingering below',
     drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, window.SAX_INSTRUMENT.scoreConfig.annotation),
     shots: {
@@ -372,7 +372,7 @@ const ADAPTERS = {
     },
   }),
   drums: makeAdapter({
-    id: 'drums', family: 'percussion', trackPose: true, label: 'Jazz Drums', performerLabel: 'DRUMMER', collection: 'THE JAZZ DRUM COLLECTION', detailLabel: 'PEDALS', global: 'DRUMS_INSTRUMENT', wrists: windWrists,
+    id: 'drums', family: 'percussion', trackPose: true, label: 'Jazz Drums', performerLabel: 'DRUMMER', collection: 'THE JAZZ DRUM COLLECTION', detailLabel: 'PEDALS', buttonLabels: { portrait: 'Drummer', pedal: 'Pedals' }, global: 'DRUMS_INSTRUMENT', wrists: windWrists,
     formatNote: p => window.DRUMS_DATA?.formatNote(p) || noteName(p),
     drawScore: (cv, song, plan, t) => window.DrumsScore.render(cv, { song, plan, t }),
     scoreHint: 'Gold hits are sounding · Jazz Drum Kit (Ride · HH · Snare · Toms · Kick) · × cymbals · ● drums · ○ open HH',
@@ -421,7 +421,7 @@ const ADAPTERS = {
     },
   }),
   jazzquartet: makeAdapter({
-    id: 'jazzquartet', family: 'ensemble', trackPose: true, label: 'Jazz Quartet', performerLabel: 'QUARTET', collection: 'JAZZ QUARTET (4 PLAYERS)', detailLabel: 'RHYTHM', global: 'JAZZ_QUARTET_INSTRUMENT',
+    id: 'jazzquartet', family: 'ensemble', trackPose: true, label: 'Jazz Quartet', performerLabel: 'QUARTET', collection: 'JAZZ QUARTET (4 PLAYERS)', detailLabel: 'RHYTHM', buttonLabels: { hands: 'Sax & Piano', portrait: 'Bass Pizz', pedal: 'Rhythm' }, global: 'JAZZ_QUARTET_INSTRUMENT',
     drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, null),
     scoreHint: 'Gold notes are sounding · Jazz Quartet (Alto Sax · Grand Piano · Upright Pizz Bass · Jazz Drums) · Lead E♭ Alto Sax shown',
     shots: {
@@ -627,6 +627,7 @@ function enterPiano() {
   }
   $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play');
   $('cameraLabel').textContent = ({ auto: 'CINEMATIC', hands: 'PLAYER VIEW', portrait: 'PIANIST', pedal: 'PEDAL', wide: 'STAGE', orbit: 'FREE CAMERA' })[document.querySelector('[data-camera].selected')?.dataset.camera || 'auto'];
+  document.querySelectorAll('[data-camera]').forEach(b => { if (DEFAULT_CAM_BUTTONS[b.dataset.camera]) b.textContent = DEFAULT_CAM_BUTTONS[b.dataset.camera]; });
   window.recital.syncCameraUI?.();
   syncSelectionURL();
 }
@@ -634,14 +635,15 @@ function enterPiano() {
 // ------------------------------------------------------------------
 // Cameras + rendering
 // ------------------------------------------------------------------
+const DEFAULT_CAM_BUTTONS = { auto: 'Cinematic', hands: 'Hands', portrait: 'Pianist', pedal: 'Pedal', wide: 'Wide', orbit: 'Free' };
 function camLabel() {
   if (!active) return '';
   return ({ auto: 'CINEMATIC', hands: 'HANDS', portrait: active.performerLabel, pedal: active.detailLabel, wide: 'STAGE', orbit: 'FREE CAMERA' })[camMode];
 }
 function drawStage(R) {
   const gold = [0.63, 0.46, 0.2];
-  R.box([0, -0.065, 0.6], [24, 0.12, 24], [0.065, 0.055, 0.05]);
-  R.ball([0, -0.025, 0.4], [4.3, 0.11, 4.3], [0.105, 0.088, 0.067]);
+  R.box([0, -0.070, 0.6], [24, 0.12, 24], [0.065, 0.055, 0.05]);
+  R.ball([0, -0.014, 0.4], [4.3, 0.014, 4.3], [0.105, 0.088, 0.067]);
   for (let i = 0; i < 22; i++) R.box([0, 0.002, -3.5 + i * 0.35], [7.8, 0.005, 0.014], [0.048, 0.042, 0.036]);
   for (let i = -12; i <= 12; i++) { R.box([i * 0.48, 1.8, 5.2], [0.07, 3.6, 0.15], [0.105, 0.089, 0.064], 0.1); R.box([i * 0.48, 1.8, 5.31], [0.27, 3.6, 0.06], [0.035, 0.035, 0.04]); }
   for (let i = 0; i < 64; i++) { const a = i * Math.PI / 32, b = (i + 1) * Math.PI / 32; R.bone([4 * Math.sin(a), 0.006, 0.4 + 4 * Math.cos(a)], [4 * Math.sin(b), 0.006, 0.4 + 4 * Math.cos(b)], 0.008, gold); }
@@ -779,7 +781,7 @@ document.addEventListener('click', e => {
   if (b) { cameraControl.cancel();manualCamera=null;camMode=b.dataset.camera;syncCameraUI(); }
 });
 // Orbit controls for string mode.
-function syncCameraUI(){document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('selected',b.dataset.camera===camMode));$('cameraLabel').textContent=camLabel();}
+function syncCameraUI(){document.querySelectorAll('[data-camera]').forEach(b=>{b.classList.toggle('selected',b.dataset.camera===camMode);if(DEFAULT_CAM_BUTTONS[b.dataset.camera])b.textContent=(active&&active.buttonLabels&&active.buttonLabels[b.dataset.camera])||DEFAULT_CAM_BUTTONS[b.dataset.camera];});$('cameraLabel').textContent=camLabel();}
 const cameraControl=CameraGestures.bind($('scene'),{enabled:()=>!!active,isOrbit:()=>camMode==='orbit',camera:()=>camMode==='orbit'&&manualCamera||lastCamera,minDistance:.15,maxDistance:25,change:c=>{manualCamera=c;if(camMode!=='orbit'){camMode='orbit';syncCameraUI();}}});
 
 // ------------------------------------------------------------------

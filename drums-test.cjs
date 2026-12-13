@@ -148,6 +148,11 @@ const report = {
   cameraChecks: 0,
   audioChecks: 0,
   hhChokeEventsVerified: 0,
+  gripGapMinMm: 999,
+  maxTransitionStepMm: 0,
+  kickRestCheck: false,
+  hhDynamicCheck: false,
+  openHHCleanupCheck: false,
 };
 
 const allGMs = Object.keys(DD.GM_MAP).map(Number).sort((a, b) => a - b);
@@ -190,15 +195,7 @@ for (const song of DD.songs) {
     const S = DE.stateAt(P, nt.t);
     if (nt.limb === 'RH' || nt.limb === 'LH') {
       const stick = nt.limb === 'RH' ? S.stickR : S.stickL;
-      const exp = nt.target === 'snare'
-        ? (nt.limb === 'RH' ? DE.KIT.snare.strikeRH : DE.KIT.snare.strikeLH)
-        : nt.target === 'kick' ? DE.KIT.kick.strike
-          : nt.target === 'hh' ? DE.KIT.hh.strike
-            : nt.target === 'tomH' ? DE.KIT.tomH.strike
-              : nt.target === 'tomF' ? DE.KIT.tomF.strike
-                : nt.target === 'ride' ? DE.KIT.ride.strike
-                  : nt.target === 'rideBell' ? DE.KIT.ride.bellStrike
-                    : DE.KIT.crash.strike;
+      const exp = DE.targetPoint(nt.target, nt.limb, S.openness);
       const errMm = dist(stick.tip, exp) * 1000;
       report.maxStrikeErrMm = Math.max(report.maxStrikeErrMm, errMm);
       assert(errMm < 2.0, `${song.id} ${nt.limb} strike err ${errMm.toFixed(2)}mm at t=${nt.t}`);
@@ -268,6 +265,50 @@ for (const song of DD.songs) {
         assert.equal(dh, 0, `${song.id} k=${k} digit ${a}-${b} hits=${dh}`);
       }
     }
+
+    // Live skin-to-stick handle clearance check at rest/grip frames
+    if (k === 10) {
+      for (const [lbl, H, A, skInfo] of [['LH', S.handL, S.armL, S.stickL], ['RH', S.handR, S.armR, S.stickR]]) {
+        const sk = ViolinFingerSkin.create(false, true, lbl === 'LH', true, 3);
+        sk.thumb.skinBaseT = 0.90; sk.fingerSkinBaseT = 0.18; sk.thumb.radii = WindHands.THUMB_RADII;
+        ViolinFingerSkin.update(sk, { ...H, armDir: K.unit(K.sub(A.wrist, A.elbow)) });
+        const grp = new Int32Array(sk.positions.length / 3).fill(5);
+        for (let i = 0; i < sk.indices.length; i += 3) {
+          const g = Math.floor(i / 3 / 184);
+          for (let q = 0; q < 3; q++) grp[sk.indices[i + q]] = Math.min(grp[sk.indices[i + q]], g);
+        }
+        const gaps = [999, 999, 999, 999, 999, 999];
+        for (let v = 0; v < grp.length; v++) {
+          const p = [sk.positions[v * 3], sk.positions[v * 3 + 1], sk.positions[v * 3 + 2]];
+          const d = K.sub(p, skInfo.butt), u = K.dot(d, skInfo.dir);
+          if (u < 0 || u > DE.STICK_LEN * 0.68) continue;
+          const radDist = (Math.hypot(...K.sub(d, K.mul(skInfo.dir, u))) - 0.0072) * 1000;
+          if (radDist < gaps[grp[v]]) gaps[grp[v]] = radDist;
+        }
+        for (const gMm of gaps) {
+          report.gripGapMinMm = Math.min(report.gripGapMinMm, gMm);
+          assert(gMm > 0.2, `${song.id} ${lbl} handle clearance <= 0.2mm (${gMm.toFixed(2)}mm)`);
+        }
+        assert(gaps[4] < 3.5 && gaps[1] < 3.5, `${song.id} ${lbl} thumb/middle floating (${gaps[4].toFixed(2)}, ${gaps[1].toFixed(2)}mm)`);
+        assert(gaps[0] < 5.0 && gaps[2] < 5.0, `${song.id} ${lbl} index/ring floating (${gaps[0].toFixed(2)}, ${gaps[2].toFixed(2)}mm)`);
+      }
+    }
+  }
+
+  // 3b. 0.1 ms transition continuity across note boundaries (first 16s & ending)
+  const wins = [[0, 0.5]];
+  for (const nt of P.notes) if (nt.t <= 16.0 || nt.t >= song.duration - 2.0) wins.push([Math.max(0, nt.t - 0.015), Math.min(song.duration + 0.5, nt.t + 0.015)]);
+  for (const [wa, wb] of wins) {
+    let pL = null, pR = null;
+    for (let tt = wa; tt <= wb; tt += 0.0001) {
+      const S = DE.stateAt(P, tt);
+      if (pL) {
+        const stepMm = Math.max(dist(S.armL.wrist, pL), dist(S.armR.wrist, pR)) * 1000;
+        report.maxTransitionStepMm = Math.max(report.maxTransitionStepMm, stepMm);
+        assert(stepMm < 2.0, `${song.id} wrist jump ${stepMm.toFixed(2)}mm at t=${tt.toFixed(4)}`);
+      }
+      pL = S.armL.wrist; pR = S.armR.wrist;
+    }
   }
 
   // 4. Seek determinism & static/fallback draw checks
@@ -319,6 +360,22 @@ for (let i = 0; i < 12; i++) {
   const shot = CinematicCamera.sample('drums', i * 6 + 1, dSubs, { aspect: 1.5 });
   assert([...shot.eye, ...shot.at, ...shot.up].every(Number.isFinite));
   report.cameraChecks++;
+}
+
+// 6b. Kick beater rest vs hit geometry & dynamic Open/Closed HH target check
+{
+  const kSong = DD.songs.find(s => s.id === 'four-way-conversation') || DD.songs[0];
+  const kPlan = DE.plan(kSong);
+  const sRest = DE.stateAt(kPlan, 0.30);
+  const sHit = DE.stateAt(kPlan, kPlan.byTarget.kick[0].t);
+  assert(sRest.pedals.beaterCenter[2] > DE.KIT.kick.batterZ + 0.06, `kick beater rest inside/on drum: z=${sRest.pedals.beaterCenter[2]}`);
+  assert(Math.abs(sHit.pedals.beaterCenter[2] - (DE.KIT.kick.batterZ + 0.018)) < 0.001, `kick beater hit offset mismatch: z=${sHit.pedals.beaterCenter[2]}`);
+  report.kickRestCheck = true;
+
+  const hhClosedY = DE.targetPoint('hh', 'RH', 0)[1];
+  const hhOpenY = DE.targetPoint('hh', 'RH', 1)[1];
+  assert(hhOpenY - hhClosedY > 0.020, `Open HH strike did not track lift (${((hhOpenY - hhClosedY) * 1000).toFixed(2)}mm)`);
+  report.hhDynamicCheck = true;
 }
 
 // 7. WebAudio lifecycle: 10 GM pitches + scheduled HH choke (46->42, 46->44) + re-trigger after end()
@@ -399,6 +456,19 @@ for (const stopEarly of [false, true]) {
   assert.equal(voice.stats.activeVoices, 0);
   assert(ctx.nodes.slice(shared).every(n => n.connections.length === 0));
   report.audioChecks++;
+
+  // Verify natural onended cleanup clears active Open HH so subsequent Closed HH does NOT ramp old gain
+  const preNat = ctx.nodes.length;
+  voice.startNote(DD.songs[0], [0, 0.5, 46, 90], 2.0, 1);
+  const natNodes = ctx.nodes.slice(preNat);
+  const natChoke = natNodes.filter(n => n.gain.events.some(e => e.op === 'set' && e.v === 1 && e.t === 2.0))[0];
+  assert(natChoke);
+  const evBefore = natChoke.gain.events.length;
+  for (const s of natNodes.filter(n => n.source)) s.end();
+  voice.startNote(DD.songs[0], [0, 0.2, 42, 85], 2.5, 1);
+  assert.equal(natChoke.gain.events.length, evBefore, 'naturally ended Open HH remained registered in choke state');
+  for (const s of ctx.nodes.slice(shared).filter(n => n.source)) s.end();
+  report.openHHCleanupCheck = true;
 }
 
 console.log(JSON.stringify(report, null, 2));

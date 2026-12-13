@@ -168,8 +168,7 @@ window.DrumsScore = (() => {
     }
 
     // Draw noteheads, ledger lines, stems & kit code labels
-    let lastCodeX = -999;
-    let stagger = 0;
+    const laneRight = [-999, -999, -999];
     for (let ci = lo; ci < cls.length && cls[ci].beat <= endBeat; ci++) {
       const cl = cls[ci];
       const x = headX + (cl.beat - beat) * pxBeat;
@@ -230,16 +229,20 @@ window.DrumsScore = (() => {
         }
       }
 
-      // Kit piece code below staff (join simultaneous hits compactly; stagger if < 26 px apart)
+      // Kit piece code below staff (width-aware multi-lane scheduler prevents label overlap)
       const codes = [...new Set(cl.items.map(it => it.gm.code))].join('/');
       const anyActive = cl.items.some(isHitActive);
-      stagger = (x - lastCodeX < 28) ? ((stagger + 1) % 2) : 0;
-      lastCodeX = x;
       c.fillStyle = anyActive ? '#dfbe83' : '#9c9487';
       c.font = anyActive ? 'bold 9.5px Arial,sans-serif' : '9px Arial,sans-serif';
-      c.textAlign = 'center';
-      c.fillText(codes, x, top + 4 * gap + 22 + stagger * 10);
-      c.textAlign = 'left';
+      const tw = typeof c.measureText === 'function' ? c.measureText(codes).width : codes.length * 6.0;
+      const pad = 4;
+      const lane = laneRight.findIndex(r => x - tw * 0.5 - pad >= r);
+      if (lane >= 0) {
+        laneRight[lane] = x + tw * 0.5 + pad;
+        c.textAlign = 'center';
+        c.fillText(codes, x, top + 4 * gap + 22 + lane * 11);
+        c.textAlign = 'left';
+      }
     }
   }
 

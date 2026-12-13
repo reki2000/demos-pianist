@@ -5,7 +5,7 @@
  *  - Concert Percussion (Rosewood Marimba with mallets + 4 Copper Timpani)
  */
 window.HarpBassPercEngine = (() => {
-  const WH = window.WindHands, { clamp, add, sub, mul, unit, dot, cross } = WH;
+  const WH = window.WindHands, { clamp, smooth, add, sub, mul, unit, dot, cross } = WH;
   // Upper arm / forearm lengths, elbow bend hint.
   const solveArm2 = (S, W, L1, L2, hint) => WH.solveArm(S, W, hint, [L1, L2], 0.05, 1e-4);
 
@@ -20,7 +20,7 @@ window.HarpBassPercEngine = (() => {
   const HARP_TR_M = [.0090, .0076, .0063];
   const HARP_FR_M = [[.0069, .0063, .0054], [.0074, .0068, .0058], [.0070, .0065, .0054], [.0060, .0055, .0047]];
   const solveHarpFinger = (base, tgt, L, hint) => WH.solveFinger(base, tgt, L, hint, 14).points;
-  const solveFingerFull = (base, tgt, L, hint) => WH.solveFinger(base, tgt, L, hint, 16);
+  const solveFingerFull = (base, tgt, L, hint, iter = 16) => WH.solveFinger(base, tgt, L, hint, iter);
   const harpSkins = new WeakMap();
   const bassSkins = new WeakMap();
   const percSkins = new WeakMap();
@@ -33,30 +33,44 @@ window.HarpBassPercEngine = (() => {
     }
     return skins;
   }
-  // 5-digit left hand stopping the Double Bass ebony fingerboard.
+  const FB_R = 0.034;
+  function bassGeom(y, strF) {
+    const uFB = clamp((y - 0.82) / 0.96, 0, 1);
+    const fb = [0.19 - 0.01 * uFB, y, -0.33 + 0.11 * uFB];
+    const uS = clamp((y - 0.68) / 1.10, 0, 1);
+    const vx = (strF - 1.5) * 0.018;
+    const str = [0.20 + vx + (0.18 + vx * 0.7 - (0.20 + vx)) * uS, y, -0.395 + 0.135 * uS];
+    return { fb, str };
+  }
+
+  // 5-digit left hand stopping the Double Bass ebony fingerboard cleanly outside FB & strings.
   function buildBassLeftHand(stopY, activeStr) {
-    const u = clamp((stopY - 0.82) / 0.96, 0, 1);
-    const nx = 0.19 - 0.01 * u, nz = -0.33 + 0.11 * u;
-    const sx = ((activeStr >= 0 ? activeStr : 1) - 1.5) * 0.016;
-    const wrist = [nx + 0.064 + sx * 0.5, stopY - 0.012, nz + 0.058 + sx * 0.4];
-    const Y = unit([-0.55, 0.15, -0.82]);
+    const sF = clamp(activeStr >= 0 ? activeStr : 1, 0, 3);
+    const pivot = (3 - sF) / 3;
+    const g = bassGeom(stopY, sF);
+    const wrist = [g.fb[0] + 0.110 - pivot * 0.010, stopY - 0.018, g.fb[2] - 0.003 - pivot * 0.022];
+    const Y = unit([-0.80 - pivot * 0.08, 0.14, -0.58 + pivot * 0.10]);
     const X = unit(sub([0, 1, 0], mul(Y, dot([0, 1, 0], Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     const basis = [X, Y, Z], hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const hint = unit(add(mul(Y, 0.65), mul(Z, 0.76)));
+    const hint = unit(add(mul(Y, 0.25), mul(Z, 0.968)));
+    const ptAt = (dy, dx, dz) => {
+      const gy = bassGeom(stopY + dy, sF);
+      return [gy.str[0] + dx, stopY + dy, gy.str[2] + dz];
+    };
     const targets = [
-      [nx + sx, stopY + 0.025, nz - 0.026],
-      [nx + sx, stopY + 0.007, nz - 0.027],
-      [nx + sx, stopY - 0.011, nz - 0.027],
-      [nx + sx, stopY - 0.029, nz - 0.025],
+      ptAt(0.022, 0, -0.0158),
+      ptAt(0.002, -0.006, -0.0255),
+      ptAt(-0.018, -0.004, -0.0275),
+      ptAt(-0.036, 0.000, -0.0275),
     ];
-    const thTgt = [nx + 0.006, stopY + 0.012, nz + 0.032];
+    const thTgt = [g.fb[0] + 0.030 + pivot * 0.012, stopY + 0.008, g.fb[2] + FB_R + 0.009 - pivot * 0.016];
     const fingers = targets.map((pt, i) => {
-      const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint);
+      const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint, 22);
       return { points: r.points, angles: r.angles, error: r.error, radii: HARP_FR_M[i] };
     });
-    const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, [0.4, 0.5, 0.75]);
+    const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, 0.35), mul(Z, 0.94))), 22);
     return { model: 'bass-lh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thR.points, thumbInfo: thR };
   }
   // 5-digit right hand French bow grip wrapping around the Double Bass bow frog.
@@ -78,35 +92,36 @@ window.HarpBassPercEngine = (() => {
     const fingers = targets.map((pt, i) => ({ points: solveHarpFinger(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint), radii: HARP_FR_M[i] }));
     return { model: 'bass-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: solveHarpFinger(hpt(HARP_ROOT[4]), thTgt, HARP_TL, [-0.2, -0.8, 0.5]) };
   }
-  // 5-digit right hand jazz pizzicato grip (thumb anchored on fingerboard edge, alternating I/M pluck).
-  function buildBassPizzRightHand(activeStr, pluckPhase, fingerIdx) {
-    const sIdx = activeStr >= 0 ? activeStr : 1;
-    const vx = (sIdx - 1.5) * 0.018;
-    const strX = 0.196 + vx * 0.94, strZ = -0.368;
-    const pull = Math.sin(clamp(pluckPhase, 0, 1) * Math.PI); // peaks across pluck release at onset
-    const alt = fingerIdx & 1;
-    // Side-wrapping strict RH orthonormal basis (det = +1, palm facing +Z into strings)
+  // 5-digit right hand jazz pizzicato grip (thumb anchored beside -X fingerboard edge, alternating I/M pluck).
+  function buildBassPizzRightHand(strF, w0, w1) {
+    const sF = clamp(strF >= 0 ? strF : 1, 0, 3);
+    const vx = (sF - 1.5) * 0.018;
+    const gP = bassGeom(0.90, sF), gTh = bassGeom(0.936, sF);
     const Y = unit([0.96, -0.06, -0.27]);
     const X = unit(sub([0.06, 0.995, -0.05], mul(Y, dot([0.06, 0.995, -0.05], Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
-    const wrist = [0.080 + vx * 0.45, 0.896, -0.386];
+    const wrist = [0.088 + vx * 0.35, 0.896, -0.402];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     const hint = unit(add(mul(Y, 0.65), mul(Z, 0.76)));
+    const strX = gP.str[0], strZ = gP.str[2];
     const targets = [
-      alt === 0 ? [strX - 0.008 * pull, 0.910, strZ - 0.004 * pull] : [strX - 0.003, 0.922, strZ - 0.018],
-      alt === 1 ? [strX - 0.008 * pull, 0.895, strZ - 0.004 * pull] : [strX - 0.003, 0.892, strZ - 0.018],
-      hpt([-0.014, 0.084, -0.044]),
-      hpt([-0.030, 0.076, -0.038]),
+      [strX - 0.008 * w0, 0.916, strZ - 0.020 + 0.0085 * w0 - 0.003 * w0],
+      [strX - 0.008 * w1, 0.895, strZ - 0.020 + 0.0085 * w1 - 0.003 * w1],
+      hpt([-0.024, 0.072, -0.039]),
+      hpt([-0.038, 0.066, -0.033]),
     ];
     const fingers = targets.map((pt, i) => {
-      const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint);
+      const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint, 22);
       return { points: r.points, angles: r.angles, error: r.error, radii: HARP_FR_M[i] };
     });
-    const thTgt = [0.155, 0.938, -0.344];
-    const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, 0.55), mul(Z, 0.83))));
-    return { model: 'bass-pizz-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thR.points, thumbInfo: thR, pluckTarget: targets[alt], thumbAnchor: thTgt };
+    const thTgt = [gTh.fb[0] - FB_R - 0.011, 0.936, gTh.fb[2] - 0.028];
+    const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, 0.55), mul(Z, 0.83))), 22);
+    return {
+      model: 'bass-pizz-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers,
+      thumb: thR.points, thumbInfo: thR, pluckTarget: w1 > w0 ? targets[1] : targets[0], thumbAnchor: thTgt,
+    };
   }
   // Matched-grip 5-digit hand wrapping around a mallet shaft (wrist -> shaftDir).
   function buildMalletHand(isRight, wrist, tip) {
@@ -153,6 +168,7 @@ window.HarpBassPercEngine = (() => {
   function plan(kind, song) {
     const notes = song.notes.map((n, i) => ({ i, t0: n[0], dur: n[1], t1: n[0] + n[1], pitch: n[2], vel: n[3] }));
     // For Double Bass: assign alternating down-bow / up-bow strokes per note
+    const seq = [];
     if (kind === 'bass') {
       let prevEnd = null, prevFrac = 0.22, dir = 1;
       for (let i = 0; i < notes.length; i++) {
@@ -169,9 +185,11 @@ window.HarpBassPercEngine = (() => {
         for (let k = 0; k < 4; k++) if (nt.pitch >= opens[k]) s = k;
         nt.string = s; nt.semi = Math.max(0, nt.pitch - opens[s]);
         prevEnd = nt.t1; prevFrac = to;
+        if (!seq.length || nt.t0 - seq[seq.length - 1].t0 >= 0.005) seq.push({ ...nt, seqIdx: seq.length });
+        else if (nt.pitch < seq[seq.length - 1].pitch) seq[seq.length - 1] = { ...nt, seqIdx: seq[seq.length - 1].seqIdx };
       }
     }
-    return { kind, song, notes, duration: song.duration, percKind: song.percKind || 'marimba', technique: song.technique || 'arco' };
+    return { kind, song, notes, seq, duration: song.duration, percKind: song.percKind || 'marimba', technique: song.technique || 'arco' };
   }
 
   function stateAt(P, t) {
@@ -181,16 +199,50 @@ window.HarpBassPercEngine = (() => {
     for (const n of P.notes) { if (n.t0 <= tc) last = n; else break; }
     const st = { kind: P.kind, percKind: P.percKind, technique: P.technique || 'arco', time: tc, active, last, notes: P.notes };
     if (P.kind === 'bass') {
-      const nt = active[0] || last;
-      const vib = nt && nt.dur >= 0.4 && (nt.semi || 0) > 0 ? Math.sin(tc * Math.PI * 2 * 4.6) * 0.009 : 0;
-      const stopY = st.technique === 'pizz'
-        ? clamp(1.74 - 1.06 * (1 - Math.pow(2, -(nt?.semi || 0) / 12)) + vib, 1.06, 1.72)
-        : clamp(1.66 - (nt?.semi || 0) * 0.042 + vib, 1.12, 1.68);
-      st.handL = buildBassLeftHand(stopY, active[0]?.string ?? -1);
+      const seq = (P.seq && P.seq.length) ? P.seq : P.notes;
+      let lo = 0, hi = seq.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (seq[m].t0 <= tc + 1e-7) lo = m + 1; else hi = m; }
+      const prev = lo > 0 ? seq[lo - 1] : null;
+      const next = lo < seq.length ? seq[lo] : null;
+      const nt = active[0] || prev || next;
+      const baseY = n => st.technique === 'pizz'
+        ? clamp(1.74 - 1.06 * (1 - Math.pow(2, -(n?.semi || 0) / 12)), 1.06, 1.72)
+        : clamp(1.66 - (n?.semi || 0) * 0.042, 1.12, 1.68);
+      const yFrom = baseY(prev || next);
+      const yTo = baseY(next || prev);
+      const sFrom = prev ? (prev.string ?? 1) : (next?.string ?? 1);
+      const sTo = next ? (next.string ?? 1) : sFrom;
+      let shiftU = 0;
+      if (prev && next) {
+        const gap = Math.max(0.02, next.t0 - prev.t0);
+        const shiftWin = Math.min(0.14, Math.max(0.045, gap * 0.45));
+        if (tc >= next.t0 - shiftWin) shiftU = smooth(clamp((tc - (next.t0 - shiftWin)) / shiftWin, 0, 1));
+      }
+      const vibEnv = prev && prev.dur >= 0.4 && (prev.semi || 0) > 0
+        ? smooth(clamp((tc - prev.t0) / 0.06, 0, 1)) * smooth(clamp((prev.t1 - tc) / 0.06, 0, 1)) * (1 - shiftU)
+        : 0;
+      const vib = Math.sin(tc * Math.PI * 2 * 4.6) * 0.009 * vibEnv;
+      const stopY = clamp(yFrom + (yTo - yFrom) * shiftU + vib, st.technique === 'pizz' ? 1.06 : 1.12, 1.72);
+      const strF = sFrom + (sTo - sFrom) * shiftU;
+      st.stopY = stopY;
+      st.strF = strF;
+      st.handL = buildBassLeftHand(stopY, strF);
       if (st.technique === 'pizz') {
-        const dt = nt ? tc - nt.t0 : 99;
-        const pluckPhase = dt >= -0.06 && dt <= 0.14 ? clamp((dt + 0.06) / 0.20, 0, 1) : 0;
-        st.handR = buildBassPizzRightHand(active[0]?.string ?? (nt?.string ?? 1), pluckPhase, nt ? nt.i : 0);
+        let w0 = 0, w1 = 0;
+        const loScan = Math.max(0, lo - 4), hiScan = Math.min(seq.length - 1, lo + 3);
+        for (let idx = loScan; idx <= hiScan; idx++) {
+          const n = seq[idx];
+          if (tc >= n.t0 - 0.08 && tc <= n.t0 + 0.12) {
+            const w = tc < n.t0
+              ? smooth(clamp(1 - (n.t0 - tc) / 0.08, 0, 1))
+              : smooth(clamp(1 - (tc - n.t0) / 0.12, 0, 1));
+            if (((n.seqIdx ?? n.i) & 1) === 0) w0 = Math.max(w0, w);
+            else w1 = Math.max(w1, w);
+          }
+        }
+        st.w0 = w0;
+        st.w1 = w1;
+        st.handR = buildBassPizzRightHand(strF, w0, w1);
       } else {
         const u = nt ? clamp((tc - nt.t0) / Math.max(0.04, nt.dur), 0, 1) : 0.45;
         const bowF = nt ? nt.bowFrom + (nt.bowTo - nt.bowFrom) * u : 0.45;
@@ -315,7 +367,8 @@ window.HarpBassPercEngine = (() => {
         R.bone(pTail, pBr, hot ? 0.0038 : 0.0024, hot ? goldBright : [.76, .78, .80]);
         if (hot && dtStr >= 0 && dtStr <= 0.25) {
           const vibAmp = 0.0085 * Math.exp(-dtStr / 0.08) * Math.sin(dtStr * 95);
-          const pPluck = [0.196 + vx * 0.94 + vibAmp, 0.90, -0.368];
+          const gp = bassGeom(0.90, i).str;
+          const pPluck = [gp[0] + vibAmp, 0.90, gp[2]];
           R.bone(pBr, pPluck, 0.0038, goldBright);
           R.bone(pPluck, pTop, 0.0038, goldBright);
         } else {
@@ -354,10 +407,11 @@ window.HarpBassPercEngine = (() => {
     const stopY = isPizz
       ? clamp(1.74 - 1.06 * (1 - Math.pow(2, -semi / 12)) + bassVib, 1.06, 1.72)
       : clamp(1.66 - semi * 0.042 + bassVib, 1.12, 1.68);
-    const handL = S.handL || buildBassLeftHand(stopY, activeStr);
+    const strF = S.strF ?? (activeStr >= 0 ? activeStr : (nt?.string ?? 1));
+    const handL = S.handL || buildBassLeftHand(stopY, strF);
     const dtPluck = nt ? S.time - nt.t0 : 99;
-    const pluckPhase = dtPluck >= -0.06 && dtPluck <= 0.14 ? clamp((dtPluck + 0.06) / 0.20, 0, 1) : 0;
-    const handR = S.handR || (isPizz ? buildBassPizzRightHand(activeStr >= 0 ? activeStr : (nt?.string ?? 1), pluckPhase, nt ? nt.i : 0) : buildBassRightHand(frog, bowDir));
+    const wFb = dtPluck >= -0.06 && dtPluck <= 0.12 ? 1 : 0;
+    const handR = S.handR || (isPizz ? buildBassPizzRightHand(strF, (nt?.i & 1) === 0 ? wFb : 0, (nt?.i & 1) === 1 ? wFb : 0) : buildBassRightHand(frog, bowDir));
     const shL = [0.15, 1.39, 0.02], shR = isPizz ? [-0.10, 1.34, -0.11] : [-0.20, 1.39, 0.02];
     R.segment([0.05, 1.38, 0.04], shL, 0.046, suit);
     R.segment(isPizz ? [-0.08, 1.37, -0.02] : [-0.11, 1.38, 0.04], shR, 0.046, suit);

@@ -10,110 +10,15 @@ window.DrumsEngine = (() => {
   const WH = window.WindHands;
   const K = window.Kin;
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, ROOT, ARM_LEN, solveFinger, solveArm } = WH;
+  const slerp = (a, b, t) => a + (b - a) * t;
 
   const STICK_LEN = 0.405;
-  const GRIP_DIST_FROM_TIP = 0.305;
+  const GRIP_DIST_FROM_TIP = 0.335;
+  const TIP_RADIUS = 0.0060;
+  const CYM_THICK = 0.0016;
   const L_THIGH = 0.42;
   const L_SHIN = 0.41;
 
-  // Single-source kit geometry & strike targets in stage/drummer local coordinates.
-  const KIT = {
-    throne: { top: [0, 0.560, 0.060], r: 0.165, h: 0.070 },
-    body: {
-      hipL: [0.095, 0.570, 0.055],
-      hipR: [-0.095, 0.570, 0.055],
-      shL: [0.175, 1.070, 0.045],
-      shR: [-0.175, 1.070, 0.045],
-      head: [0, 1.255, 0.020],
-    },
-    kick: {
-      center: [-0.080, 0.250, -0.640],
-      r: 0.230,
-      depth: 0.360,
-      batterZ: -0.460,
-      resoZ: -0.820,
-      strike: [-0.080, 0.250, -0.460],
-      normal: [0, 0, 1],
-      beaterPivot: [-0.080, 0.075, -0.425],
-      pedalToe: [-0.080, 0.015, -0.425],
-      pedalHeel: [-0.125, 0.015, -0.205],
-    },
-    hh: {
-      stand: [0.360, 0, -0.360],
-      center: [0.360, 0.965, -0.360],
-      r: 0.178,
-      yBottom: 0.965,
-      yTopClosed: 0.969,
-      liftRange: 0.024,
-      strike: [0.300, 0.975, -0.380],
-      normal: [0, 1, 0],
-      pedalToe: [0.355, 0.015, -0.320],
-      pedalHeel: [0.285, 0.015, -0.175],
-    },
-    snare: {
-      center: [0.140, 0.720, -0.430],
-      r: 0.178,
-      depth: 0.140,
-      tiltX: 0.14,
-      tiltZ: 0,
-      strikeLH: [0.155, 0.792, -0.415],
-      strikeRH: [0.100, 0.792, -0.445],
-      normal: [0, 0.990, 0.140],
-    },
-    tomH: {
-      center: [0.095, 0.935, -0.610],
-      r: 0.152,
-      depth: 0.200,
-      tiltX: 0.38,
-      tiltZ: 0,
-      strike: [0.095, 1.015, -0.550],
-      normal: [0, 0.928, 0.371],
-    },
-    tomF: {
-      center: [-0.360, 0.670, -0.440],
-      r: 0.178,
-      depth: 0.360,
-      tiltX: 0.10,
-      tiltZ: -0.06,
-      strike: [-0.360, 0.852, -0.435],
-      normal: [0.060, 0.993, 0.100],
-    },
-    ride: {
-      stand: [-0.520, 0, -0.680],
-      center: [-0.320, 1.040, -0.560],
-      r: 0.254,
-      bellR: 0.068,
-      tiltX: 0.28,
-      tiltZ: -0.06,
-      strike: [-0.245, 1.030, -0.460],
-      bellStrike: [-0.310, 1.068, -0.535],
-      normal: [0.058, 0.960, 0.275],
-    },
-    crash: {
-      stand: [0.520, 0, -0.680],
-      center: [0.400, 1.210, -0.540],
-      r: 0.203,
-      bellR: 0.055,
-      tiltX: 0.31,
-      tiltZ: 0.08,
-      strike: [0.325, 1.185, -0.440],
-      normal: [-0.076, 0.950, 0.303],
-    },
-  };
-
-  function targetPoint(target, limb) {
-    if (target === 'kick') return KIT.kick.strike;
-    if (target === 'hh' || target === 'hhPedal') return KIT.hh.strike;
-    if (target === 'snare') return limb === 'RH' ? KIT.snare.strikeRH : KIT.snare.strikeLH;
-    if (target === 'tomH') return KIT.tomH.strike;
-    if (target === 'tomF') return KIT.tomF.strike;
-    if (target === 'ride') return KIT.ride.strike;
-    if (target === 'rideBell') return KIT.ride.bellStrike;
-    if (target === 'crash') return KIT.crash.strike;
-    return KIT.snare.strikeLH;
-  }
-
-  // ---- Orthonormal Basis Helpers ----
   function makeTiltFrame(center, tiltX, tiltZ, rotY = 0) {
     const rot = p => rotAxis(rotAxis(rotAxis(p, [0, 1, 0], rotY), [0, 0, 1], tiltZ), [1, 0, 0], tiltX);
     return { U: rot([1, 0, 0]), V: rot([0, 1, 0]), W: rot([0, 0, 1]), O: center };
@@ -129,6 +34,151 @@ window.DrumsEngine = (() => {
     };
   }
 
+  function cymbalTopLocalY(r, rOuter, rBell, hBell, bowDrop) {
+    let y;
+    if (r <= rBell) {
+      const u = r / rBell;
+      y = hBell * (1 - u * u * 0.65);
+    } else {
+      const u = (r - rBell) / (rOuter - rBell);
+      y = hBell * 0.35 - bowDrop * Math.pow(Math.max(0, u), 0.92);
+    }
+    return y + CYM_THICK * 0.5;
+  }
+
+  function drumStrikePoint(center, depth, tiltX, tiltZ, lx, lz) {
+    const frame = makeTiltFrame(center, tiltX, tiltZ);
+    const localY = depth * 0.5 - 0.002 + TIP_RADIUS;
+    return add(frame.O, add(mul(frame.U, lx), add(mul(frame.V, localY), mul(frame.W, lz))));
+  }
+
+  function cymbalStrikePoint(center, tiltX, tiltZ, rOuter, rBell, hBell, bowDrop, lx, lz) {
+    const frame = makeTiltFrame(center, tiltX, tiltZ);
+    const r = Math.hypot(lx, lz);
+    const dr = 0.002;
+    const r0 = Math.max(0, r - dr), r1 = Math.min(rOuter, r + dr);
+    const y0 = cymbalTopLocalY(r0, rOuter, rBell, hBell, bowDrop);
+    const y1 = cymbalTopLocalY(r1, rOuter, rBell, hBell, bowDrop);
+    const n2 = unit([y0 - y1, Math.max(1e-5, r1 - r0)]);
+    const topY = cymbalTopLocalY(r, rOuter, rBell, hBell, bowDrop);
+    const rx = r > 1e-6 ? (lx / r) * n2[0] : 0;
+    const rz = r > 1e-6 ? (lz / r) * n2[0] : 0;
+    const p = [lx + rx * TIP_RADIUS, topY + n2[1] * TIP_RADIUS, lz + rz * TIP_RADIUS];
+    return add(frame.O, add(mul(frame.U, p[0]), add(mul(frame.V, p[1]), mul(frame.W, p[2]))));
+  }
+
+  // Single-source kit geometry & strike targets in stage/drummer local coordinates.
+  const KIT = {
+    throne: { top: [0, 0.560, 0.060], r: 0.165, h: 0.070 },
+    body: {
+      hipL: [0.095, 0.570, 0.055],
+      hipR: [-0.095, 0.570, 0.055],
+      shL: [0.175, 1.070, 0.045],
+      shR: [-0.175, 1.070, 0.045],
+      head: [0, 1.255, 0.020],
+    },
+    kick: {
+      center: [-0.080, 0.250, -0.640],
+      r: 0.230,
+      depth: 0.360,
+      batterZ: -0.462,
+      resoZ: -0.818,
+      strike: [-0.080, 0.250, -0.444],
+      normal: [0, 0, 1],
+      beaterPivot: [-0.080, 0.075, -0.425],
+      pedalToe: [-0.080, 0.015, -0.425],
+      pedalHeel: [-0.125, 0.015, -0.205],
+    },
+    hh: {
+      stand: [0.360, 0, -0.360],
+      center: [0.360, 0.965, -0.360],
+      r: 0.178,
+      bellR: 0.048,
+      bellH: 0.014,
+      bowDrop: 0.010,
+      yBottom: 0.965,
+      yTopClosed: 0.969,
+      liftRange: 0.024,
+      strikeLocal: [-0.060, -0.020],
+      strike: cymbalStrikePoint([0.360, 0.969, -0.360], 0, 0, 0.178, 0.048, 0.014, 0.010, -0.060, -0.020),
+      normal: [0, 1, 0],
+      pedalToe: [0.355, 0.015, -0.320],
+      pedalHeel: [0.285, 0.015, -0.175],
+    },
+    snare: {
+      center: [0.140, 0.720, -0.430],
+      r: 0.178,
+      depth: 0.140,
+      tiltX: 0.14,
+      tiltZ: 0,
+      strikeLH: drumStrikePoint([0.140, 0.720, -0.430], 0.140, 0.14, 0, 0.015, 0.005),
+      strikeRH: drumStrikePoint([0.140, 0.720, -0.430], 0.140, 0.14, 0, -0.040, -0.025),
+      normal: [0, 0.990, 0.140],
+    },
+    tomH: {
+      center: [0.095, 0.935, -0.610],
+      r: 0.152,
+      depth: 0.200,
+      tiltX: 0.38,
+      tiltZ: 0,
+      strike: drumStrikePoint([0.095, 0.935, -0.610], 0.200, 0.38, 0, 0, 0.023),
+      normal: [0, 0.928, 0.371],
+    },
+    tomF: {
+      center: [-0.360, 0.670, -0.440],
+      r: 0.178,
+      depth: 0.360,
+      tiltX: 0.10,
+      tiltZ: -0.06,
+      strike: drumStrikePoint([-0.360, 0.670, -0.440], 0.360, 0.10, -0.06, -0.011, -0.013),
+      normal: [0.060, 0.993, 0.100],
+    },
+    ride: {
+      stand: [-0.520, 0, -0.680],
+      center: [-0.320, 1.040, -0.560],
+      r: 0.254,
+      bellR: 0.068,
+      bellH: 0.025,
+      bowDrop: 0.022,
+      tiltX: 0.28,
+      tiltZ: -0.06,
+      strike: cymbalStrikePoint([-0.320, 1.040, -0.560], 0.28, -0.06, 0.254, 0.068, 0.025, 0.022, 0.075, 0.075),
+      bellStrike: cymbalStrikePoint([-0.320, 1.040, -0.560], 0.28, -0.06, 0.254, 0.068, 0.025, 0.022, 0.010, 0.018),
+      normal: [0.058, 0.960, 0.275],
+    },
+    crash: {
+      stand: [0.520, 0, -0.680],
+      center: [0.400, 1.210, -0.540],
+      r: 0.203,
+      bellR: 0.055,
+      bellH: 0.020,
+      bowDrop: 0.017,
+      tiltX: 0.31,
+      tiltZ: 0.08,
+      strike: cymbalStrikePoint([0.400, 1.210, -0.540], 0.31, 0.08, 0.203, 0.055, 0.020, 0.017, -0.075, 0.075),
+      normal: [-0.076, 0.950, 0.303],
+    },
+  };
+
+  function targetPoint(target, limb, openness = 0) {
+    if (target === 'kick') return KIT.kick.strike;
+    if (target === 'hh' || target === 'hhPedal') {
+      const open = target === 'hhPedal' ? 0 : openness;
+      return cymbalStrikePoint(
+        [KIT.hh.center[0], KIT.hh.yTopClosed + open * KIT.hh.liftRange, KIT.hh.center[2]],
+        0.015 * open, 0, KIT.hh.r, KIT.hh.bellR, KIT.hh.bellH, KIT.hh.bowDrop,
+        KIT.hh.strikeLocal[0], KIT.hh.strikeLocal[1]
+      );
+    }
+    if (target === 'snare') return limb === 'RH' ? KIT.snare.strikeRH : KIT.snare.strikeLH;
+    if (target === 'tomH') return KIT.tomH.strike;
+    if (target === 'tomF') return KIT.tomF.strike;
+    if (target === 'ride') return KIT.ride.strike;
+    if (target === 'rideBell') return KIT.ride.bellStrike;
+    if (target === 'crash') return KIT.crash.strike;
+    return KIT.snare.strikeLH;
+  }
+
   // ---- Static Revolved Geometry Builders ----
   function pushTri(out, a, b, c, na, nb, nc) {
     out.push(...a, ...na, ...b, ...nb, ...c, ...nc);
@@ -142,17 +192,9 @@ window.DrumsEngine = (() => {
     for (let i = 0; i <= nTop; i++) {
       const f = i / nTop;
       const r = f * rOuter;
-      let y;
-      if (r <= rBell) {
-        const u = r / rBell;
-        y = hBell * (1 - u * u * 0.65);
-      } else {
-        const u = (r - rBell) / (rOuter - rBell);
-        y = hBell * 0.35 - bowDrop * Math.pow(u, 0.92);
-      }
-      topPts.push([r, y]);
+      topPts.push([r, cymbalTopLocalY(r, rOuter, rBell, hBell, bowDrop) - CYM_THICK * 0.5]);
     }
-    const thick = 0.0016;
+    const thick = CYM_THICK;
     const rings = [];
     for (let i = 0; i < topPts.length; i++) rings.push([topPts[i][0], topPts[i][1] + thick * 0.5]);
     rings.push([rOuter + 0.0007, topPts[topPts.length - 1][1]]);
@@ -326,90 +368,133 @@ window.DrumsEngine = (() => {
     return { amp: vel * Math.exp(-dt / decay), dt, vel };
   }
 
-  // Stateless 5-phase stick strike trajectory returning { tip, contactDist, target, moving }.
+  function targetActivity(P, targetName, t, win = 0.42) {
+    const tr = P.byTarget[targetName];
+    if (!tr || !tr.length) return 0;
+    const idx = lowerBound(tr, t + 1e-7) - 1;
+    const prev = idx >= 0 ? tr[idx] : null;
+    const next = idx + 1 < tr.length ? tr[idx + 1] : null;
+    const nearPrev = prev ? smooth(clamp(1 - (t - prev.t) / win, 0, 1)) : 0;
+    const nearNext = next ? smooth(clamp(1 - (next.t - t) / win, 0, 1)) : 0;
+    return Math.max(nearPrev, nearNext);
+  }
+
+  // Stateless continuous 5-phase stick strike trajectory returning
+  // { tip, contactDist, prevTarget, nextTarget, blend, target }.
   function stickTipAt(P, limb, t) {
     const tr = P.tracks[limb];
-    const restPos = limb === 'RH' ? add(KIT.ride.strike, [0, 0.095, 0.035]) : add(KIT.snare.strikeLH, [0, 0.095, 0.025]);
-    if (!tr.length) return { tip: restPos, contactDist: 0.095, target: limb === 'RH' ? 'ride' : 'snare', onHH: false, onSnare: false };
+    const restTarget = limb === 'RH' ? 'ride' : 'snare';
+    const restBase = limb === 'RH' ? add(KIT.ride.strike, [0, 0, 0.035]) : add(KIT.snare.strikeLH, [0, 0, 0.025]);
+    if (!tr.length) {
+      return {
+        tip: add(restBase, [0, 0.095, 0]), contactDist: 0.095,
+        prevTarget: restTarget, nextTarget: restTarget, blend: 0, target: restTarget,
+      };
+    }
 
     const idx = lowerBound(tr, t + 1e-7) - 1;
     const prev = idx >= 0 ? tr[idx] : null;
     const next = idx + 1 < tr.length ? tr[idx + 1] : null;
 
-    const prevPos = prev ? targetPoint(prev.target, limb) : restPos;
-    const nextPos = next ? targetPoint(next.target, limb) : restPos;
+    const eventPos = ev => targetPoint(ev.target, limb, ev.target === 'hh' ? hhOpennessAt(P, ev.t) : 0);
+    const prevPos = prev ? eventPos(prev) : restBase;
+    const nextPos = next ? eventPos(next) : restBase;
 
-    // Cross-arm guard context: is the opposite hand near HH/snare around t?
-    const opp = limb === 'RH' ? P.tracks.LH : P.tracks.RH;
-    const oi = lowerBound(opp, t + 1e-7) - 1;
-    const oppTarget = (oi >= 0 && t - opp[oi].t < 0.35 ? opp[oi].target : (oi + 1 < opp.length && opp[oi + 1].t - t < 0.35 ? opp[oi + 1].target : null));
-
-    const maxBack = (limb === 'LH' && oppTarget === 'hh') ? 0.062 : 0.115;
+    const oppHHAmt = limb === 'LH' ? targetActivity(P, 'hh', t, 0.85) : 0;
+    const oppSnareAmt = limb === 'RH' ? Math.max(targetActivity(P, 'snare', t, 0.85), targetActivity(P, 'crash', t, 0.85)) : 0;
+    const maxBack = slerp(0.115, 0.056, oppHHAmt);
 
     if (!prev && next) {
       const dt = next.t - t;
       const lead = 0.22;
-      if (dt > lead) return { tip: add(nextPos, [0, 0.085, 0.020]), contactDist: 0.085, target: next.target, onHH: next.target === 'hh', onSnare: next.target === 'snare' };
+      if (dt >= lead) {
+        return {
+          tip: add(nextPos, [0, 0.085, 0.020]), contactDist: 0.085,
+          prevTarget: next.target, nextTarget: next.target, blend: 1, target: next.target,
+        };
+      }
       const u = 1 - dt / lead;
       const v1 = clamp((next.v || 88) / 127, 0.3, 1);
-      const cock = Math.min(maxBack, 0.060 + 0.048 * v1);
-      const lift = u < 0.45 ? 0.085 + (cock - 0.085) * smooth(u / 0.45) : cock * (1 - Math.pow((u - 0.45) / 0.55, 2));
-      const xz = add(add(nextPos, [0, 0, 0.020 * (1 - u)]), [0, lift, 0]);
-      return { tip: xz, contactDist: lift, target: next.target, onHH: next.target === 'hh', onSnare: next.target === 'snare' };
+      const cock = Math.max(0.085, Math.min(maxBack, 0.060 + 0.048 * v1));
+      const lift = u < 0.45
+        ? slerp(0.085, cock, smooth(u / 0.45))
+        : cock * (1 - Math.pow((u - 0.45) / 0.55, 2));
+      const tip = add(add(nextPos, [0, 0, 0.020 * (1 - smooth(u))]), [0, lift, 0]);
+      return {
+        tip, contactDist: lift,
+        prevTarget: next.target, nextTarget: next.target, blend: 1, target: next.target,
+      };
     }
 
     if (prev && !next) {
       const tau = t - prev.t;
       const v0 = clamp((prev.v || 88) / 127, 0.3, 1);
+      const hReb = Math.min(maxBack, 0.045 + 0.038 * v0);
       if (tau < 0.055) {
         const u = tau / 0.055;
-        const hReb = Math.min(maxBack, 0.045 + 0.038 * v0) * Math.sin(u * Math.PI * 0.5);
-        return { tip: add(prevPos, [0, hReb, 0]), contactDist: hReb, target: prev.target, onHH: prev.target === 'hh', onSnare: prev.target === 'snare' };
+        const h = hReb * Math.sin(u * Math.PI * 0.5);
+        return {
+          tip: add(prevPos, [0, h, 0]), contactDist: h,
+          prevTarget: prev.target, nextTarget: restTarget, blend: 0, target: prev.target,
+        };
       }
       const settleU = smooth(clamp((tau - 0.055) / 0.35, 0, 1));
-      const h = (0.045 + 0.038 * v0) * (1 - settleU) + 0.085 * settleU;
-      const p = K.lerp(prevPos, add(restPos, [0, -0.095, 0]), settleU);
-      return { tip: add(p, [0, h, 0]), contactDist: h, target: prev.target, onHH: prev.target === 'hh', onSnare: prev.target === 'snare' };
+      const h = slerp(hReb, 0.095, settleU);
+      const p = K.lerp(prevPos, restBase, settleU);
+      return {
+        tip: add(p, [0, h, 0]), contactDist: h,
+        prevTarget: prev.target, nextTarget: restTarget, blend: settleU, target: settleU < 0.5 ? prev.target : restTarget,
+      };
     }
 
     const dt = Math.max(1e-4, next.t - prev.t);
     const tau = clamp(t - prev.t, 0, dt);
     const v0 = clamp((prev.v || 88) / 127, 0.3, 1);
     const v1 = clamp((next.v || 88) / 127, 0.3, 1);
+    const u = tau / dt;
+    const blend = smooth(clamp((u - 0.15) / 0.70, 0, 1));
 
-    // Pause idle above kit during long rests (> 0.65 s)
+    // Long rest between strokes: continuous piecewise-smooth rebound -> idle hover -> prep
     if (dt > 0.65) {
-      const idleH = (limb === 'RH' && prev.target === 'hh') ? 0.115 : 0.082;
-      if (tau < 0.06) {
-        const u = tau / 0.06;
-        const h = Math.min(maxBack, 0.045 + 0.035 * v0) * Math.sin(u * Math.PI * 0.5);
-        return { tip: add(prevPos, [0, h, 0]), contactDist: h, target: prev.target, onHH: prev.target === 'hh', onSnare: prev.target === 'snare' };
+      const hhEnd = Math.max(prev.target === 'hh' ? 1 : 0, next.target === 'hh' ? 1 : 0);
+      const idleH = Math.min(maxBack, slerp(0.082, 0.112, limb === 'RH' ? hhEnd : 0));
+      const hReb = Math.min(maxBack, 0.045 + 0.035 * v0);
+      const hPrep = Math.max(idleH, Math.min(maxBack, 0.062 + 0.048 * v1));
+      const rebEnd = 0.06, prepStart = dt - 0.14;
+      let lift;
+      if (tau <= rebEnd) {
+        lift = hReb * Math.sin((tau / rebEnd) * Math.PI * 0.5);
+      } else if (tau <= prepStart) {
+        const fMid = clamp((tau - rebEnd) / Math.max(1e-4, (prepStart - rebEnd) * 0.35), 0, 1);
+        lift = slerp(hReb, idleH, smooth(fMid));
+      } else {
+        const fP = (tau - prepStart) / 0.14;
+        lift = fP < 0.45
+          ? slerp(idleH, hPrep, smooth(fP / 0.45))
+          : hPrep * (1 - Math.pow((fP - 0.45) / 0.55, 2));
       }
-      if (tau > dt - 0.14) {
-        const u = (tau - (dt - 0.14)) / 0.14;
-        const cock = Math.min(maxBack, 0.062 + 0.048 * v1);
-        const h = u < 0.45 ? idleH + (cock - idleH) * smooth(u / 0.45) : cock * (1 - Math.pow((u - 0.45) / 0.55, 2));
-        const pos = K.lerp(prevPos, nextPos, smooth(clamp((tau - 0.06) / 0.25, 0, 1)));
-        return { tip: add(pos, [0, h, 0]), contactDist: h, target: u < 0.5 ? prev.target : next.target, onHH: next.target === 'hh', onSnare: next.target === 'snare' };
-      }
-      const pos = K.lerp(prevPos, nextPos, smooth(clamp((tau - 0.06) / (dt - 0.20), 0, 1)));
-      return { tip: add(pos, [0, idleH, 0]), contactDist: idleH, target: prev.target, onHH: prev.target === 'hh' || next.target === 'hh', onSnare: prev.target === 'snare' || next.target === 'snare' };
+      const fTrav = clamp((tau - rebEnd) / Math.max(1e-4, prepStart - rebEnd), 0, 1);
+      const uXZ = smooth(fTrav);
+      const uY = prevPos[1] - nextPos[1] > 0.15 ? smooth(clamp(fTrav / 0.45, 0, 1)) : uXZ;
+      const px = K.lerp(prevPos, nextPos, uXZ);
+      return {
+        tip: [px[0], slerp(prevPos[1], nextPos[1], uY) + lift, px[2]], contactDist: lift,
+        prevTarget: prev.target, nextTarget: next.target, blend, target: u < 0.5 ? prev.target : next.target,
+      };
     }
 
     // Active rhythmic stroke phases: u in [0..1] across [prev.t .. next.t]
-    const u = tau / dt;
     const uReb = clamp(0.055 / dt, 0.12, 0.34);
     const uPrep = Math.max(uReb + 0.08, 1 - clamp(0.075 / dt, 0.22, 0.42));
     const hReb = Math.min(maxBack, (0.042 + 0.036 * v0) * clamp(dt / 0.22, 0.45, 1));
     const hPrep = Math.min(maxBack, (0.058 + 0.052 * v1) * clamp(dt / 0.24, 0.48, 1));
-    const crossBoost = (limb === 'RH' && (prev.target === 'hh' || next.target === 'hh') && oppTarget === 'snare') ? 0.038 : 0;
+    const crossBoost = (limb === 'RH' ? 0.038 * oppSnareAmt * ((prev.target === 'hh' || next.target === 'hh') ? 1 : 0) : 0);
     const travDist = Math.hypot(...sub(nextPos, prevPos));
     const midLift = Math.max(hReb, hPrep) + Math.min(0.045, travDist * 0.08) + crossBoost;
 
     let lift;
     if (u <= uReb) {
-      const f = u / uReb;
-      lift = hReb * Math.sin(f * Math.PI * 0.5);
+      lift = hReb * Math.sin((u / uReb) * Math.PI * 0.5);
     } else if (u <= uPrep) {
       const f = (u - uReb) / Math.max(1e-4, uPrep - uReb);
       const baseH = hReb + (hPrep - hReb) * smooth(f);
@@ -424,41 +509,41 @@ window.DrumsEngine = (() => {
     return {
       tip: add(base, [0, lift, 0]),
       contactDist: lift,
+      prevTarget: prev.target,
+      nextTarget: next.target,
+      blend,
       target: u < 0.5 ? prev.target : next.target,
-      onHH: (prev.target === 'hh' && u < 0.65) || (next.target === 'hh' && u > 0.25),
-      onSnare: (prev.target === 'snare' && u < 0.65) || (next.target === 'snare' && u > 0.25),
     };
   }
 
-  // ---- Matched-Grip Hand + Stick + 2-Link Arm IK ----
-  function buildStickAndHand(isRight, tip, target, crossLift = false, snareCap = false) {
-    // Natural elbow-out grip origin behind tip, tuned per target & crossover posture
-    const sh = isRight ? KIT.body.shR : KIT.body.shL;
-    let buttOffset;
+  function buttOffsetFor(isRight, target) {
     if (!isRight) {
-      // LH sits on +X side pointing forward-inward toward snare / tomH / crash / hh
-      buttOffset = target === 'crash'
-        ? [-0.045, 0.005, 0.400]
-        : target === 'tomH'
-          ? [0.055, 0.055, 0.394]
-          : snareCap
-            ? [0.065, 0.095, 0.386]
-            : [0.055, 0.115, 0.382];
+      if (target === 'crash') return [0.035, 0.015, 0.400];
+      if (target === 'tomH') return [0.055, 0.055, 0.394];
+      return [0.055, 0.115, 0.382];
+    }
+    if (target === 'hh') return [-0.145, 0.035, 0.374];
+    if (target === 'ride' || target === 'rideBell') return [-0.045, 0.005, 0.402];
+    if (target === 'tomF') return [-0.025, 0.065, 0.398];
+    return [-0.055, 0.085, 0.392];
+  }
+
+  // ---- Matched-Grip Hand + Stick + 2-Link Arm IK ----
+  function buildStickAndHand(isRight, tipData, crossLift = 0, snareCap = 0) {
+    const sh = isRight ? KIT.body.shR : KIT.body.shL;
+    let buttOffset = K.lerp(buttOffsetFor(isRight, tipData.prevTarget), buttOffsetFor(isRight, tipData.nextTarget), tipData.blend);
+    if (isRight) {
+      const hhBlend = slerp(tipData.prevTarget === 'hh' ? 1 : 0, tipData.nextTarget === 'hh' ? 1 : 0, tipData.blend);
+      buttOffset = add(buttOffset, [0, 0.036 * crossLift * hhBlend, 0]);
     } else {
-      // RH sits on -X side; stay cleanly above LH snare crossover while keeping elbow low via armHint
-      buttOffset = target === 'hh'
-        ? [-0.145, 0.035 + (crossLift ? 0.020 : 0), 0.374]
-        : target === 'ride' || target === 'rideBell'
-          ? [-0.045, 0.005, 0.402]
-          : target === 'tomF'
-            ? [-0.025, 0.065, 0.398]
-            : [-0.055, 0.085, 0.392];
+      const snBlend = slerp(tipData.prevTarget === 'snare' ? 1 : 0, tipData.nextTarget === 'snare' ? 1 : 0, tipData.blend);
+      buttOffset = add(buttOffset, mul([0.015, -0.026, 0.004], snareCap * snBlend));
     }
 
     const stickDir = unit(sub([0, 0, 0], buttOffset)); // normalized from butt -> tip
-    const tipPos = tip;
+    const tipPos = tipData.tip;
     const buttPos = sub(tipPos, mul(stickDir, STICK_LEN));
-    const gripFulcrum = sub(tipPos, mul(stickDir, GRIP_DIST_FROM_TIP)); // 0.120 m ahead of butt
+    const gripFulcrum = sub(tipPos, mul(stickDir, GRIP_DIST_FROM_TIP));
 
     // Matched-grip basis:
     // +Y = forward along stick shaft (wrist -> knuckles)
@@ -470,7 +555,7 @@ window.DrumsEngine = (() => {
     // Align Y directly with stickDir so stick shaft never tilts up into wrist/forearm rings
     const Y = unit(stickDir);
     const inwardSign = isRight ? 1 : -1;
-    const rollOut = 0.28; // slight outward pronation (~16 deg) for natural American matched grip
+    const rollOut = 0.42; // ~24 deg natural American/French matched-grip pronation
     const radHint = unit([inwardSign * Math.cos(rollOut), Math.sin(rollOut), 0]);
     let X = sub(radHint, mul(Y, dot(radHint, Y)));
     X = unit(X);
@@ -481,40 +566,35 @@ window.DrumsEngine = (() => {
     if (!isRight && dot(cross(X, Y), Z) > 0) X = mul(X, -1);
     if (isRight && dot(cross(X, Y), Z) < 0) X = mul(X, -1);
 
-    // Position palm cleanly above fulcrum (stick lies along x_local=+0.010, z_local=-0.0275)
-    // Add slight dorsal cushion if forearm slopes upward past +0.25*Z so 3-ring wrist clears stick butt.
-    // Keep elbows naturally below shoulder level (capped <= -0.05 so crossing arm never occludes face)
-    let palmPos = add(add(gripFulcrum, mul(Z, 0.0275)), add(mul(Y, -0.022), mul(X, -0.010)));
-    let wrist = sub(palmPos, mul(Y, 0.035));
-    const elElev = (isRight && target === 'hh') ? -0.48 : clamp((tipPos[1] - 0.85) * 0.7 - 0.24, -0.35, -0.05);
+    // Seat stick tightly inside the palm/thumb-index web at local [sx=0.002, sy=0.068, sz=-0.0282]
+    // so palmPos = gripFulcrum - 0.002*X - 0.033*Y + 0.0282*Z (zero dorsal cushion pop).
+    const sx = 0.002, sy = 0.068, sz = -0.0282;
+    const palmPos = add(add(gripFulcrum, mul(Z, -sz)), add(mul(Y, 0.035 - sy), mul(X, -sx)));
+    const wrist = sub(palmPos, mul(Y, 0.035));
+    const hhAmt = isRight ? slerp(tipData.prevTarget === 'hh' ? 1 : 0, tipData.nextTarget === 'hh' ? 1 : 0, tipData.blend) : 0;
+    const elBase = clamp((tipPos[1] - 0.85) * 0.7 - 0.24, -0.35, -0.05);
+    const elElev = slerp(elBase, -0.48, hhAmt);
     const armHint = isRight ? [-0.90, elElev, 0.14] : [0.90, elElev, 0.14];
-    let arm = solveArm(sh, wrist, armHint, ARM_LEN, 0.05, 0.002);
-    const dZ = dot(unit(sub(arm.wrist, arm.elbow)), Z);
-    if (dZ > 0.15) {
-      palmPos = add(palmPos, mul(Z, clamp((dZ - 0.15) * 0.024, 0.005, 0.014)));
-      wrist = sub(palmPos, mul(Y, 0.035));
-      arm = solveArm(sh, wrist, armHint, ARM_LEN, 0.05, 0.002);
-    }
+    const arm = solveArm(sh, wrist, armHint, ARM_LEN, 0.05, 0.002);
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
 
-    // Forward-palmar bend hint guarantees palmarAlign > +0.85 and relaxed grip (PIP < 100 deg).
-    const fgHint = unit(add(mul(Y, 0.72), mul(Z, 0.69)));
+    // Tight cylinder-derived wrap: Thumb pad + Index/Middle/Ring/Pinky wrap cleanly around handle (0 hits)
     const fingerSpecs = [
-      { rx:  0.029, ry: 0.084, rz: -0.041 }, // Index: cradles radial (+X) side of stick (PIP ~88 deg)
-      { rx:  0.006, ry: 0.104, rz: -0.012 }, // Middle: arched relaxed above shaft
-      { rx: -0.011, ry: 0.088, rz: -0.041 }, // Ring: cradles ulnar (-X) side
-      { rx: -0.029, ry: 0.080, rz: -0.036 }, // Pinky: outer ulnar cradle
+      { rx:  0.0215, ry: 0.082, rz: -0.0345, hy: 0.48, hz: 0.88 },
+      { rx:  0.0025, ry: 0.118, rz: -0.0185, hy: 0.56, hz: 0.83 },
+      { rx: -0.0120, ry: 0.102, rz: -0.0422, hy: 0.36, hz: 0.93 },
+      { rx: -0.0270, ry: 0.086, rz: -0.0335, hy: 0.62, hz: 0.78 },
     ];
     const fingers = fingerSpecs.map((sp, i) => {
       const targetPt = hpt([sp.rx, sp.ry, sp.rz]);
-      const res = solveFinger(hpt(ROOT[i]), targetPt, FINGER_LEN[i], fgHint, 18);
+      const fgHint = unit(add(mul(Y, sp.hy), mul(Z, sp.hz)));
+      const res = solveFinger(hpt(ROOT[i]), targetPt, FINGER_LEN[i], fgHint, 22);
       return { points: res.points, angles: res.angles, error: res.error, target: targetPt, radii: WH.FINGER_RADII[i] };
     });
 
-    // Thumb along radial-top edge opposite index (x=+0.028 vs stick +0.010)
-    const thumbTarget = hpt([0.028, 0.056, -0.016]);
-    const thumbHint = unit(add(mul(X, 0.65), mul(Z, 0.76)));
-    const thumbRes = solveFinger(hpt(ROOT[4]), thumbTarget, THUMB_LEN, thumbHint, 18);
+    const thumbTarget = hpt([sx + 0.0154 * 0.62, 0.056, sz + 0.0154 * 0.78]);
+    const thumbHint = unit(add(mul(X, 0.65), add(mul(Y, 0.10), mul(Z, 0.75))));
+    const thumbRes = solveFinger(hpt(ROOT[4]), thumbTarget, THUMB_LEN, thumbHint, 22);
 
     const hand = {
       model: 'drums',
@@ -564,7 +644,7 @@ window.DrumsEngine = (() => {
     // Beater ball position swung by kickPhi backward (+Z, slightly downward arc)
     const pv = KIT.kick.beaterPivot;
     const armVec = sub(KIT.kick.strike, pv);
-    const beaterCenter = add(pv, rotAxis(armVec, [-1, 0, 0], kickPhi));
+    const beaterCenter = add(pv, rotAxis(armVec, [1, 0, 0], kickPhi));
 
     return { kickPhi, kickPress, kickImp, rfBoardAngle, lfBoardAngle, beaterCenter };
   }
@@ -591,9 +671,9 @@ window.DrumsEngine = (() => {
     const tipR = stickTipAt(P, 'RH', tc);
     const tipL = stickTipAt(P, 'LH', tc);
 
-    const rhCrossing = tipR.onHH && tipL.onSnare;
-    const rBuilt = buildStickAndHand(true, tipR.tip, tipR.target, rhCrossing, false);
-    const lBuilt = buildStickAndHand(false, tipL.tip, tipL.target, false, rhCrossing);
+    const rhCrossing = targetActivity(P, 'hh', tc, 0.85) * Math.max(targetActivity(P, 'snare', tc, 0.85), targetActivity(P, 'crash', tc, 0.85));
+    const rBuilt = buildStickAndHand(true, tipR, rhCrossing, 0);
+    const lBuilt = buildStickAndHand(false, tipL, 0, rhCrossing);
 
     const ped = pedalAnglesAt(P, tc, openness);
     const footR = footPoseFromPedal(KIT.kick.pedalToe, KIT.kick.pedalHeel, ped.rfBoardAngle);
@@ -789,12 +869,16 @@ window.DrumsEngine = (() => {
 
   function drawSticks(R, S) {
     for (const sk of [S.stickL, S.stickR]) {
-      // Tapered hickory drumstick: thicker handle + shoulder taper + olive tip
+      // Seamless tapered hickory drumstick: handle -> tapered shoulder -> overlapping neck -> aligned olive bead
       const shoulder = add(sk.butt, mul(sk.dir, STICK_LEN * 0.68));
-      const neck = add(sk.butt, mul(sk.dir, STICK_LEN - 0.012));
+      const midTaper = add(sk.butt, mul(sk.dir, STICK_LEN * 0.84));
+      const neck = add(sk.butt, mul(sk.dir, STICK_LEN - 0.003));
+      const U = unit(cross(Math.abs(sk.dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], sk.dir));
+      const W = unit(cross(U, sk.dir));
       R.segment(sk.butt, shoulder, 0.0072, hickory, 'limb', 0.08);
-      R.segment(shoulder, neck, 0.0052, hickory, 'limb', 0.08);
-      R.ball(sk.tip, [0.0060, 0.0075, 0.0060], hickory, 0.08);
+      R.segment(shoulder, midTaper, 0.0056, hickory, 'limb', 0.08);
+      R.segment(midTaper, neck, 0.0042, hickory, 'limb', 0.08);
+      R.oriented('sphere', sk.tip, [TIP_RADIUS, 0.0074, TIP_RADIUS], hickory, 0.08, U, sk.dir, W);
     }
   }
 
@@ -1012,6 +1096,8 @@ window.DrumsEngine = (() => {
     playVoice,
     cameraShots,
     layers,
+    targetPoint,
+    hhOpennessAt,
     KIT,
     STICK_LEN,
     FINGER_LEN,

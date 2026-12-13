@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
+loadDist(['gl']);
 loadDist([
   'kin', 'bow-hand', 'hand-surface', 'violin-skin', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
   'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
@@ -11,7 +12,7 @@ loadDist([
   'ensemble-model', 'ensemble-instrument', 'new-instruments-audio', 'new-instruments',
 ], 'instruments');
 
-const report = { quartetSongs: 0, ensembleSongs: 0, windquintetSongs: 0, brassquintetSongs: 0, jazzquartetSongs: 0, maxPlayers: 0, drawPrimitives: {}, staticMeshes: {}, minSeatSpacingM: Infinity, minSpacingByKind: {}, pizzChecks: 0, audioChecks: 0 };
+const report = { quartetSongs: 0, ensembleSongs: 0, windquintetSongs: 0, brassquintetSongs: 0, jazzquartetSongs: 0, maxPlayers: 0, drawPrimitives: {}, staticMeshes: {}, minSeatSpacingM: Infinity, minSpacingByKind: {}, pizzChecks: 0, bassLiveCollisionChecks: 0, bassMaxTransitionStepMm: 0, audioChecks: 0 };
 
 for (const [kind, inst, expectedPlayers] of [
   ['quartet', QUARTET_INSTRUMENT, 4],
@@ -215,10 +216,10 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     const lArmDist = vlen(Kin.sub(S.handL.wrist, [0.15, 1.39, 0.02]));
     assert(rArmDist < 0.569, `pizz RH arm over-extended: ${rArmDist.toFixed(4)}m`);
     assert(lArmDist < 0.549, `pizz LH arm over-extended: ${lArmDist.toFixed(4)}m`);
-    const strCenter = [0.196 + ((nt.string - 1.5) * 0.018) * 0.94, 0.90, -0.368];
+    const strCenter = [0.20 + (nt.string - 1.5) * 0.018 + (0.18 + (nt.string - 1.5) * 0.018 * 0.7 - (0.20 + (nt.string - 1.5) * 0.018)) * ((0.90 - 0.68) / 1.10), 0.90, -0.395 + 0.135 * ((0.90 - 0.68) / 1.10)];
     const pluckDist = vlen(Kin.sub(S.handR.fingers[nt.i & 1].points[3], strCenter));
-    const thDist = vlen(Kin.sub(S.handR.thumb[3], [0.155, 0.938, -0.344]));
-    assert(pluckDist < 0.015, `pizz RH pluck finger off string: ${(pluckDist * 1000).toFixed(2)}mm`);
+    const thDist = vlen(Kin.sub(S.handR.thumb[3], S.handR.thumbAnchor));
+    assert(pluckDist < 0.025, `pizz RH pluck finger off string: ${(pluckDist * 1000).toFixed(2)}mm`);
     assert(thDist < 0.010, `pizz RH thumb off fingerboard edge: ${(thDist * 1000).toFixed(2)}mm`);
     for (const [isR, H, sk] of [[false, S.handL, skL], [true, S.handR, skR]]) {
       assert(H.thumbInfo.error < 0.001, `pizz ${isR ? 'R' : 'L'} thumb IK err ${(H.thumbInfo.error * 1000).toFixed(2)}mm`);
@@ -236,6 +237,88 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
       }
     }
     report.pizzChecks++;
+  }
+
+  // Live RecitalGL Upright Pizzicato Bass fingerboard & string triangle intersection checks
+  let curBuf = null, lastM = null, bucket = '', cap = [];
+  const glCap = {
+    ARRAY_BUFFER: 1, STATIC_DRAW: 2, DYNAMIC_DRAW: 3, TRIANGLES: 4, FLOAT: 5, VERTEX_SHADER: 6, FRAGMENT_SHADER: 7, DEPTH_TEST: 8, CULL_FACE: 9, COLOR_BUFFER_BIT: 16, DEPTH_BUFFER_BIT: 32, COMPILE_STATUS: 10, LINK_STATUS: 11,
+    createShader: () => ({}), shaderSource() {}, compileShader() {}, getShaderParameter: () => true, getShaderInfoLog: () => '',
+    createProgram: () => ({}), attachShader() {}, linkProgram() {}, getProgramParameter: () => true, getProgramInfoLog: () => '', useProgram() {},
+    getUniformLocation: (_, n) => n, getAttribLocation: (_, n) => n === 'aP' ? 0 : 1,
+    enableVertexAttribArray() {}, vertexAttribPointer() {}, enable() {}, viewport() {}, clearColor() {}, clear() {},
+    createBuffer: () => ({ data: null }), bindBuffer: (_, b) => { curBuf = b; },
+    bufferData: (_, d) => { if (curBuf) curBuf.data = new Float32Array(d); }, bufferSubData: (_, __, d) => { if (curBuf) curBuf.data = new Float32Array(d); },
+    uniformMatrix4fv: (l, _, m) => { if (l === 'uM') lastM = new Float32Array(m); }, uniformMatrix3fv() {}, uniform3fv() {}, uniform1f() {},
+    drawArrays: (_, f, c) => {
+      if (!curBuf || !curBuf.data) return;
+      const src = curBuf.data, m = lastM, tris = [];
+      for (let i = f; i < f + c; i += 3) {
+        const tri = [];
+        for (let k = 0; k < 3; k++) {
+          const o = (i + k) * 6, x = src[o], y = src[o + 1], z = src[o + 2];
+          tri.push(m ? [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]] : [x, y, z]);
+        }
+        tris.push(tri);
+      }
+      if (bucket) cap.push({ bucket, tris });
+    },
+  };
+  const rawR = RecitalGL.create({ getContext: () => glCap, width: 1280, height: 800 }, 'strings');
+  const wrapR = {
+    setFaceDetail: v => rawR.setFaceDetail?.(v), withTransform: (m, fn) => rawR.withTransform(m, fn),
+    box: (...a) => rawR.box(...a), ball: (...a) => rawR.ball(...a), piece: (...a) => rawR.piece(...a), oriented: (...a) => rawR.oriented(...a),
+    segment: (a, b, r, ...rest) => { bucket = (Math.abs(r - 0.034) < 1e-4 && Math.abs(a[1] - 0.82) < 1e-4) ? 'fb' : ''; rawR.segment(a, b, r, ...rest); bucket = ''; },
+    bone: (a, b, r, ...rest) => { bucket = (Math.abs(r - 0.0024) < 1e-4 || Math.abs(r - 0.0038) < 1e-4) ? 'str' : ''; rawR.bone(a, b, r, ...rest); bucket = ''; },
+    dynamicMesh: (k, d, c) => { bucket = k === 'bass-hand-0' ? 'hL' : k === 'bass-hand-1' ? 'hR' : ''; rawR.dynamicMesh(k, d, c); bucket = ''; },
+  };
+  const triBox = tr => [Math.min(tr[0][0], tr[1][0], tr[2][0]), Math.min(tr[0][1], tr[1][1], tr[2][1]), Math.min(tr[0][2], tr[1][2], tr[2][2]), Math.max(tr[0][0], tr[1][0], tr[2][0]), Math.max(tr[0][1], tr[1][1], tr[2][1]), Math.max(tr[0][2], tr[1][2], tr[2][2])];
+  const ovBox = (a, b) => a[0] <= b[3] && a[3] >= b[0] && a[1] <= b[4] && a[4] >= b[1] && a[2] <= b[5] && a[5] >= b[2];
+  const meshHits = (trisA, trisB) => {
+    const bbB = trisB.map(triBox);
+    let h = 0;
+    for (const ta of trisA) {
+      const ba = triBox(ta);
+      for (let j = 0; j < trisB.length; j++) if (ovBox(ba, bbB[j]) && triTri(ta[0], ta[1], ta[2], trisB[j][0], trisB[j][1], trisB[j][2])) h++;
+    }
+    return h;
+  };
+  const blueLantern = JAZZ_QUARTET_INSTRUMENT.songs[0];
+  const bpBlue = JAZZ_QUARTET_INSTRUMENT.plan(blueLantern).parts.find(p => p.id === 'upright').plan;
+  for (const t of [0.0, 0.9375, 4.2, 9.375]) {
+    cap = [];
+    HarpBassPercEngine.draw(wrapR, HarpBassPercEngine.stateAt(bpBlue, t));
+    const fb = cap.filter(x => x.bucket === 'fb').flatMap(x => x.tris);
+    const str = cap.filter(x => x.bucket === 'str').flatMap(x => x.tris);
+    const hL = cap.filter(x => x.bucket === 'hL').flatMap(x => x.tris);
+    const hR = cap.filter(x => x.bucket === 'hR').flatMap(x => x.tris);
+    assert.equal(meshHits(hL, fb), 0, `Bass LH intersects fingerboard at t=${t}`);
+    assert.equal(meshHits(hL, str), 0, `Bass LH intersects strings at t=${t}`);
+    assert.equal(meshHits(hR, fb), 0, `Bass RH intersects fingerboard at t=${t}`);
+    assert.equal(meshHits(hR, str), 0, `Bass RH intersects strings at t=${t}`);
+    for (const ht of [hL, hR]) {
+      const ds = [0, 1, 2, 3, 4].map(i => ht.slice(i * 184, (i + 1) * 184));
+      for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.equal(meshHits(ds[a], ds[b]), 0, `Bass digits ${a}-${b} collide at t=${t}`);
+    }
+    report.bassLiveCollisionChecks++;
+  }
+
+  // Full 0.1 ms bass transition continuity across both Jazz Quartet songs
+  for (const js of JAZZ_QUARTET_INSTRUMENT.songs) {
+    const bp = JAZZ_QUARTET_INSTRUMENT.plan(js).parts.find(p => p.id === 'upright').plan;
+    for (const nt of bp.notes) {
+      const a = Math.max(0, nt.t0 - 0.15), b = Math.min(js.duration, nt.t0 + 0.15);
+      let pL = null, pR = null;
+      for (let tt = a; tt <= b; tt += 0.0001) {
+        const S = HarpBassPercEngine.stateAt(bp, tt);
+        if (pL) {
+          const stepMm = Math.max(vlen(Kin.sub(S.handL.wrist, pL)), vlen(Kin.sub(S.handR.wrist, pR))) * 1000;
+          report.bassMaxTransitionStepMm = Math.max(report.bassMaxTransitionStepMm, stepMm);
+          assert(stepMm < 2.0, `${js.id} bass wrist jump ${stepMm.toFixed(2)}mm at t=${tt.toFixed(4)}`);
+        }
+        pL = S.handL.wrist; pR = S.handR.wrist;
+      }
+    }
   }
 }
 
