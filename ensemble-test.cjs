@@ -346,8 +346,9 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     return best * 1000;
   };
   const bassChecks = [
-    ...[[0.0, false], [0.05, true], [0.9375, false], [9.375, false], [18.2813, false]].map(([t, vib]) => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[0], t, vib })),
-    ...[0.7895, 27.2368].map(t => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[1], t, vib: false })),
+    ...[[0.0, false], [0.05, true], [0.9375, false], [9.375, false], [18.2813, false], [88.5938, false]].map(([t, vib]) => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[0], t, vib })),
+    ...[[0.7895, false], [27.2368, false], [99.8684, false]].map(([t, vib]) => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[1], t, vib })),
+    ...[37.5, 88.0263].flatMap(t0 => [0, 0.003, 0.012, 0.025].map(dt => ({ js: JAZZ_QUARTET_INSTRUMENT.songs[1], t: t0 + dt, vib: dt > 0 }))),
   ];
   for (const { js, t, vib } of bassChecks) {
     const bp = JAZZ_QUARTET_INSTRUMENT.plan(js).parts.find(p => p.id === 'upright').plan;
@@ -369,6 +370,7 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
       for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.equal(meshHits(ds[a], ds[b]), 0, `${js.id} Bass digits ${a}-${b} collide at t=${t}`);
     }
     const activeIdx = Math.max(0, Math.min(3, Math.round(S.strF)));
+    if (S.leadNote && t >= S.leadNote.t0 && t <= S.leadNote.t1) assert.equal(S.leadNote.string, activeIdx, `${js.id} lead/string mismatch at t=${t}`);
     const lhStrMm = meshMinDistMm(hL, strs[activeIdx]);
     const rhThFbMm = meshMinDistMm(hR.slice(4 * 184, 5 * 184), fb);
     assert(lhStrMm >= 0.10 && lhStrMm <= 1.00, `${js.id} Bass LH-to-string out of range (${lhStrMm.toFixed(2)}mm) at t=${t}`);
@@ -382,9 +384,12 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     report.bassLiveCollisionChecks++;
   }
 
-  // Full 0.1 ms bass transition continuity across both Jazz Quartet songs
+  // Zero overlapping bass notes & full 0.1 ms bass transition continuity across both Jazz Quartet songs
   for (const js of JAZZ_QUARTET_INSTRUMENT.songs) {
     const bp = JAZZ_QUARTET_INSTRUMENT.plan(js).parts.find(p => p.id === 'upright').plan;
+    for (let i = 1; i < bp.notes.length; i++) {
+      assert(bp.notes[i].t0 >= bp.notes[i - 1].t1 - 1e-4, `${js.id} overlapping bass notes at idx ${i}: ${bp.notes[i - 1].t1.toFixed(4)} > ${bp.notes[i].t0.toFixed(4)}`);
+    }
     for (const nt of bp.notes) {
       const a = Math.max(0, nt.t0 - 0.15), b = Math.min(js.duration, nt.t0 + 0.15);
       let pL = null, pR = null;

@@ -163,7 +163,7 @@
   // ---- 1. Blue Lantern (Bb Blues, 48 bars, 128 BPM) ----
   const bl = makeTracks(128, 0.62);
   // 12-bar Bb blues harmonic walking bass chorus generator
-  const blWalk12 = (c0) => {
+  const blWalk12 = (c0, final = false) => {
     bl.walk(c0 + 0,  ['Bb1', 'D2',  'F2',  'G2']);   // Bb7
     bl.walk(c0 + 1,  ['Eb2', 'G2',  'Bb2', 'G2']);   // Eb7
     bl.walk(c0 + 2,  ['Bb1', 'D2',  'F2',  'E2']);   // Bb7
@@ -175,7 +175,8 @@
     bl.walk(c0 + 8,  ['C2',  'Eb2', 'G2',  'Bb2']);  // Cm7
     bl.walk(c0 + 9,  ['F2',  'A2',  'C3',  'Eb2']);  // F7
     bl.walk(c0 + 10, ['Bb1', 'D2',  'G2',  'E2']);   // Bb7 - G7
-    bl.walk(c0 + 11, ['C2',  'Eb2', 'F2',  'F#2']);  // Cm7 - F7
+    if (final) bl.addBass(c0 + 11, 0, 'C2', 0.92, 86);
+    else bl.walk(c0 + 11, ['C2',  'Eb2', 'F2',  'F#2']);  // Cm7 - F7
   };
 
   // Rootless Jazz Piano comping chords for a 12-bar Bb blues
@@ -196,7 +197,7 @@
 
   // Chorus 1 (Bars 0..11) & Chorus 4 (Bars 36..47): Head Melody on Alto Sax (concert Bb)
   const blHeadChorus = (c0, final = false) => {
-    blWalk12(c0);
+    blWalk12(c0, final);
     for (let i = 0; i < 12; i++) {
       if (final && i === 11) {
         bl.addDrum(c0 + 11, 0, 51, 90, 0.85, 'RH');
@@ -316,7 +317,7 @@
     ['A4', 'D5', 'E5', 'G5'],  // 22 C9sus
     ['E4', 'Bb4', 'D5', 'G5'], // 23 C13
   ];
-  const walkF_A = (b0) => {
+  const walkF_A = (b0, final = false) => {
     al.walk(b0 + 0, ['F1', 'A1', 'C2', 'D2']);
     al.walk(b0 + 1, ['G1', 'B1', 'D2', 'C2']);
     al.walk(b0 + 2, ['D2', 'F2', 'A2', 'G2']);
@@ -324,7 +325,8 @@
     al.walk(b0 + 4, ['Bb1', 'D2', 'F2', 'G2']);
     al.walk(b0 + 5, ['Bb1', 'Db2', 'Eb2', 'G2']);
     al.walk(b0 + 6, ['A1', 'D2', 'G1', 'C2']);
-    al.walk(b0 + 7, ['F2', 'D2', 'C2', 'E2']);
+    if (final) al.addBass(b0 + 7, 0, 'F2', 0.92, 86);
+    else al.walk(b0 + 7, ['F2', 'D2', 'C2', 'E2']);
   };
   const walkF_B = (b0) => {
     al.walk(b0 + 0, ['A1', 'C2', 'E2', 'G2']);
@@ -368,7 +370,7 @@
   al.addSax(23, 0, 'G4', 2.0); al.addSax(23, 2.5, 'C5', 1.0);
 
   // Chorus 2 (Bars 32..63): Trading Fours (Sax/Drums, Piano/Drums) & Final Shout
-  walkF_A(32); walkF_A(40); walkF_B(48); walkF_A(56);
+  walkF_A(32); walkF_A(40); walkF_B(48); walkF_A(56, true);
   for (let b = 32; b < 63; b++) {
     const ch = (b >= 48 && b < 56) ? fBridge8[b - 48] : fChords8[b % 8];
     const inDrumBreak = (b >= 36 && b < 40) || (b >= 44 && b < 48);

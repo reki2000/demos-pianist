@@ -109,7 +109,7 @@ window.HarpBassPercEngine = (() => {
     const hint = unit(add(mul(Y, 0.65), mul(Z, 0.76)));
     const targets = [
       [g0.str[0], 0.916, g0.str[2] - 0.020 + (0.020 - 0.0044) * w0],
-      [g1.str[0], 0.895, g1.str[2] - 0.020 + (0.020 - 0.0045) * w1],
+      [g1.str[0], 0.895, g1.str[2] - 0.020 + (0.020 - 0.0050 + (sF / 3) * 0.0006) * w1],
       hpt([-0.024, 0.088, -0.022]),
       hpt([-0.038, 0.080, -0.018]),
     ];
@@ -206,7 +206,8 @@ window.HarpBassPercEngine = (() => {
       while (lo < hi) { const m = (lo + hi) >> 1; if (seq[m].t0 <= tc + 1e-7) lo = m + 1; else hi = m; }
       const prev = lo > 0 ? seq[lo - 1] : null;
       const next = lo < seq.length ? seq[lo] : null;
-      const nt = active[0] || prev || next;
+      const nt = (prev && tc <= prev.t1) ? prev : (active[0] || prev || next);
+      st.leadNote = nt;
       const baseY = n => st.technique === 'pizz'
         ? clamp(1.74 - 1.06 * (1 - Math.pow(2, -(n?.semi || 0) / 12)), 1.06, 1.72)
         : clamp(1.66 - (n?.semi || 0) * 0.042, 1.12, 1.68);
@@ -237,7 +238,7 @@ window.HarpBassPercEngine = (() => {
           if (tc >= n.t0 - 0.08 && tc <= n.t0 + 0.12) {
             const w = tc < n.t0
               ? smooth(clamp(1 - (n.t0 - tc) / 0.08, 0, 1))
-              : smooth(clamp(1 - (tc - n.t0) / 0.12, 0, 1));
+              : Math.pow(clamp(1 - (tc - n.t0) / 0.12, 0, 1), 2.5);
             if (((n.seqIdx ?? n.i) & 1) === 0) w0 = Math.max(w0, w);
             else w1 = Math.max(w1, w);
           }
@@ -356,8 +357,9 @@ window.HarpBassPercEngine = (() => {
     R.segment([0.19, 0.82, -0.33], [0.18, 1.78, -0.22], 0.034, ebony, 'limb');
     R.segment([0.18, 1.75, -0.22], top, 0.022, maple, 'limb');
     R.ball(top, [.042, .055, .048], maple);
-    const activeStr = S.active[0]?.string ?? -1;
-    const nt = S.active[0] || S.last;
+    const lead = S.leadNote || S.active[0] || S.last;
+    const activeStr = (lead && S.time >= lead.t0 && S.time <= lead.t1) ? lead.string : -1;
+    const nt = lead;
     for (let i = 0; i < 4; i++) {
       const vx = (i - 1.5) * 0.018;
       const hot = i === activeStr;
