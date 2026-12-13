@@ -118,4 +118,57 @@ for (const inst of [WIND_QUINTET_INSTRUMENT, BRASS_QUINTET_INSTRUMENT]) {
   }
 }
 
+// Verify anatomical palmar bend alignment and zero digit-to-digit triangles across clarinet & trumpet
+function checkPalmarAnatomy(kind, song) {
+  const { sub, dot, cross, mul, unit } = Kin;
+  const segTri = (p0, p1, a, b, c) => {
+    const e1 = sub(b, a), e2 = sub(c, a), d = sub(p1, p0), h = cross(d, e2), det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) return false;
+    const inv = 1 / det, s = sub(p0, a), u = inv * dot(s, h);
+    if (u < 1e-6 || u > 1 - 1e-6) return false;
+    const q = cross(s, e1), v = inv * dot(d, q), t = inv * dot(e2, q);
+    return v >= 1e-6 && u + v <= 1 - 1e-6 && t > 1e-6 && t < 1 - 1e-6;
+  };
+  const triTri = (a0, a1, a2, b0, b1, b2) => segTri(a0, a1, b0, b1, b2) || segTri(a1, a2, b0, b1, b2) || segTri(a2, a0, b0, b1, b2)
+    || segTri(b0, b1, a0, a1, a2) || segTri(b1, b2, a0, a1, a2) || segTri(b2, b0, a0, a1, a2);
+  const P = BrassClarinetEngine.plan(kind, song);
+  for (const frac of [0.1, 0.35, 0.65, 0.9]) {
+    const S = BrassClarinetEngine.stateAt(P, song.duration * frac);
+    for (const [isR, H] of [[false, S.handL], [true, S.handR]]) {
+      const s = ViolinFingerSkin.create(false, true, !isR, true, 3);
+      s.thumb.skinBaseT = 0.90; s.fingerSkinBaseT = 0.18;
+      s.thumb.radii = kind === 'clarinet' ? WindHands.THUMB_RADII_F : WindHands.THUMB_RADII;
+      ViolinFingerSkin.update(s, H);
+      for (let f = 0; f < 4; f++) {
+        const fg = H.fingers[f], al = dot(unit(cross(unit(sub(fg.points[1], fg.points[0])), unit(sub(fg.points[2], fg.points[1])))), mul(H.basis[0], isR ? -1 : 1));
+        assert(al > 0.45, `${kind} ${isR ? 'R' : 'L'}F${f + 1} misaligned (${al.toFixed(2)})`);
+        assert(fg.angles[1] * 180 / Math.PI < 105, `${kind} ${isR ? 'R' : 'L'}F${f + 1} PIP saturated`);
+      }
+      const pos = s.positions, idx = s.indices, getP = v => [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], tris = [[], [], [], [], []];
+      for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]]; if (t.every(v => v < 490)) tris[Math.floor(t[0] / 98)].push(t); }
+      for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) for (const ta of tris[a]) {
+        const pa = ta.map(getP);
+        for (const tb of tris[b]) assert(!triTri(pa[0], pa[1], pa[2], getP(tb[0]), getP(tb[1]), getP(tb[2])), `${kind} ${isR ? 'R' : 'L'} digits ${a}-${b} intersect`);
+      }
+    }
+  }
+}
+checkPalmarAnatomy('clarinet', BRASS_CLARINET_DATA.clarinet[0]);
+checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
+
+// Verify smooth continuous LH thumb transition across register break (MIDI 66 -> 68)
+{
+  const P = BrassClarinetEngine.plan('clarinet', { duration: 2, notes: [[0, 0.9, 66, 80], [1.0, 0.9, 68, 80]] });
+  let prev = null;
+  for (let t = 0.95; t <= 1.01 + 1e-9; t += 0.0005) {
+    const S = BrassClarinetEngine.stateAt(P, t), cur = S.handL.thumb[3];
+    assert(S.handL.thumbInfo.error < 0.0025, `Clarinet LH thumb IK error ${(S.handL.thumbInfo.error * 1000).toFixed(2)} mm at t=${t.toFixed(4)}`);
+    if (prev) {
+      const step = Math.hypot(cur[0] - prev[0], cur[1] - prev[1], cur[2] - prev[2]);
+      assert(step < 0.0015, `Clarinet LH thumb jump ${(step * 1000).toFixed(2)} mm at t=${t.toFixed(4)}`);
+    }
+    prev = cur;
+  }
+}
+
 console.log(JSON.stringify(report, null, 2));

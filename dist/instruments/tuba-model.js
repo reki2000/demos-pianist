@@ -14,26 +14,29 @@ window.TubaEngine = (() => {
   function instrumentFrame() { return FRAME; }
   function geometryAt(F, valves = {}) {
     const buttons = Array.from({length:4}, (_,i) => F.pt(-.163-i*.018, .817+(i===1?.004:i===3?-.003:0), -.350+.012*clamp(valves['v'+(i+1)]||0,0,1)));
-    const thumbRing = F.pt(-.120,.895,-.320);
-    const leftTargets = [F.pt(.213,.759,-.267),F.pt(.231,.758,-.267),F.pt(.249,.759,-.267),F.pt(.267,.762,-.267),F.pt(.176,.837,-.290)];
+    const thumbRing = F.pt(-.132,.898,-.354);
+    const leftTargets = [F.pt(.260,.864,-.2795),F.pt(.260,.844,-.2785),F.pt(.261,.824,-.278),F.pt(.264,.804,-.278),F.pt(.277,.878,-.2305)];
     return { valves:buttons, v1:buttons[0],v2:buttons[1],v3:buttons[2],v4:buttons[3], thumbRing,
-      leftGrip:F.pt(.240,.760,-.267), leftTargets, rightTargets:[...buttons,thumbRing],
+      leftGrip:F.pt(.266,.835,-.285), leftTargets, rightTargets:[...buttons.map(b => [b[0], b[1], b[2] - .0038]), thumbRing],
       mouthpieceTip:F.pt(...LIPS), bellMouth:F.pt(.205,1.405,-.285) };
   }
   function hand(right, geom) {
-    const wrist = right ? [-.205,.934,-.340] : [.240,.880,-.270];
+    const wrist = right ? [-.218,.934,-.355] : [.313,.835,-.184];
     let X, Y, Z;
     if (right) {
-      Y = unit([.22, -.95, -.22]);
+      Y = unit([.24, -.94, -.24]);
       X = unit(sub([1, 0, 0], mul(Y, dot([1, 0, 0], Y))));
       Z = unit(cross(X, Y));
     } else {
-      X = [-1, 0, 0]; Y = [0, -1, 0]; Z = [0, 0, -1];
+      Y = unit([-.34, -.05, -.94]);
+      X = unit(sub([0, 1, 0], mul(Y, dot([0, 1, 0], Y))));
+      Z = unit(cross(X, Y));
+      if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     }
     const basis = [X,Y,Z], pt = p => add(wrist,add(mul(X,p[0]),add(mul(Y,p[1]),mul(Z,p[2]))));
     const targets = right ? geom.rightTargets : geom.leftTargets;
-    const fingers = targets.slice(0,4).map((p,i) => ({...solveFinger(pt(ROOT[i]),p,FINGER_LEN[i],right ? [.25, 0, -1] : [0,0,-1]),radii:FINGER_RADII[i]}));
-    const thumbInfo = {...solveFinger(pt(ROOT[4]),targets[4],THUMB_LEN,right ? [.2, 0, -1] : [0,0,-1]),radii:THUMB_RADII};
+    const fingers = targets.slice(0,4).map((p,i) => ({...solveFinger(pt(ROOT[i]),p,FINGER_LEN[i],right ? [.25, 0, -1] : Z),radii:FINGER_RADII[i]}));
+    const thumbInfo = {...solveFinger(pt(ROOT[4]),targets[4],THUMB_LEN,right ? [.2, .2, -1] : add(mul(Z,.8),mul(X,.6))),radii:THUMB_RADII};
     return { model:'brass',wrist,palmPos:pt([0,.035,0]),basis,fingers,thumb:thumbInfo.points,thumbInfo };
   }
   function plan(song) {
@@ -114,8 +117,6 @@ window.TubaEngine = (() => {
     leadPath.push([0,1,2].map(k=>a*a*a*control[0][k]+3*a*a*u*control[1][k]+3*a*u*u*control[2][k]+u*u*u*control[3][k]));
   }
   coils.push(tube(leadPath,leadPath.map((_,i)=>.0065+.003*i/40)));
-  // Left support branch coincides with all four support fingertips.
-  coils.push(tube([[.165,.76,-.267],[.285,.76,-.267]],[.014,.014]));
   const fixedGeom=geometryAt(FRAME);
   for(const tip of fixedGeom.valves) {
     const i=fixedGeom.valves.indexOf(tip),x=tip[0],y=tip[1];
@@ -126,7 +127,7 @@ window.TubaEngine = (() => {
   const ring=[];
   for(let i=0;i<=32;i++) {
     const a=i/32*Math.PI*2;
-    ring.push(add(fixedGeom.thumbRing,[.014+.014*Math.cos(a),.014*Math.sin(a),0]));
+    ring.push(add(fixedGeom.thumbRing,[.002+.014*Math.cos(a),.002+.014*Math.sin(a),.006]));
   }
   coils.push(tube(ring,ring.map(()=>.0025)));
   const bodySegments=tubeSegments.slice(),bodyMesh=merge(coils);
@@ -168,7 +169,7 @@ window.TubaEngine = (() => {
     // Only the piston stems/buttons deform; all fixed plumbing is cached above.
     S.geom.valves.forEach(tip=>{
       R.segment([tip[0],tip[1],-.320],tip,.004,silver,'limb',.92);
-      R.oriented('sphere',tip,[.009,.009,.0035],silver,.90,[1,0,0],[0,1,0],[0,0,1]);
+      R.oriented('sphere',tip,[.0082,.0082,.0035],silver,.90,[1,0,0],[0,1,0],[0,0,1]);
     });
   }
   function draw(R,S,opts) {
@@ -195,8 +196,8 @@ window.TubaEngine = (() => {
       R.segment([.08,1.09,.02],S.armL.shoulder,.046,suit);
       R.segment([-.08,1.09,.02],S.armR.shoulder,.046,suit);
       WH.drawHead(R,S.head,false,WH.hairC,{brows:true,ears:true});
-      window.BowHand.drawArm(R,S.armL,S.handL,{suit,skin,shirt});
-      window.BowHand.drawArm(R,S.armR,S.handR,{suit,skin,shirt});
+      WH.drawArm(R,S.armL,S.handL,{suit,skin,shirt});
+      WH.drawArm(R,S.armR,S.handR,{suit,skin,shirt});
       drawInstrument(R,S);drawHands(R,S,false);
     });
   }
@@ -213,7 +214,7 @@ window.TubaEngine = (() => {
     shot('Concert chair · full front',7,[0,.74,-.12],[-.65,.18,-2.8],null,1.3,1.65),
     shot('Four pistons · right fingers',6,[-.19,.83,-.33],[-.70,.22,-.72],'valves',.42,.42),
     shot('Bell · low golden flare',5,[.205,1.405,-.285],[.65,-.38,-.85],'bellMouth',.65,.62),
-    shot('Left hand · supporting branch',6,[.24,.80,-.27],[.72,.20,-.68],'left',.40,.44),
+    shot('Left hand · supporting branch',6,[.29,.84,-.24],[.72,.20,-.68],'left',.44,.46),
     shot('Mouthpiece · seated portrait',5,[0,1.22,-.10],[-.9,.14,-.9],null,.72,.65),
     shot('Coils · overhead angle',7,[0,.95,-.25],[.60,1.05,-.90],null,1.1,1.05),
     shot('Right profile · four valve reach',6,[-.1,.85,-.20],[-1.6,.24,-.45],null,1.35,1.8),

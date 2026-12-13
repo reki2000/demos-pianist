@@ -28,33 +28,33 @@ window.WoodwindEngine = (() => {
 
   // Key cup positions in instrument-local (s along bore, lateral, normal).
   const FLUTE_KEYS = {
-    th: [0.200, -0.011, -0.005],
-    l1: [0.195, 0.000, 0.013],
-    l2: [0.228, 0.000, 0.013],
-    l3: [0.258, 0.000, 0.013],
-    l4: [0.285, 0.014, 0.009],
-    r1: [0.345, 0.000, 0.013],
-    r2: [0.375, 0.000, 0.013],
-    r3: [0.405, 0.000, 0.013],
-    r4eb: [0.435, 0.008, 0.011],
-    r4cs: [0.452, 0.009, 0.010],
-    r4c:  [0.464, 0.009, 0.010],
-    rth: [0.365, 0.002, -0.012],
+    th: [0.200, -0.013, -0.007],
+    l1: [0.195, 0.000, 0.014],
+    l2: [0.228, 0.000, 0.014],
+    l3: [0.258, 0.000, 0.014],
+    l4: [0.285, 0.014, 0.010],
+    r1: [0.345, 0.000, 0.014],
+    r2: [0.375, 0.000, 0.014],
+    r3: [0.405, 0.000, 0.014],
+    r4eb: [0.435, 0.008, 0.012],
+    r4cs: [0.452, 0.009, 0.011],
+    r4c:  [0.464, 0.009, 0.011],
+    rth: [0.365, 0.004, -0.0150],
   };
   const OBOE_KEYS = {
-    oct1: [0.205, 0.000, -0.012],
-    oct2: [0.202, 0.012, 0.004],
-    l1: [0.215, 0.000, 0.012],
-    l2: [0.245, 0.000, 0.012],
-    l3: [0.275, 0.000, 0.012],
-    l4: [0.305, 0.013, 0.008],
-    r1: [0.365, 0.000, 0.013],
-    r2: [0.395, 0.000, 0.013],
-    r3: [0.425, 0.000, 0.013],
-    r4eb: [0.455, -0.013, 0.009],
-    r4c:  [0.468, -0.013, 0.009],
-    r4cs: [0.478, -0.013, 0.009],
-    rth: [0.395, -0.002, -0.014],
+    oct1: [0.205, 0.000, -0.0135],
+    oct2: [0.209, 0.0108, 0.0142],
+    l1: [0.215, 0.000, 0.0135],
+    l2: [0.245, 0.000, 0.0135],
+    l3: [0.275, 0.000, 0.0135],
+    l4: [0.305, 0.015, 0.010],
+    r1: [0.365, 0.000, 0.0165],
+    r2: [0.395, 0.000, 0.0165],
+    r3: [0.425, 0.000, 0.0165],
+    r4eb: [0.455, -0.015, 0.011],
+    r4c:  [0.468, -0.015, 0.011],
+    r4cs: [0.478, -0.015, 0.011],
+    rth: [0.395, -0.002, -0.0190],
   };
 
   function keyVector(kind, fingering) {
@@ -160,32 +160,32 @@ window.WoodwindEngine = (() => {
     if (kind === 'flute') {
       if (!isRight) {
         // Left hand: wrist below/player-side of tube, palm facing tube & audience, fingers arching over keys l1..l4.
-        wrist = F.pt(0.235, -0.082, -0.044);
+        wrist = F.pt(0.235, -0.084, -0.044);
         X = mul(F.U, -1); // radial (+X) toward headjoint (index = l1)
-        Y = unit(add(mul(F.N, 0.68), mul(F.F, 0.73)));
+        Y = unit(add(mul(F.N, 0.72), mul(F.F, 0.69)));
         Z = unit(cross(X, Y));
         // Left hand mirrored parity: ensure det = -1 so HandSurface mirrors cleanly
         if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
       } else {
         // Right hand: wrist on audience-side & below tube, fingers arching back onto r1..r4.
-        wrist = F.pt(0.392, 0.082, -0.046);
+        wrist = F.pt(0.392, 0.088, -0.044);
         X = mul(F.U, -1); // radial (+X) toward headjoint (index = r1)
-        Y = unit(add(mul(F.N, 0.68), mul(F.F, -0.73)));
+        Y = unit(add(mul(F.N, 0.72), mul(F.F, -0.69)));
         Z = unit(cross(X, Y));
         if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
       }
     } else {
       // Oboe: left hand approaches from +L (anatomical left), right hand from -L (anatomical right).
       if (!isRight) {
-        wrist = F.pt(0.254, 0.082, -0.028);
+        wrist = F.pt(0.254, 0.094, -0.026);
         X = mul(F.U, -1); // radial (+X) up toward reed (index = l1)
-        Y = unit(add(mul(F.F, -0.78), mul(F.N, 0.62)));
+        Y = unit(add(mul(F.F, -0.76), mul(F.N, 0.65)));
         Z = unit(cross(X, Y));
         if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
       } else {
-        wrist = F.pt(0.406, -0.082, -0.030);
+        wrist = F.pt(0.406, -0.096, -0.026);
         X = mul(F.U, -1); // radial (+X) up toward reed (index = r1)
-        Y = unit(add(mul(F.F, 0.78), mul(F.N, 0.62)));
+        Y = unit(add(mul(F.F, 0.76), mul(F.N, 0.65)));
         Z = unit(cross(X, Y));
         if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
       }
@@ -194,58 +194,60 @@ window.WoodwindEngine = (() => {
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     const palmPos = hpt([0, 0.035, 0]);
     const K = kind === 'flute' ? FLUTE_KEYS : OBOE_KEYS;
-    const liftN = 0.013, pressDepth = 0.0032;
+    const liftN = 0.011, pressDepth = kind === 'flute' ? 0.0024 : 0.0025, padOff = kind === 'flute' ? 0.0026 : 0.0023;
 
-    const keyPt = (spec, press, extraU = 0) => F.pt(spec[0] + extraU, spec[1], spec[2] + (1 - press) * liftN - press * pressDepth);
+    const keyPt = (spec, press, extraU = 0, lift = liftN, extraL = 0, extraN = 0) => F.pt(spec[0] + extraU, spec[1] + extraL, spec[2] + (1 - press) * lift - press * pressDepth + padOff + extraN);
     let fingerTargets, thumbTarget, bendHint, thumbHint;
+    bendHint = Z;
     if (kind === 'flute') {
       if (!isRight) {
         fingerTargets = [
           { pt: keyPt(K.l1, keys.l1), p: keys.l1 },
           { pt: keyPt(K.l2, keys.l2), p: keys.l2 },
           { pt: keyPt(K.l3, keys.l3), p: keys.l3 },
-          { pt: keyPt(K.l4, keys.l4), p: keys.l4 },
+          { pt: keyPt(K.l4, keys.l4, 0, 0.007, 0, 0.0012), p: keys.l4 },
         ];
-        thumbTarget = F.pt(K.th[0], K.th[1] - (1 - keys.th) * 0.008, K.th[2] - (1 - keys.th) * 0.004);
-        bendHint = add(mul(F.N, 1.0), mul(F.F, -0.4));
+        thumbTarget = F.pt(K.th[0], K.th[1] - 0.011 - (1 - keys.th) * 0.004, K.th[2] - 0.008 - (1 - keys.th) * 0.004);
         thumbHint = add(mul(F.F, -1), mul(F.N, -0.5));
       } else {
-        const r4spec = keys.r4c > 0.5 ? K.r4c : keys.r4cs > 0.5 ? K.r4cs : K.r4eb;
-        const r4p = Math.max(keys.r4eb, keys.r4c, keys.r4cs);
+        const wC = keys.r4c, wCs = keys.r4cs, wEb = clamp(1 - wC - wCs, 0, 1);
+        const r4spec = [0, 1, 2].map(j => wEb * K.r4eb[j] + wC * K.r4c[j] + wCs * K.r4cs[j]);
+        const r4p = clamp(keys.r4eb + keys.r4c + keys.r4cs, 0, 1);
+        const r4ExtraN = 0.0014 * wC + 0.0008 * wCs;
         fingerTargets = [
           { pt: keyPt(K.r1, keys.r1), p: keys.r1 },
           { pt: keyPt(K.r2, keys.r2), p: keys.r2 },
           { pt: keyPt(K.r3, keys.r3), p: keys.r3 },
-          { pt: keyPt(r4spec, r4p), p: r4p },
+          { pt: keyPt(r4spec, r4p, 0, liftN, 0, r4ExtraN), p: r4p },
         ];
         thumbTarget = F.pt(K.rth[0], K.rth[1], K.rth[2]);
-        bendHint = add(mul(F.N, 1.0), mul(F.F, 0.4));
         thumbHint = add(mul(F.F, 0.7), mul(F.N, -0.7));
       }
     } else {
       if (!isRight) {
         // Half-hole: roll LH1 downward (+0.0055 along U) to uncover top vent.
-        const l1Shift = keys.halfHole * 0.0055 - keys.oct2 * 0.006;
+        const l1Shift = keys.halfHole * 0.0055 - keys.oct2 * 0.0040;
+        const l1Lat = keys.oct2 * 0.0040;
         fingerTargets = [
-          { pt: keyPt(K.l1, keys.l1, l1Shift), p: keys.l1 },
+          { pt: keyPt(K.l1, keys.l1, l1Shift, liftN, l1Lat), p: keys.l1 },
           { pt: keyPt(K.l2, keys.l2), p: keys.l2 },
           { pt: keyPt(K.l3, keys.l3), p: keys.l3 },
           { pt: keyPt(K.l4, keys.l4), p: keys.l4 },
         ];
-        thumbTarget = F.pt(K.oct1[0], K.oct1[1] + (1 - keys.oct1) * 0.004, K.oct1[2] - (1 - keys.oct1) * 0.006);
-        bendHint = add(mul(F.N, 1.0), mul(F.F, 0.35));
+        thumbTarget = F.pt(K.oct1[0], K.oct1[1] + (1 - keys.oct1) * 0.004, K.oct1[2] - 0.0115 - (1 - keys.oct1) * 0.004);
         thumbHint = add(mul(F.F, 0.8), mul(F.N, -0.6));
       } else {
-        const r4spec = keys.r4c > 0.5 ? K.r4c : keys.r4cs > 0.5 ? K.r4cs : K.r4eb;
-        const r4p = Math.max(keys.r4eb, keys.r4c, keys.r4cs);
+        const wC = keys.r4c, wCs = keys.r4cs, wEb = clamp(1 - wC - wCs, 0, 1);
+        const r4spec = [0, 1, 2].map(j => wEb * K.r4eb[j] + wC * K.r4c[j] + wCs * K.r4cs[j]);
+        const r4p = clamp(keys.r4eb + keys.r4c + keys.r4cs, 0, 1);
+        const r4ExtraN = 0.0012 * wC + 0.0018 * wCs;
         fingerTargets = [
           { pt: keyPt(K.r1, keys.r1), p: keys.r1 },
           { pt: keyPt(K.r2, keys.r2), p: keys.r2 },
           { pt: keyPt(K.r3, keys.r3), p: keys.r3 },
-          { pt: keyPt(r4spec, r4p), p: r4p },
+          { pt: keyPt(r4spec, r4p, 0, liftN, 0, r4ExtraN), p: r4p },
         ];
         thumbTarget = F.pt(K.rth[0], K.rth[1], K.rth[2]);
-        bendHint = add(mul(F.N, 1.0), mul(F.F, -0.35));
         thumbHint = add(mul(F.F, -0.8), mul(F.N, -0.6));
       }
     }
@@ -304,7 +306,7 @@ window.WoodwindEngine = (() => {
     for (const [name, spec] of Object.entries(K)) {
       if (name === 'rth') continue;
       const press = k[name] || 0;
-      const pos = F.pt(spec[0], spec[1], spec[2] - press * 0.0032);
+      const pos = F.pt(spec[0], spec[1], spec[2] - press * 0.0024);
       const rad = name.startsWith('r4') || name === 'l4' ? 0.0062 : 0.0085;
       R.oriented('sphere', pos, [rad, 0.0025, rad], press > 0.5 ? [.96, .84, .52] : silverBright, 0.85, F.U, F.N, F.F);
     }
@@ -330,7 +332,7 @@ window.WoodwindEngine = (() => {
     for (const [name, spec] of Object.entries(K)) {
       if (name === 'rth') continue;
       const press = k[name] || 0;
-      const pos = F.pt(spec[0], spec[1], spec[2] - press * 0.0030);
+      const pos = F.pt(spec[0], spec[1], spec[2] - press * 0.0025);
       const rad = name.startsWith('r4') || name === 'l4' || name.startsWith('oct') ? 0.0055 : 0.0075;
       const col = (name === 'l1' && k.halfHole > 0.5) ? [.98, .75, .42] : press > 0.5 ? [.96, .84, .52] : silverBright;
       R.oriented('sphere', pos, [rad, 0.0022, rad], col, 0.85, F.U, F.N, F.F);

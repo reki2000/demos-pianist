@@ -20,7 +20,8 @@ const low={28:'24',29:'4',30:'23',31:'12',32:'1',33:'2',34:'0',35:'24',36:'4'};
 for(const [m,label]of Object.entries(low))assert.equal(D.label(+m),label);
 report.valvePatterns=[...new Set(Array.from({length:38},(_,i)=>D.label(28+i)))];
 assert(report.valvePatterns.some(s=>s.includes('4')));
-const skins=[ViolinFingerSkin.create(false,true,true,true),ViolinFingerSkin.create(false,true,false,true)];
+const skins=[ViolinFingerSkin.create(false,true,true,true,3),ViolinFingerSkin.create(false,true,false,true,3)];
+skins[0].thumb.skinBaseT=.90;skins[1].thumb.skinBaseT=.90;skins[0].fingerSkinBaseT=.18;skins[1].fingerSkinBaseT=.18;
 function checkState(S) {
   const contact=dist(S.geom.mouthpieceTip,E.LIPS);
   const faceLips=[S.head.pos[0],S.head.pos[1]-.074*.107/.148,S.head.pos[2]-.113*.090/.128];
@@ -40,6 +41,10 @@ function checkState(S) {
       report.maxFingertipErrMm=Math.max(report.maxFingertipErrMm,tip*1000);
       assert(tip<.002,`side ${side} finger ${f+1}: ${tip*1000} mm`);
       assert.equal(fg.target,targets[f]);
+      const u0=K.unit(K.sub(fg.points[1],fg.points[0])),u1=K.unit(K.sub(fg.points[2],fg.points[1]));
+      const al=K.dot(K.unit(K.cross(u0,u1)),K.mul(H.basis[0],side===1?-1:1));
+      assert(al>.45,`side ${side} finger ${f+1}: bend misaligned (${al})`);
+      assert(fg.angles[1]*180/Math.PI<105,`side ${side} finger ${f+1}: PIP saturated`);
     }
     for(let j=0;j<3;j++) {
       const err=Math.abs(dist(H.thumb[j],H.thumb[j+1])-E.THUMB_LEN[j]);

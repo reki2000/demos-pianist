@@ -9,8 +9,8 @@ window.ViolinFingerSkin = (() => {
   const circle=new Float64Array(SIDES*2);
   for(let j=0;j<SIDES;j++){const a=(j+.5)*2*Math.PI/SIDES;circle[j*2]=Math.cos(a);circle[j*2+1]=Math.sin(a);}
   const bowSections=[[0,-.12],[0,0],[0,.45],[0,.88],[0,1],[1,.18],[1,.62],[1,.88],[1,1],[2,.45],[2,1],[2,1]];
-  function create(bow=false,joined=false,mirrored=false,thumbWeb=false){
-    const count=bow||joined?5:4,surface=joined?window.HandSurface.create(bow,count*PER_FINGER,mirrored,thumbWeb):null,vertices=count*PER_FINGER+(surface?surface.vertices:0);
+  function create(bow=false,joined=false,mirrored=false,thumbWeb=false,wristRings=1){
+    const count=bow||joined?5:4,surface=joined?window.HandSurface.create(bow,count*PER_FINGER,mirrored,thumbWeb,wristRings):null,vertices=count*PER_FINGER+(surface?surface.vertices:0);
     const topology=[];
     const triangle=(a,b,c)=>{topology.push(a,b,c);};
     for(let f=0;f<count;f++){
@@ -22,7 +22,7 @@ window.ViolinFingerSkin = (() => {
       for(let j=0;j<SIDES;j++){const k=(j+1)%SIDES;if(!joined)triangle(base+RINGS*SIDES,base+j,base+k);triangle(base+RINGS*SIDES+1,base+(RINGS-1)*SIDES+k,base+(RINGS-1)*SIDES+j);}
     }
     if(surface)topology.push(...surface.indices);
-    const bridgeTriangles=surface?surface.sockets.reduce((n,r)=>n+r.length+8,0)+surface.wrist.length+96:0;
+    const bridgeTriangles=surface?surface.sockets.reduce((n,r)=>n+r.length+8,0)+surface.wrist.length+96+(surface.wristRings-1)*16:0;
     const indices=new Uint16Array(topology.length+bridgeTriangles*3);indices.set(topology);
     return {bow,count,surface,topology,thumb:{points:null,radii:[.009,.007,.007]},positions:new Float64Array(vertices*3),normals:new Float64Array(vertices*3),indices,data:new Float32Array(indices.length*6),directions:new Float64Array(9),lengths:new Float64Array(3)};
   }
@@ -49,7 +49,8 @@ window.ViolinFingerSkin = (() => {
       for(let r=0;r<RINGS;r++){
         const s=profile[r][0];let t=profile[r][1];
         if(r===RINGS-1)t=rounded?1+digit.radii[2]*Math.SQRT1_2/lengths[2]:1-Math.min(.0018,lengths[2]*.12)/lengths[2];
-        if(s===0&&digit.skinBaseT!==undefined)t=digit.skinBaseT+(1-digit.skinBaseT)*t;
+        const baseT=digit.skinBaseT!==undefined?digit.skinBaseT:(!bow&&f<4?state.fingerSkinBaseT:undefined);
+        if(s===0&&baseT!==undefined)t=baseT+(1-baseT)*t;
         const a=points[s],dx=dirs[s*3],dy=dirs[s*3+1],dz=dirs[s*3+2];
         let cx=a[0]+dx*lengths[s]*t,cy=a[1]+dy*lengths[s]*t,cz=a[2]+dz*lengths[s]*t;
         let tx=dx,ty=dy,tz=dz;

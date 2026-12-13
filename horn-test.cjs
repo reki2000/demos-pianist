@@ -42,8 +42,14 @@ const report = {
   meshStats: HE.meshStats(),
 };
 
-const skinL = ViolinFingerSkin.create(false, true, true, true);
-const skinR = ViolinFingerSkin.create(false, true, false, true);
+const K = Kin, palmarAlign = (fg, H, isR) => {
+  const u0 = K.unit(K.sub(fg.points[1], fg.points[0])), u1 = K.unit(K.sub(fg.points[2], fg.points[1]));
+  return K.dot(K.unit(K.cross(u0, u1)), K.mul(H.basis[0], isR ? -1 : 1));
+};
+const skinL = ViolinFingerSkin.create(false, true, true, true, 3);
+const skinR = ViolinFingerSkin.create(false, true, false, true, 3);
+skinL.thumb.skinBaseT = 0.90; skinR.thumb.skinBaseT = 0.90;
+skinL.fingerSkinBaseT = 0.18; skinR.fingerSkinBaseT = 0.18;
 
 assert(HD.songs.length >= 2, 'Expected at least 2 horn pieces');
 for (const song of HD.songs) {
@@ -78,6 +84,9 @@ for (const song of HD.songs) {
         }
         report.maxFingertipErrMm = Math.max(report.maxFingertipErrMm, fg.error * 1000);
         assert(fg.error < 0.002, `${song.id} ${isR ? 'R' : 'L'}F${f + 1} fingertip miss ${(fg.error * 1000).toFixed(2)} mm`);
+        const al = palmarAlign(fg, H, isR), pipDeg = fg.angles[1] * 180 / Math.PI;
+        assert(al > 0.45, `${song.id} ${isR ? 'R' : 'L'}F${f + 1} bend misaligned (${al.toFixed(2)})`);
+        assert(pipDeg < 105, `${song.id} ${isR ? 'R' : 'L'}F${f + 1} PIP saturated (${pipDeg.toFixed(1)} deg)`);
       }
       for (let j = 0; j < 3; j++) {
         const err = Math.abs(dist(H.thumb[j], H.thumb[j + 1]) - HE.THUMB_LEN[j]);

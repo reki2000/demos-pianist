@@ -196,32 +196,47 @@ window.HornEngine = (() => {
   const BELL_UP = unit(sub([0, 1, 0], mul(BELL_DIR, BELL_DIR[1])));
   const BELL_SIDE = unit(cross(BELL_UP, BELL_DIR));
 
+  // Right-hand cupped frame inside bell flare (shared by geometryAt and buildRightHand)
+  const WRIST_R = add(BELL_CENTER, add(mul(BELL_DIR, 0.018), add(mul(BELL_UP, -0.005), mul(BELL_SIDE, -0.0635))));
+  const BELL_YR = unit(add(mul(BELL_DIR, -0.94), add(mul(BELL_SIDE, 0.30), mul(BELL_UP, 0.16))));
+  const BELL_XR = unit(sub(BELL_UP, mul(BELL_YR, dot(BELL_UP, BELL_YR))));
+  const _bellZR0 = unit(cross(BELL_XR, BELL_YR));
+  const BELL_ZR = dot(cross(BELL_XR, BELL_YR), _bellZR0) < 0 ? mul(_bellZR0, -1) : _bellZR0;
+  const bellPt = p => add(WRIST_R, add(mul(BELL_XR, p[0]), add(mul(BELL_YR, p[1]), mul(BELL_ZR, p[2]))));
+
   // Rotary valve spatulas (anatomical left +X side of hoop) + Bb thumb trigger
   const VALVE_BASE = [
-    coilPt(2.92, 0.088, 0.024),
-    coilPt(3.16, 0.088, 0.024),
-    coilPt(3.40, 0.088, 0.024),
+    coilPt(2.90, 0.088, 0.044),
+    coilPt(3.15, 0.088, 0.044),
+    coilPt(3.40, 0.088, 0.044),
   ];
-  const VALVE_PK = coilPt(3.54, 0.090, 0.022); // pinky hook
-  const TRIGGER_BASE = coilPt(2.85, 0.118, -0.024);
+  const VALVE_PK = coilPt(3.65, 0.088, 0.046); // pinky hook
+  const TRIGGER_BASE = coilPt(2.82, 0.126, -0.008);
 
   function geometryAt(keys) {
     const k = keys || { tb: 0, v1: 0, v2: 0, v3: 0 };
     const pressDir = mul(CN, -1);
-    const v1 = add(VALVE_BASE[0], mul(pressDir, k.v1 * 0.012));
-    const v2 = add(VALVE_BASE[1], mul(pressDir, k.v2 * 0.012));
-    const v3 = add(VALVE_BASE[2], mul(pressDir, k.v3 * 0.012));
-    const trigger = add(TRIGGER_BASE, mul(CU, -k.tb * 0.010));
+    const v1 = add(VALVE_BASE[0], mul(pressDir, k.v1 * 0.010));
+    const v2 = add(VALVE_BASE[1], mul(pressDir, k.v2 * 0.010));
+    const v3 = add(VALVE_BASE[2], mul(pressDir, k.v3 * 0.010));
+    const trigger = add(TRIGGER_BASE, mul(CU, -k.tb * 0.008));
     const valvesCenter = mul(add(v1, add(v2, v3)), 1 / 3);
+    const leftTargets = [
+      add(v1, mul(CN, 0.0028)),
+      add(v2, mul(CN, 0.0028)),
+      add(v3, mul(CN, 0.0028)),
+      add(VALVE_PK, mul(CN, 0.0038)),
+      add(trigger, add(mul(CU, -0.009), mul(CN, -0.004))),
+    ];
 
-    // Right hand cupped gracefully inside the flared bell rim (radius ~0.145 m)
-    const bellHand = add(BELL_CENTER, add(mul(BELL_DIR, -0.055), mul(BELL_UP, 0.018)));
+    // Right hand cupped gracefully inside the flared bell rim (radius ~0.144 m)
+    const bellHand = bellPt([0, 0.065, -0.010]);
     const rightTargets = [
-      add(BELL_CENTER, add(mul(BELL_DIR, -0.070), add(mul(BELL_UP, 0.048), mul(BELL_SIDE, -0.016)))),
-      add(BELL_CENTER, add(mul(BELL_DIR, -0.076), add(mul(BELL_UP, 0.032), mul(BELL_SIDE, -0.020)))),
-      add(BELL_CENTER, add(mul(BELL_DIR, -0.076), add(mul(BELL_UP, 0.014), mul(BELL_SIDE, -0.020)))),
-      add(BELL_CENTER, add(mul(BELL_DIR, -0.070), add(mul(BELL_UP, -0.002), mul(BELL_SIDE, -0.018)))),
-      add(BELL_CENTER, add(mul(BELL_DIR, -0.048), add(mul(BELL_UP, 0.036), mul(BELL_SIDE, 0.006)))),
+      bellPt([0.025, 0.132, -0.022]),
+      bellPt([0.009, 0.142, -0.025]),
+      bellPt([-0.009, 0.136, -0.023]),
+      bellPt([-0.025, 0.120, -0.020]),
+      bellPt([0.034, 0.088, -0.019]),
     ];
     return {
       mouthpieceTip: LIPS.slice(),
@@ -231,7 +246,7 @@ window.HornEngine = (() => {
       valvesCenter,
       bellHand,
       bellMouth: BELL_CENTER.slice(),
-      leftTargets: [v1, v2, v3, VALVE_PK, trigger],
+      leftTargets,
       rightTargets,
     };
   }
@@ -286,38 +301,31 @@ window.HornEngine = (() => {
   }
 
   function buildLeftHand(geom) {
-    const wrist = add(geom.valvesCenter, [0.062, -0.008, 0.095]);
-    const Y = unit(sub(geom.valvesCenter, wrist));
+    const vc = mul(add(VALVE_BASE[0], add(VALVE_BASE[1], VALVE_BASE[2])), 1 / 3);
+    const wrist = add(vc, add(mul(CU, -0.102), add(mul(CV, -0.010), mul(CN, -0.012))));
+    const Y = unit(add(mul(CU, 0.82), mul(CN, 0.57)));
     const row = unit(sub(VALVE_BASE[0], VALVE_BASE[2]));
     const X = unit(sub(row, mul(Y, dot(row, Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const bend = add(mul(CN, -0.85), mul(CU, -0.50));
     const fingers = geom.leftTargets.slice(0, 4).map((pt, i) => ({
-      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bend),
+      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z),
       radii: FINGER_RADII_F[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(CU, -0.6), mul(CN, 0.8)));
+    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(CU, -0.7), mul(CN, -0.7)));
     return { model: 'horn', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
   function buildRightHand(geom) {
-    const wrist = add(BELL_CENTER, add(mul(BELL_DIR, -0.008), add(mul(BELL_UP, -0.022), mul(BELL_SIDE, 0.020))));
-    const Y = unit(add(mul(BELL_UP, 0.82), mul(BELL_DIR, -0.55)));
-    const X = unit(sub(BELL_DIR, mul(Y, dot(BELL_DIR, Y))));
-    let Z = unit(cross(X, Y));
-    if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
-    const basis = [X, Y, Z];
-    const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const bend = add(mul(BELL_SIDE, -0.85), mul(BELL_DIR, -0.45));
+    const basis = [BELL_XR, BELL_YR, BELL_ZR];
     const fingers = geom.rightTargets.slice(0, 4).map((pt, i) => ({
-      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bend),
+      ...solveFinger(bellPt(ROOT[i]), pt, FINGER_LEN[i], BELL_ZR),
       radii: FINGER_RADII_F[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(BELL_SIDE, -0.4), mul(BELL_DIR, 0.8)));
-    return { model: 'horn', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
+    const thumbInfo = solveFinger(bellPt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(BELL_ZR, 0.7), mul(BELL_XR, 0.7)));
+    return { model: 'horn', wrist: WRIST_R, palmPos: bellPt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
   function stateAt(P, t) {
@@ -369,12 +377,12 @@ window.HornEngine = (() => {
     // 3 rotary valve casings + animated spatulas + Bb thumb trigger
     const pressDir = mul(CN, -1), vp = [k.v1, k.v2, k.v3];
     for (let i = 0; i < 3; i++) {
-      const rotC = add(VALVE_BASE[i], mul(CU, -0.025));
+      const rotC = add(VALVE_BASE[i], add(mul(CU, 0.026), mul(CN, -0.018)));
       R.oriented('sphere', rotC, [0.016, 0.016, 0.010], brass, 0.90, CU, CV, CN);
       R.bone(rotC, g.valves[i], 0.0025, silver);
       R.oriented('sphere', g.valves[i], [0.006, 0.009, 0.0025], vp[i] > 0.5 ? [0.98, 0.86, 0.52] : silver, 0.85, CV, CU, CN);
     }
-    R.segment(VALVE_PK, add(VALVE_PK, mul(CU, -0.022)), 0.0035, brass, 'limb', 0.90);
+    R.segment(VALVE_PK, add(VALVE_PK, mul(CU, 0.022)), 0.0035, brass, 'limb', 0.90);
     R.bone(add(TRIGGER_BASE, mul(CN, 0.018)), g.trigger, 0.0030, silver);
     R.oriented('sphere', g.trigger, [0.008, 0.005, 0.003], k.tb > 0.5 ? [0.98, 0.86, 0.52] : silver, 0.85, CV, CN, CU);
   }

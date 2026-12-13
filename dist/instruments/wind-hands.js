@@ -63,21 +63,49 @@ window.WindHands = (() => {
     R.setFaceDetail?.(false);
   }
 
+  // Forearm/arm helper for wind/brass players: continuous HandSurface wrist bridge meets inside shirt cuff.
+  function oriented(R, shape, centre, scale, color, basis) {
+    if (R.oriented) R.oriented(shape, centre, scale, color, 0, ...basis);
+    else {
+      const [x, y0, z] = basis, sign = dot(cross(x, y0), z) < 0 ? -1 : 1, y = mul(y0, sign);
+      R.piece(shape, centre, [scale[0], scale[1] * sign, scale[2]], color, Math.atan2(y[2], z[2]), Math.asin(clamp(-x[2], -1, 1)), Math.atan2(x[1], x[0]));
+    }
+  }
+  function drawArm(R, A, H, colors) {
+    const { suit: sCol, shirt: cCol } = colors;
+    const basis = H.basis || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    oriented(R, 'joint', A.shoulder, [.050, .050, .050], sCol, basis);
+    R.segment(A.shoulder, A.elbow, .047, sCol, 'limb');
+    oriented(R, 'joint', A.elbow, [.046, .046, .046], sCol, basis);
+    const Y = unit(sub(A.wrist, A.elbow)), radial = H.basis ? H.basis[0] : [1, 0, 0];
+    let X = sub(radial, mul(Y, dot(radial, Y)));
+    if (Math.hypot(...X) < 1e-6) X = cross([0, 0, 1], Y);
+    X = unit(X);
+    const Z = cross(X, Y), cuff = sub(A.wrist, mul(Y, .050)), end = sub(A.wrist, mul(Y, .030));
+    const part = (shape, a, b, w, d, col) => oriented(R, shape, mul(add(a, b), .5), [w, Math.hypot(...sub(b, a)) * .5, d], col, [X, Y, Z]);
+    part('forearm', A.elbow, cuff, .044, .040, sCol);
+    part('bodyLimb', end, cuff, .025, .016, cCol);
+  }
+
   // Skinned hands; each model keeps its own skin pair per renderer.
   function handDrawer() {
     const handSkins = new WeakMap();
     return (R, S, female) => {
       let pair = handSkins.get(R);
       if (!pair) {
-        pair = [window.ViolinFingerSkin.create(false, true, true, true), window.ViolinFingerSkin.create(false, true, false, true)];
-        pair[0].thumb.skinBaseT = 0.65;
-        pair[1].thumb.skinBaseT = 0.65;
+        pair = [window.ViolinFingerSkin.create(false, true, true, true, 3), window.ViolinFingerSkin.create(false, true, false, true, 3)];
+        pair[0].thumb.skinBaseT = 0.90;
+        pair[1].thumb.skinBaseT = 0.90;
+        pair[0].fingerSkinBaseT = 0.18;
+        pair[1].fingerSkinBaseT = 0.18;
         handSkins.set(R, pair);
       }
       const tr = female ? THUMB_RADII_F : THUMB_RADII;
       pair[0].thumb.radii = tr; pair[1].thumb.radii = tr;
-      R.dynamicMesh(S.kind + '-hand-0', window.ViolinFingerSkin.update(pair[0], S.handL), skin);
-      R.dynamicMesh(S.kind + '-hand-1', window.ViolinFingerSkin.update(pair[1], S.handR), skin);
+      const hL = S.armL ? { ...S.handL, armDir: unit(sub(S.armL.wrist, S.armL.elbow)) } : S.handL;
+      const hR = S.armR ? { ...S.handR, armDir: unit(sub(S.armR.wrist, S.armR.elbow)) } : S.handR;
+      R.dynamicMesh(S.kind + '-hand-0', window.ViolinFingerSkin.update(pair[0], hL), skin);
+      R.dynamicMesh(S.kind + '-hand-1', window.ViolinFingerSkin.update(pair[1], hR), skin);
     };
   }
 
@@ -105,9 +133,9 @@ window.WindHands = (() => {
       R.segment(neckBase, neckTop, 0.035, skin);
     }
     drawHead(R, H, female, hairCol, { brows: true, roll: c.roll, ears: c.ears });
-    // Arms (shared BowHand.drawArm with unified .044 forearm!)
-    window.BowHand.drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
-    window.BowHand.drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
+    // Arms (continuous wrist bridge meets inside cuff)
+    drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
+    drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
     c.hands(R, S, female);
     c.instrument(R, S);
   }
@@ -134,5 +162,5 @@ window.WindHands = (() => {
     return drawUpperBody(R, S, female, gown, c);
   }
 
-  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, lash, pearl, drawHead, handDrawer, drawPlayer };
+  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, lash, pearl, drawHead, drawArm, handDrawer, drawPlayer };
 })();

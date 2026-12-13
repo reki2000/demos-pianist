@@ -38,18 +38,18 @@ window.TromboneEngine = (() => {
     const slideTip = F.pt(slideS + BOW_OFFSET_S, SLIDE_L, BRACE_N);
     const bellMouth = F.pt(0.46, 0.068, 0.028);
     const leftTargets = [
-      F.pt(0.060, -0.026, 0.004),
-      F.pt(0.080, -0.030, -0.014),
-      F.pt(0.097, -0.030, -0.026),
-      F.pt(0.112, -0.022, -0.034),
-      F.pt(0.068, 0.024, 0.018),
+      F.pt(0.079,  -0.022,  0.009),
+      F.pt(0.0833, -0.032, -0.020),
+      F.pt(0.0833, -0.032, -0.035),
+      F.pt(0.0833, -0.030, -0.050),
+      F.pt(0.059,   0.024,  0.025),
     ];
     const rightTargets = [
-      F.pt(slideS + 0.010, SLIDE_L + 0.006, -0.008),
-      F.pt(slideS + 0.010, SLIDE_L + 0.006, -0.024),
-      F.pt(slideS + 0.008, SLIDE_L + 0.004, -0.042),
-      F.pt(slideS + 0.003, SLIDE_L + 0.002, -0.056),
-      F.pt(slideS - 0.012, SLIDE_L - 0.002, -0.012),
+      F.pt(slideS + 0.0080, SLIDE_L + 0.002, -0.0155),
+      F.pt(slideS + 0.0066, SLIDE_L + 0.003, -0.0300),
+      F.pt(slideS + 0.0066, SLIDE_L + 0.003, -0.0420),
+      F.pt(slideS + 0.0066, SLIDE_L + 0.001, -0.0520),
+      F.pt(slideS - 0.0125, SLIDE_L - 0.005, -0.0220),
     ];
     return { slideGrip, slideTip, bellMouth, leftTargets, rightTargets };
   }
@@ -137,36 +137,34 @@ window.TromboneEngine = (() => {
   }
 
   function buildLeftHand(F, geom) {
-    const wrist = F.pt(0.088, 0.066, -0.050);
-    const X = mul(F.U, -1);
-    const Y = unit(add(mul(F.F, -0.68), mul(F.N, 0.73)));
+    const wrist = F.pt(0.034, 0.056, -0.064);
+    const Y = unit(add(mul(F.U, 0.56), add(mul(F.F, -0.68), mul(F.N, 0.48))));
+    const X = unit(sub(F.N, mul(Y, dot(F.N, Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const bend = add(mul(F.N, -0.45), mul(F.F, -0.85));
     const fingers = geom.leftTargets.slice(0, 4).map((pt, i) => ({
-      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bend),
+      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z),
       radii: FINGER_RADII[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(F.N, 0.8), mul(F.F, -0.5)));
+    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(Z, 0.5), mul(F.U, -0.8)));
     return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
   function buildRightHand(F, slideS, geom) {
-    const wrist = F.pt(slideS - 0.068, -0.106, -0.042);
-    const Y = unit(add(mul(F.U, 0.74), add(mul(F.F, 0.64), mul(F.N, 0.20))));
+    const wrist = F.pt(slideS - 0.068, -0.104, -0.044);
+    const Y = unit(add(mul(F.U, 0.68), add(mul(F.F, 0.68), mul(F.N, 0.26))));
     const X = unit(sub(F.N, mul(Y, dot(F.N, Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const bend = add(mul(F.U, 0.45), mul(F.F, 0.88));
     const fingers = geom.rightTargets.slice(0, 4).map((pt, i) => ({
-      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bend),
+      ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z),
       radii: FINGER_RADII[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(F.U, -0.5), mul(F.F, 0.85)));
+    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(F.U, -0.85), mul(F.N, 0.52)));
     return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 

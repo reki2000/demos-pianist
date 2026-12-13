@@ -18,7 +18,7 @@ window.BassoonEngine = (() => {
   const U = unit([0, -0.975, -0.22]);                // bore direction: down the wing joint
   const LAT = [1, 0, 0];
   const N = unit(cross(LAT, U));                     // out of the tone holes, toward the audience
-  const BELL_L = 0.052, BELL_N = 0.048;              // axis of column B in (l, n)
+  const BELL_L = 0.060, BELL_N = 0.052;              // axis of column B in (l, n)
   const WING_END = 0.62, BOOT_END = 0.80, BELL_TOP = -0.125;
 
   const rWing = s => 0.0135 + 0.0150 * clamp(s / WING_END, 0, 1);
@@ -34,15 +34,16 @@ window.BassoonEngine = (() => {
 
   // ---- Keywork layout (instrument-local s, l, n) ----
   const HOLE_S = { L: [0.090, 0.124, 0.158], R: [0.300, 0.336, 0.372] };
-  const LP_KEYS = { 'G#': [0.190, -0.006], 'C#': [0.197, 0.001], 'Eb': [0.204, 0.008] };
-  const RP_KEYS = { 'C#': [0.396, -0.009], 'Eb': [0.403, -0.003], 'E': [0.410, 0.003], 'F#': [0.417, 0.009] };
+  const LP_KEYS = { 'G#': [0.184, 0.009], 'C#': [0.194, 0.010], 'Eb': [0.204, 0.009] };
+  const RP_KEYS = { 'C#': [0.394, -0.010], 'Eb': [0.404, -0.012], 'E': [0.414, -0.012], 'F#': [0.424, -0.010] };
   const LT_KEYS = { w: 0.080, a: 0.098, c: 0.116, d: 0.134, D: 0.148, C: 0.162, B: 0.176, Bb: 0.190 };
   const RT_KEYS = { e: 0.312, 'f#': 0.332, ab: 0.352, bb: 0.372 };
   const THUMB_BACK = { L: [0.014, -0.011], R: [-0.014, -0.011] };   // (l, n) of the thumb levers
-  const REST = { L: [0.120, 0.020, -0.004], R: [0.342, -0.020, -0.004] };
-  const LIFT = 0.012, PINKY_LIFT = 0.006, PRESS = 0.003;
+  const thumbBackN = s => -(rWing(s) + 0.0050);
+  const REST = { L: [0.120, 0.020, thumbBackN(0.120)], R: [0.342, -0.020, thumbBackN(0.342)] };
+  const LIFT = 0.0085, PINKY_LIFT = 0.0055, PRESS = 0.0022;
 
-  const holeN = s => rWing(s) + 0.002;
+  const holeN = s => rWing(s) + 0.0020;
 
   // ---- Keys ----
   const ZERO_KEYS = () => ({ h: [0, 0, 0, 0, 0, 0], lp: 0, lpPos: [0.197, 0, 0], rp: 0, rpPos: [0.410, 0, 0], lt: 0, ltPos: REST.L.slice(), rt: 0, rtPos: REST.R.slice(), ltLift: 0, rtLift: 0 });
@@ -52,10 +53,10 @@ window.BassoonEngine = (() => {
     if (!fg) return k;
     for (let i = 0; i < 3; i++) { k.h[i] = fg.lh[i]; k.h[3 + i] = fg.rh[i]; }
     const lpl = fg.lp ? LP_KEYS[fg.lp] : LP_KEYS['C#'], rpl = fg.rp ? RP_KEYS[fg.rp] : RP_KEYS['E'];
-    k.lp = fg.lp ? 1 : 0; k.lpPos = [lpl[0], lpl[1], rWing(lpl[0]) + 0.004];
-    k.rp = fg.rp ? 1 : 0; k.rpPos = [rpl[0], rpl[1], rWing(rpl[0]) + 0.004];
-    if (fg.lt) { k.lt = 1; k.ltPos = [LT_KEYS[fg.lt], THUMB_BACK.L[0], THUMB_BACK.L[1]]; }
-    if (fg.rt) { k.rt = 1; k.rtPos = [RT_KEYS[fg.rt], THUMB_BACK.R[0], THUMB_BACK.R[1]]; }
+    k.lp = fg.lp ? 1 : 0; k.lpPos = [lpl[0], lpl[1], rWing(lpl[0]) + 0.0065];
+    k.rp = fg.rp ? 1 : 0; k.rpPos = [rpl[0], rpl[1], rWing(rpl[0]) + 0.0065];
+    if (fg.lt) { k.lt = 1; k.ltPos = [LT_KEYS[fg.lt], THUMB_BACK.L[0], thumbBackN(LT_KEYS[fg.lt])]; }
+    if (fg.rt) { k.rt = 1; k.rtPos = [RT_KEYS[fg.rt], THUMB_BACK.R[0], thumbBackN(RT_KEYS[fg.rt])]; }
     return k;
   }
 
@@ -70,13 +71,14 @@ window.BassoonEngine = (() => {
 
   // Single source of truth for every contact point and landmark; drawing and hand IK both read it.
   function geometryAt(F, keys) {
-    const pad = (s, l, n, press, lift = LIFT) => F.pt(s, l, n + (1 - press) * lift - press * PRESS);
-    const left = [0, 1, 2].map(i => pad(HOLE_S.L[i], 0, holeN(HOLE_S.L[i]), keys.h[i]));
-    left.push(pad(keys.lpPos[0], keys.lpPos[1], keys.lpPos[2], keys.lp, PINKY_LIFT));
-    const right = [0, 1, 2].map(i => pad(HOLE_S.R[i], 0, holeN(HOLE_S.R[i]), keys.h[3 + i]));
-    right.push(pad(keys.rpPos[0], keys.rpPos[1], keys.rpPos[2], keys.rp, PINKY_LIFT));
+    const padHole = (s, press) => F.pt(s, 0, holeN(s) + 0.0020 + (1 - press) * LIFT);
+    const padKey = (pos, press) => F.pt(pos[0], pos[1], pos[2] - press * PRESS + 0.0032 + (1 - press) * PINKY_LIFT);
+    const left = [0, 1, 2].map(i => padHole(HOLE_S.L[i], keys.h[i]));
+    left.push(padKey(keys.lpPos, keys.lp));
+    const right = [0, 1, 2].map(i => padHole(HOLE_S.R[i], keys.h[3 + i]));
+    right.push(padKey(keys.rpPos, keys.rp));
     // Thumbs reach the back levers from the player's side: pressing moves toward the tube (+N).
-    const thumb = (pos, press, lift) => F.pt(pos[0], pos[1], pos[2] - (1 - press) * 0.008 + press * 0.002 - lift);
+    const thumb = (pos, press, lift) => F.pt(pos[0], pos[1], pos[2] + press * PRESS - (1 - press) * 0.005 - 0.0090 - lift);
     const leftThumb = thumb(keys.ltPos, keys.lt, keys.ltLift), rightThumb = thumb(keys.rtPos, keys.rt, keys.rtLift);
     const bocalTip = F.pt(REED_TIP[0], REED_TIP[1], REED_TIP[2]);
     const bocalSocket = F.pt(0.008);
@@ -168,13 +170,13 @@ window.BassoonEngine = (() => {
     const L = F.F;
     let wrist, X, Y, Z;
     if (!isRight) {
-      wrist = F.pt(0.165 + 0.30 * (keys.ltPos[0] - 0.135), 0.084, -0.040);
+      wrist = F.pt(0.160 + 0.18 * (keys.ltPos[0] - 0.135), 0.088, -0.036);
       X = mul(F.U, -1);
       Y = unit(add(mul(L, -0.78), mul(F.N, 0.62)));
       Z = unit(cross(X, Y));
       if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     } else {
-      wrist = F.pt(0.352 + 0.30 * (keys.rtPos[0] - 0.342), -0.086, -0.040);
+      wrist = F.pt(0.360 + 0.12 * (keys.rtPos[0] - 0.342), -0.090, -0.032);
       X = mul(F.U, -1);
       Y = unit(add(mul(L, 0.78), mul(F.N, 0.62)));
       Z = unit(cross(X, Y));
@@ -184,7 +186,7 @@ window.BassoonEngine = (() => {
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     const targets = isRight ? geom.right : geom.left;
     const press = isRight ? [keys.h[3], keys.h[4], keys.h[5], keys.rp] : [keys.h[0], keys.h[1], keys.h[2], keys.lp];
-    const bendHint = add(mul(F.N, 1.0), mul(L, isRight ? -0.35 : 0.35));
+    const bendHint = Z;
     const thumbHint = add(mul(L, isRight ? -0.8 : 0.8), mul(F.N, -0.6));
     const fingers = targets.map((pt, i) => {
       const f = solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bendHint);
@@ -277,8 +279,8 @@ window.BassoonEngine = (() => {
     R.oriented('sphere', pt(0.40, BELL_L, BELL_N), [0.004, rLong(0.40) + 0.002, rLong(0.40) + 0.002], silverBright, 0.9, ...ax);
 
     // Keywork: key rods and posts along both columns, decorative key cups on the long joint
-    for (const side of [-0.011, 0.011]) {
-      R.bone(pt(0.02, side, rWing(0.02) + 0.003), pt(0.46, side, rWing(0.46) + 0.003), 0.0016, silverBright);
+    for (const side of [-0.018, 0.018]) {
+      R.bone(pt(0.02, side, rWing(0.02) + 0.002), pt(0.46, side, rWing(0.46) + 0.002), 0.0016, silverBright);
     }
     R.bone(pt(0.60, BELL_L - 0.012, BELL_N + rLong(0.6) + 0.003), pt(0.06, BELL_L - 0.012, BELL_N + rLong(0.06) + 0.003), 0.0016, silverBright);
     R.bone(pt(0.60, BELL_L + 0.012, BELL_N + rLong(0.6) + 0.003), pt(0.06, BELL_L + 0.012, BELL_N + rLong(0.06) + 0.003), 0.0016, silverBright);
@@ -297,22 +299,22 @@ window.BassoonEngine = (() => {
     // Little-finger keys
     for (const [name, [s, l]] of Object.entries(LP_KEYS)) {
       const on = S.keys.lp > 0.5 && Math.abs(k.lpPos[0] - s) < 1e-4;
-      R.oriented('sphere', pt(s, l, rWing(s) + 0.004 - (on ? PRESS : 0)), [0.0050, 0.0020, 0.0042], on ? [0.98, 0.84, 0.50] : silverBright, 0.85, ...ax);
+      R.oriented('sphere', pt(s, l, rWing(s) + 0.0065 - (on ? PRESS : 0)), [0.0044, 0.0020, 0.0040], on ? [0.98, 0.84, 0.50] : silverBright, 0.85, ...ax);
     }
     for (const [name, [s, l]] of Object.entries(RP_KEYS)) {
       const on = k.rp > 0.5 && Math.abs(k.rpPos[0] - s) < 1e-4;
-      R.oriented('sphere', pt(s, l, rWing(s) + 0.004 - (on ? PRESS : 0)), [0.0050, 0.0020, 0.0042], on ? [0.98, 0.84, 0.50] : silverBright, 0.85, ...ax);
+      R.oriented('sphere', pt(s, l, rWing(s) + 0.0065 - (on ? PRESS : 0)), [0.0044, 0.0020, 0.0040], on ? [0.98, 0.84, 0.50] : silverBright, 0.85, ...ax);
     }
     // Thumb levers on the back of the wing / boot joint
     for (const [name, s] of Object.entries(LT_KEYS)) {
       const on = k.lt > 0.5 && Math.abs(k.ltPos[0] - s) < 1e-4;
-      const l = THUMB_BACK.L[0], n = THUMB_BACK.L[1] + (on ? PRESS : 0);
+      const l = THUMB_BACK.L[0], n = thumbBackN(s) + (on ? PRESS : 0);
       R.bone(pt(s, 0.006, -rWing(s) + 0.002), pt(s, l, n), 0.0020, silverBright);
       R.oriented('sphere', pt(s, l, n), [0.0075, 0.0030, 0.0055], on ? [0.98, 0.84, 0.50] : silver, 0.85, ...ax);
     }
     for (const [name, s] of Object.entries(RT_KEYS)) {
       const on = k.rt > 0.5 && Math.abs(k.rtPos[0] - s) < 1e-4;
-      const l = THUMB_BACK.R[0], n = THUMB_BACK.R[1] + (on ? PRESS : 0);
+      const l = THUMB_BACK.R[0], n = thumbBackN(s) + (on ? PRESS : 0);
       R.bone(pt(s, -0.006, -rWing(s) + 0.002), pt(s, l, n), 0.0020, silverBright);
       R.oriented('sphere', pt(s, l, n), [0.0095, 0.0030, 0.0065], on ? [0.98, 0.84, 0.50] : silver, 0.85, ...ax);
     }

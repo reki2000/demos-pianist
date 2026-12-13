@@ -21,17 +21,17 @@ window.BrassClarinetEngine = (() => {
   }
 
   const CLARINET_KEYS = {
-    reg: [0.205, 0.000, -0.014],
-    th:  [0.228, 0.000, -0.013],
-    l1:  [0.232, 0.000,  0.013],
-    l2:  [0.264, 0.000,  0.013],
-    l3:  [0.296, 0.000,  0.013],
-    l4:  [0.326, 0.013,  0.008],
-    r1:  [0.390, 0.000,  0.014],
-    r2:  [0.422, 0.000,  0.014],
-    r3:  [0.454, 0.000,  0.014],
-    pk:  [0.484, -0.014, 0.009],
-    rth: [0.420, -0.002, -0.015],
+    reg: [0.205, 0.000, -0.0165],
+    th:  [0.228, 0.000, -0.0150],
+    l1:  [0.232, 0.000,  0.0165],
+    l2:  [0.264, 0.000,  0.0165],
+    l3:  [0.296, 0.000,  0.0165],
+    l4:  [0.326, 0.015,  0.0110],
+    r1:  [0.390, 0.000,  0.0165],
+    r2:  [0.422, 0.000,  0.0165],
+    r3:  [0.454, 0.000,  0.0165],
+    pk:  [0.484, -0.015, 0.0110],
+    rth: [0.420, -0.002, -0.0190],
   };
 
   function plan(kind, song) {
@@ -90,31 +90,33 @@ window.BrassClarinetEngine = (() => {
     if (P.kind === 'trumpet') {
       // Left hand grips valve casing from +L; Right hand fingers 1-3 sit atop pistons 1-3
       const buildH = isRight => {
-        const wrist = isRight ? F.pt(0.245, -0.072, 0.018) : F.pt(0.235, 0.074, -0.055);
-        const X = mul(F.U, -1);
-        const Y = isRight ? unit(add(mul(F.F, 0.80), mul(F.N, 0.60))) : unit(add(mul(F.F, -0.82), mul(F.N, 0.57)));
+        const wrist = isRight ? F.pt(0.248, -0.098, 0.036) : F.pt(0.194, 0.072, -0.052);
+        const Y = isRight
+          ? unit(add(mul(F.F, 0.80), mul(F.N, 0.60)))
+          : unit(add(mul(F.U, 0.68), add(mul(F.F, -0.60), mul(F.N, 0.42))));
+        const X = isRight ? mul(F.U, -1) : unit(sub(F.N, mul(Y, dot(F.N, Y))));
         let Z = unit(cross(X, Y));
         if (!isRight && dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
         if (isRight && dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
         const basis = [X, Y, Z];
         const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
         const targets = isRight
-          ? [F.pt(0.215, 0, 0.068 - keys.v1 * 0.014), F.pt(0.242, 0, 0.068 - keys.v2 * 0.014), F.pt(0.269, 0, 0.068 - keys.v3 * 0.014), F.pt(0.296, -0.012, 0.052)]
-          : [F.pt(0.215, -0.016, -0.012), F.pt(0.242, -0.016, -0.016), F.pt(0.269, -0.016, -0.016), F.pt(0.292, -0.014, -0.014)];
-        const thTgt = isRight ? F.pt(0.205, -0.016, 0.012) : F.pt(0.215, 0.018, 0.010);
-        const bend = isRight ? add(F.N, mul(F.F, -0.4)) : add(mul(F.N, -0.7), mul(F.F, -0.7));
-        const fingers = targets.map((pt, i) => ({ ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bend), radii: FINGER_RADII[i] }));
-        const th = solveFinger(hpt(ROOT[4]), thTgt, THUMB_LEN, mul(F.N, -1));
-        return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: th.points };
+          ? [F.pt(0.215, 0, 0.0728 - keys.v1 * 0.014), F.pt(0.242, 0, 0.0728 - keys.v2 * 0.014), F.pt(0.269, 0, 0.0728 - keys.v3 * 0.014), F.pt(0.296, 0.000, 0.068)]
+          : [F.pt(0.280, 0.004, -0.009), F.pt(0.2798, 0.002, -0.026), F.pt(0.2795, 0.003, -0.041), F.pt(0.278, 0.007, -0.052)];
+        const thTgt = isRight ? F.pt(0.205, -0.0155, 0.022) : F.pt(0.215, 0.017, 0.016);
+        const thumbHint = isRight ? add(mul(F.N, -0.7), mul(F.F, -0.7)) : add(mul(Z, 0.6), mul(F.N, 0.8));
+        const fingers = targets.map((pt, i) => ({ ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z), radii: FINGER_RADII[i] }));
+        const th = solveFinger(hpt(ROOT[4]), thTgt, THUMB_LEN, thumbHint);
+        return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: th.points, thumbInfo: th };
       };
       handL = buildH(false); handR = buildH(true);
     } else {
       const K = CLARINET_KEYS;
-      const keyPt = (spec, p) => F.pt(spec[0], spec[1], spec[2] + (1 - p) * 0.012 - p * 0.003);
+      const keyPt = (spec, p) => F.pt(spec[0], spec[1], spec[2] + (1 - p) * 0.011 - p * 0.0025 + 0.0023);
       const buildH = isRight => {
-        const wrist = isRight ? F.pt(0.432, -0.082, -0.030) : F.pt(0.268, 0.082, -0.028);
+        const wrist = isRight ? F.pt(0.432, -0.096, -0.026) : F.pt(0.258, 0.094, -0.030);
         const X = mul(F.U, -1);
-        const Y = unit(add(mul(F.F, isRight ? 0.78 : -0.78), mul(F.N, 0.62)));
+        const Y = unit(add(mul(F.F, isRight ? 0.76 : -0.76), mul(F.N, 0.65)));
         let Z = unit(cross(X, Y));
         if (!isRight && dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
         if (isRight && dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
@@ -123,11 +125,14 @@ window.BrassClarinetEngine = (() => {
         const targets = isRight
           ? [keyPt(K.r1, keys.r1), keyPt(K.r2, keys.r2), keyPt(K.r3, keys.r3), keyPt(K.pk, keys.pk)]
           : [keyPt(K.l1, keys.l1), keyPt(K.l2, keys.l2), keyPt(K.l3, keys.l3), keyPt(K.l4, 0)];
-        const thTgt = isRight ? F.pt(K.rth[0], K.rth[1], K.rth[2]) : F.pt(K.th[0] - keys.reg * 0.014, K.th[1], K.th[2] - (1 - keys.th) * 0.006);
-        const bend = add(F.N, mul(F.F, isRight ? -0.35 : 0.35));
-        const fingers = targets.map((pt, i) => ({ ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bend), radii: FINGER_RADII_F[i] }));
+        const active = clamp(keys.th + keys.reg - keys.th * keys.reg, 0, 1);
+        const thS = K.th[0] + keys.reg * (0.214 - K.th[0] + keys.th * (0.2240 - 0.214));
+        const thBaseN = K.th[2] + keys.reg * (-0.0154 - K.th[2]) + active * 0.0025 + keys.reg * keys.th * 0.0011;
+        const thN = thBaseN - 0.0082 - (1 - active) * 0.005;
+        const thTgt = isRight ? F.pt(K.rth[0], K.rth[1], K.rth[2]) : F.pt(thS, 0, thN);
+        const fingers = targets.map((pt, i) => ({ ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z), radii: FINGER_RADII_F[i] }));
         const th = solveFinger(hpt(ROOT[4]), thTgt, THUMB_LEN, add(mul(F.F, isRight ? -0.8 : 0.8), mul(F.N, -0.6)));
-        return { model: 'clarinet', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: th.points };
+        return { model: 'clarinet', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: th.points, thumbInfo: th };
       };
       handL = buildH(false); handR = buildH(true);
     }
@@ -179,10 +184,13 @@ window.BrassClarinetEngine = (() => {
     }
     R.bone(F.pt(0.18, 0.014, 0.005), F.pt(0.52, 0.015, 0.005), 0.0018, silver);
     R.bone(F.pt(0.18, -0.014, 0.005), F.pt(0.52, -0.015, 0.005), 0.0018, silver);
+    const regPress = k.reg || 0;
+    R.bone(F.pt(0.205, 0, K.reg[2] + 0.002), F.pt(0.226, 0, -0.0154 + regPress * 0.0025), 0.0020, regPress > 0.5 ? [.96, .84, .52] : silver);
     for (const [name, spec] of Object.entries(K)) {
       if (name === 'rth') continue;
       const press = k[name] || 0;
-      const pos = F.pt(spec[0], spec[1], spec[2] - press * 0.003);
+      const sign = name === 'reg' || name === 'th' ? 1 : -1;
+      const pos = F.pt(spec[0], spec[1], spec[2] + sign * press * 0.0025);
       R.oriented('sphere', pos, [0.0072, 0.0022, 0.0072], press > 0.5 ? [.96, .84, .52] : silver, 0.85, F.U, F.N, F.F);
     }
   }
