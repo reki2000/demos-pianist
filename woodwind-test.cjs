@@ -44,8 +44,26 @@ const report = {
   drawChecks: 0,
 };
 
-const skinL = ViolinFingerSkin.create(false, true, true, true);
-const skinR = ViolinFingerSkin.create(false, true, false, true);
+const K = Kin, palmarAlign = (fg, H, isR) => {
+  const u0 = K.unit(K.sub(fg.points[1], fg.points[0])), u1 = K.unit(K.sub(fg.points[2], fg.points[1]));
+  return K.dot(K.unit(K.cross(u0, u1)), K.mul(H.basis[0], isR ? -1 : 1));
+};
+function assertClosedManifold(s) {
+  const edges = new Map(), used = new Set();
+  for (let i = 0; i < s.indices.length; i += 3) for (let k = 0; k < 3; k++) {
+    const a = s.indices[i + k], b = s.indices[i + (k + 1) % 3];
+    used.add(a);
+    const key = Math.min(a, b) + ':' + Math.max(a, b), e = edges.get(key) || [0, 0];
+    e[0]++; e[1] += a < b ? 1 : -1; edges.set(key, e);
+  }
+  for (const [cnt, w] of edges.values()) { assert.equal(cnt, 2); assert.equal(w, 0); }
+  assert.equal(used.size - edges.size + s.indices.length / 3, 2);
+}
+
+const skinL = ViolinFingerSkin.create(false, true, true, true, 3);
+const skinR = ViolinFingerSkin.create(false, true, false, true, 3);
+skinL.thumb.skinBaseT = 0.90; skinR.thumb.skinBaseT = 0.90;
+skinL.fingerSkinBaseT = 0.18; skinR.fingerSkinBaseT = 0.18;
 
 for (const [kind, songs] of [['flute', WOODWIND_SONGS.flute], ['oboe', WOODWIND_SONGS.oboe]]) {
   assert(songs.length >= 3, `Expected at least 3 songs for ${kind}`);
@@ -71,6 +89,9 @@ for (const [kind, songs] of [['flute', WOODWIND_SONGS.flute], ['oboe', WOODWIND_
           }
           report.maxFingertipErrMm = Math.max(report.maxFingertipErrMm, fg.error * 1000);
           assert(fg.error < 0.002, `${kind} ${song.id} ${isR ? 'R' : 'L'}F${f + 1} fingertip miss ${(fg.error * 1000).toFixed(2)} mm at t=${t.toFixed(2)}`);
+          const al = palmarAlign(fg, H, isR), pipDeg = fg.angles[1] * 180 / Math.PI;
+          assert(al > 0.45, `${kind} ${song.id} ${isR ? 'R' : 'L'}F${f + 1} bend misaligned (${al.toFixed(2)})`);
+          assert(pipDeg < 105, `${kind} ${song.id} ${isR ? 'R' : 'L'}F${f + 1} PIP saturated (${pipDeg.toFixed(1)} deg)`);
         }
         for (let j = 0; j < 3; j++) {
           const err = Math.abs(dist(H.thumb[j], H.thumb[j + 1]) - WE.THUMB_LEN[j]);
@@ -92,6 +113,7 @@ for (const [kind, songs] of [['flute', WOODWIND_SONGS.flute], ['oboe', WOODWIND_
       ViolinFingerSkin.update(skinL, S.handL);
       ViolinFingerSkin.update(skinR, S.handR);
       assert(skinL.data.every(Number.isFinite) && skinR.data.every(Number.isFinite));
+      if (report.skinChecks === 0) { assertClosedManifold(skinL); assertClosedManifold(skinR); }
       report.skinChecks += 2;
       report.samples++;
     }
@@ -120,6 +142,23 @@ for (const [kind, songs] of [['flute', WOODWIND_SONGS.flute], ['oboe', WOODWIND_
     assert.equal(faceOff, 1, `${kind} draw must disable face detail once`);
     assert(pieces > 40, `${kind} draw emitted too few primitives (${pieces})`);
     report.drawChecks++;
+  }
+}
+
+for (const kind of ['flute', 'oboe']) {
+  const P = window.WoodwindEngine.plan(kind, { notes: [[0, 0.9, 60, 80], [1.0, 0.9, 61, 80], [2.0, 0.9, 62, 80]], duration: 3.0 });
+  for (const [a, b] of [[0.93, 1.01], [1.93, 2.01]]) {
+    let prev = null;
+    for (let t = a; t <= b + 1e-9; t += 0.0005) {
+      const f = window.WoodwindEngine.stateAt(P, t).handR.fingers[3];
+      const pt = f.points[3];
+      assert(f.error < 0.002, `${kind} r4 error too high at t=${t.toFixed(4)}: ${f.error}`);
+      if (prev) {
+        const step = Math.hypot(pt[0] - prev[0], pt[1] - prev[1], pt[2] - prev[2]);
+        assert(step < 0.0015, `${kind} r4 discontinuity at t=${t.toFixed(4)}: ${step}`);
+      }
+      prev = pt;
+    }
   }
 }
 

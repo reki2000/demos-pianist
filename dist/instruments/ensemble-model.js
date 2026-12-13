@@ -46,7 +46,8 @@ window.EnsembleEngine = (() => {
     if (!R2) {
       R2 = {
         box: R.box, ball: R.ball, bone: R.bone, piece: R.piece, segment: R.segment,
-        oriented: R.oriented, mesh: R.mesh, dynamicMesh: R.dynamicMesh,
+        oriented: R.oriented, mesh: R.mesh, staticMesh: R.staticMesh,
+        dynamicMesh: R.dynamicMesh ? (k, d, c) => R.dynamicMesh(partId + ':' + k, d, c) : undefined,
         setFaceDetail: R.setFaceDetail,
         withTransform(inner, fn) {
           return R.withTransform(inner ? composeFrame(R2._seat, inner) : R2._seat, fn);
@@ -156,6 +157,11 @@ window.EnsembleEngine = (() => {
       else if (pt.kind === 'cello') { window.CelloMotion.plan(pt.song); partPlan = pt.song; }
       else if (pt.kind === 'guitar') partPlan = window.GuitarMotion.plan(pt.song);
       else if (pt.kind === 'flute' || pt.kind === 'oboe') partPlan = window.WoodwindEngine.plan(pt.kind, pt.song);
+      else if (pt.kind === 'clarinet' || pt.kind === 'trumpet') partPlan = window.BrassClarinetEngine.plan(pt.kind, pt.song);
+      else if (pt.kind === 'horn') partPlan = window.HornEngine.plan(pt.song);
+      else if (pt.kind === 'bassoon') partPlan = window.BassoonEngine.plan(pt.song);
+      else if (pt.kind === 'trombone') partPlan = window.TromboneEngine.plan(pt.song);
+      else if (pt.kind === 'tuba') partPlan = window.TubaEngine.plan(pt.song);
       else if (pt.kind === 'piano') partPlan = pt.song;
       return { ...pt, plan: partPlan, seatFrame: makeSeat(pt.seat) };
     });
@@ -296,6 +302,16 @@ window.EnsembleEngine = (() => {
         }
       } else if (pt.kind === 'flute' || pt.kind === 'oboe') {
         st = window.WoodwindEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'clarinet' || pt.kind === 'trumpet') {
+        st = window.BrassClarinetEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'horn') {
+        st = window.HornEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'bassoon') {
+        st = window.BassoonEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'trombone') {
+        st = window.TromboneEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'tuba') {
+        st = window.TubaEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'piano') {
         const active = [];
         for (const n of pt.song.notes) if (t >= n[0] && t <= n[0] + n[1]) active.push(n[2]);
@@ -321,13 +337,24 @@ window.EnsembleEngine = (() => {
           window.GuitarModel.drawPerformer(R2, state, S.time);
         } else if (part.kind === 'flute' || part.kind === 'oboe') {
           window.WoodwindEngine.draw(R2, state, opts);
+        } else if (part.kind === 'clarinet' || part.kind === 'trumpet') {
+          window.BrassClarinetEngine.draw(R2, state, opts);
+        } else if (part.kind === 'horn') {
+          window.HornEngine.draw(R2, state, opts);
+        } else if (part.kind === 'bassoon') {
+          window.BassoonEngine.draw(R2, state, opts);
+        } else if (part.kind === 'trombone') {
+          window.TromboneEngine.draw(R2, state, opts);
+        } else if (part.kind === 'tuba') {
+          window.TubaEngine.draw(R2, state, opts);
         } else if (part.kind === 'piano') {
           drawStagePiano(R2, state.active, S.time, opts);
         }
       });
-      // Music stands for strings & woodwinds (skip piano/guitar to keep sightlines clear)
-      if (part.kind !== 'piano' && part.kind !== 'guitar') {
-        drawStand(R, part.seat.x, part.seat.z, part.seat.yaw || 0);
+      // Music stands (skip piano/guitar/tuba to keep sightlines clear; offset trombone stand inside past extended slide)
+      if (part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba') {
+        const y = part.seat.yaw || 0, side = part.kind === 'trombone' ? 0.34 : 0;
+        drawStand(R, part.seat.x + side * Math.cos(y), part.seat.z - side * Math.sin(y), y);
       }
     }
   }

@@ -131,6 +131,34 @@ window.CinematicCamera=(()=>{
    shot('Stage · high reverse angle',7,[0,1.18,-.18],[2.1,1.10,1.0],null,1.6,1.95,-.24,-.10),
    shot('Trumpet · wide recital angle',6,[0,1.18,-.24],[.75,.25,-2.55],null,1.4,1.65,.20,.08),
   ],
+  horn:[
+   shot('French Horn · concert front',7,[0,1.18,-.26],[.65,.18,-2.35],null,1.4,1.60),
+   shot('Left shoulder · rotary valves',6,[.06,1.28,-.32],[.58,.24,-.52],'valves',.36,.36,.22,.10),
+   shot('Rear bell flare · right hand inside',6,[-.17,1.15,-.24],[-.75,-.09,.58],'bellHand',.44,.42,-.22,.10),
+   shot('Double horn coil · front detail',6,[-.03,1.24,-.33],[-.45,.16,-.82],'hands',.65,.55,.22,.08),
+   shot('Thumb trigger · Bb valve side',5,[.06,1.28,-.32],[.52,.16,.48],'left',.36,.36,-.22,.10),
+   shot('Hornist · embouchure & portrait',5,[0,1.54,-.14],[.85,.16,-.95],null,.72,.72,.22,-.08),
+   shot('Hornist · right three-quarter & bell',6,[-.12,1.24,-.22],[-1.55,.22,-.65],null,1.15,1.30,.24,.10),
+   shot('Bell mouth · low hero angle',5,[-.16,1.15,-.24],[-.42,-.26,-.78],'bellHand',.52,.48,-.22,.10),
+   shot('Over the hornist’s shoulder',7,[0,1.32,-.26],[.62,.52,.75],'hands',.85,.65,.22,.08),
+   shot('Left profile · valve cluster',6,[.05,1.30,-.24],[1.55,.18,-.45],null,1.10,1.25,-.24,.10),
+   shot('Stage · high reverse angle',7,[0,1.18,-.18],[2.05,1.10,1.05],null,1.60,1.95,-.24,-.10),
+   shot('French Horn · wide recital angle',6,[0,1.18,-.26],[-.80,.24,-2.55],null,1.45,1.65,.20,.08),
+  ],
+  trombone:[
+   shot('Trombone · concert front',7,[0,1.15,-.34],[-.72,.18,-2.45],null,1.4,1.60),
+   shot('Right-side profile · bell to slide tip',6,[-.03,1.43,-.45],[-1.45,.14,-.25],'slideGrip',1.15,.72,.20,.08),
+   shot('Slide grip · right hand work',6,[-.04,1.43,-.40],[-.62,.18,-.58],'slideGrip',.46,.42,-.24,.10),
+   shot('Brass bell & left-hand brace',5,[.06,1.48,-.46],[.75,.16,-.78],'left',.55,.52,.24,.08),
+   shot('Slide extension · high angle',7,[-.02,1.44,-.42],[-.35,.82,-.72],'hands',.85,.65,.22,.08),
+   shot('Bell flare · low hero angle',5,[.04,1.44,-.54],[.42,-.28,-.88],'bellMouth',.62,.50,-.22,.10),
+   shot('Trombonist · embouchure & portrait',5,[0,1.54,-.14],[.85,.14,-.95],null,.72,.75,.22,-.08),
+   shot('Over the trombonist’s shoulder',7,[0,1.46,-.35],[-.65,.45,.78],'hands',.90,.65,.22,.08),
+   shot('Outer slide bow · front detail',6,[-.03,1.38,-.78],[-.52,.20,-1.05],'slideGrip',.68,.55,.22,.10),
+   shot('Performer · left profile & counterweight',6,[.05,1.36,-.18],[1.65,.22,-.35],null,1.15,1.30,-.24,.10),
+   shot('Stage · high reverse angle',7,[0,1.18,-.20],[2.10,1.10,1.05],null,1.60,1.95,-.24,-.10),
+   shot('Trombone · wide concert hall',6,[0,1.18,-.30],[.85,.24,-2.65],null,1.50,1.70,.20,.08),
+  ],
   harp:[
    shot('Concert Harp · front three-quarter',7,[0,.82,-.38],[-1.15,.20,-2.65],null,1.7,1.85),
    shot('47 Strings · hands plucking',6,[-.04,1.02,-.44],[-.95,.18,-.68],null,.95,.95,.22,.08),
@@ -201,6 +229,62 @@ window.CinematicCamera=(()=>{
    shot('Front strings & soloist arc',6,[0,1.00,.10],[-.35,.42,-4.45],null,3.8,1.80,.18,.08),
    shot('All-Star Decet · wide concert',6,[0,.72,.45],[-.55,.65,-7.45],null,5.3,2.15,.16,.06),
   ],
+  bassoon:[
+   shot('Bassoon · concert front',7,[0,1.10,-.30],[-.55,.15,-2.70],null,1.5,1.9,.24,.10),
+   shot('Left hand · wing joint holes',6,[.06,1.22,-.24],[-.62,.18,-.85],'left',.50,.50,.22,.10),
+   shot('Left thumb · whisper & flick keys',6,[.03,1.24,-.22],[-.62,.04,.06],'leftThumb',.42,.42,-.24,.10),
+   shot('Right hand · boot joint',6,[-.08,1.02,-.30],[-.72,.16,-.90],'right',.55,.55,.24,.10),
+   shot('Bocal & double reed · embouchure',5,[0,1.52,-.14],[.58,.12,-.80],'bocalTip',.55,.55,-.22,.08),
+   shot('Bell & ivory ring · low hero angle',5,[.05,1.50,-.25],[.42,-.50,-1.05],'bellTop',.62,.62,.22,.10),
+   shot('Both hands · three-quarter front',7,[0,1.12,-.26],[-.80,.30,-1.10],'hands',.90,1.00,.22,.08),
+   shot('Boot U-turn · low angle',6,[.03,.78,-.38],[.90,-.05,-1.00],null,.80,.80,.22,.08),
+   shot('Bassoonist · left profile',6,[0,1.22,-.20],[1.80,.20,-.50],null,1.2,1.5,-.24,.10),
+   shot('Over the bassoonist’s shoulder',7,[0,1.15,-.30],[-.70,.50,1.30],null,1.0,1.3,.22,.08),
+   shot('Left thumb · back levers close-up',5,[.03,1.22,-.22],[-.58,.08,.04],'leftThumb',.40,.40,.24,.10),
+   shot('Bassoonist · diagonal full figure',6,[0,1.00,-.25],[1.20,.35,-3.00],null,1.4,1.9,.20,.08),
+  ],
+  tuba:[
+   shot('Concert chair · full front',7,[0,.74,-.12],[-.65,.18,-2.8],null,1.69,2.145,.22,.08),
+   shot('Four pistons · right fingers',6,[-.19,.83,-.33],[-.70,.22,-.72],'valves',.546,.546,.22,.08),
+   shot('Bell · low golden flare',5,[.205,1.405,-.285],[.65,-.38,-.85],'bellMouth',.845,.806,.22,.08),
+   shot('Left hand · supporting branch',6,[.24,.80,-.27],[.72,.20,-.68],'left',.52,.572,.22,.08),
+   shot('Mouthpiece · seated portrait',5,[0,1.22,-.10],[-.9,.14,-.9],null,.936,.845,.22,.08),
+   shot('Coils · overhead angle',7,[0,.95,-.25],[.60,1.05,-.90],null,1.43,1.365,.22,.08),
+   shot('Right profile · four valve reach',6,[-.1,.85,-.20],[-1.6,.24,-.45],null,1.755,2.34,.22,.08),
+   shot('Bell interior · high detail',5,[.205,1.405,-.285],[.55,.65,-.65],'bellMouth',.806,.806,.22,.08),
+   shot('Over the seated shoulder',7,[0,.78,-.20],[-.70,.65,.95],null,1.885,2.47,.22,.08),
+   shot('Bottom bow · low front',6,[0,.64,-.25],[.65,-.18,-1.35],null,1.365,1.365,.22,.08),
+   shot('Full performer · left profile',6,[0,.75,-.12],[1.8,.20,-.45],null,1.625,2.08,.22,.08),
+   shot('Concert chair · reverse hall',7,[0,.74,-.12],[1.25,.7,1.65],null,1.755,2.21,.22,.08),
+  ],
+  windquintet:[
+   shot('Wind Quintet · hall front',7,[0,.92,.12],[0,.46,-6.30],null,4.5,1.95,.16,.08),
+   shot('Flute & Oboe · woodwind soprano duet',6,[1.20,1.28,-.02],[1.30,.28,-2.15],null,1.8,1.20,.22,.10),
+   shot('Horn & Bassoon · low pair',6,[-1.22,1.22,-.02],[-1.35,.26,-2.20],null,1.8,1.25,.22,.10),
+   shot('Quintet · stage-left arc',6,[0,1.05,.18],[3.05,.62,-3.95],null,3.5,1.75,.18,.08),
+   shot('Clarinet · center soloist',6,[0,1.28,.98],[.65,.24,-1.85],null,1.25,1.15,.22,.10),
+   shot('Bassoon · reed & long joint',6,[-1.65,1.18,-.30],[-1.15,.22,-1.75],null,1.3,1.20,.22,.10),
+   shot('Quintet · overhead semicircle',6,[0,1.02,.18],[.40,2.95,-5.20],null,4.4,2.05,.16,.08),
+   shot('Flute · stage-left embouchure',5,[1.65,1.38,-.30],[1.05,.20,-1.65],null,1.2,1.15,.22,.10),
+   shot('Quintet · stage-right sweep',6,[0,1.05,.18],[-3.05,.62,-3.95],null,3.5,1.75,.18,.08),
+   shot('Behind the quintet · hall view',6,[0,1.12,.18],[.65,.95,3.65],null,3.8,1.85,.18,.08),
+   shot('Center woodwinds · Ob, Cl & Hn',6,[0,1.26,.56],[-.35,.32,-2.35],null,2.4,1.35,.22,.08),
+   shot('Wind Quintet · wide concert',6,[0,.94,.12],[-.55,.52,-6.55],null,4.6,2.00,.16,.06),
+  ],
+  brassquintet:[
+   shot('Brass Quintet · hall front',7,[0,.94,.14],[0,.46,-6.50],null,4.7,2.00,.16,.08),
+   shot('Trumpet I & II · high brass duet',6,[1.28,1.34,.02],[1.35,.28,-2.15],null,1.85,1.20,.22,.10),
+   shot('Horn & Trombone · golden bells',6,[-1.28,1.28,.02],[-1.45,.28,-2.25],null,1.9,1.25,.22,.10),
+   shot('Brass Quintet · stage-left arc',6,[0,1.05,.20],[3.15,.65,-4.10],null,3.7,1.80,.18,.08),
+   shot('BB♭ Tuba · center foundation',6,[0,.98,1.05],[.75,.28,-1.95],null,1.45,1.30,.22,.10),
+   shot('Trombone · seven-position slide',6,[-1.72,1.32,-.32],[-1.25,.22,-1.85],null,1.4,1.20,.22,.10),
+   shot('Brass Quintet · overhead semicircle',6,[0,1.02,.20],[.45,3.00,-5.30],null,4.6,2.10,.16,.08),
+   shot('Trumpet I · principal lead',5,[1.72,1.38,-.32],[1.05,.20,-1.65],null,1.25,1.15,.22,.10),
+   shot('Brass Quintet · stage-right sweep',6,[0,1.05,.20],[-3.15,.65,-4.10],null,3.7,1.80,.18,.08),
+   shot('Behind the brass · hall view',6,[0,1.12,.20],[.65,1.00,3.80],null,4.0,1.90,.18,.08),
+   shot('Center low brass · Tuba, Hn & Tb',6,[-.75,1.10,.36],[-.45,.34,-2.55],null,2.5,1.40,.22,.08),
+   shot('Brass Quintet · wide fanfare',6,[0,.96,.14],[-.55,.54,-6.75],null,4.8,2.05,.16,.06),
+  ],
  };
  function subjects(kind,pose){
   const point=p=>Array.isArray(p)?p:p&&[p.x,p.y,p.z];
@@ -208,10 +292,12 @@ window.CinematicCamera=(()=>{
   let left,right;
   if(kind==='piano'){left=centre(pose?.hands?.[1]);right=centre(pose?.hands?.[0]);}
   else if(kind==='guitar'){left=centre(pose?.hands?.[0])||point(pose?.wristL);right=centre(pose?.hands?.[1])||point(pose?.wristR);}
-  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'){left=centre(pose?.handL);right=centre(pose?.handR);}
+  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'||kind==='horn'||kind==='trombone'||kind==='bassoon'||kind==='tuba'){left=centre(pose?.handL);right=centre(pose?.handR);}
   else if(kind==='cello'){left=point(pose?.hand?.masses?.palm?.centre||pose?.leftArm?.wrist);right=centre(pose?.bowHand)||point(pose?.rightArm?.wrist);}
   const result={};if(left?.every(Number.isFinite))result.left=left;if(right?.every(Number.isFinite))result.right=right;
-  if(result.left&&result.right)result.hands=mul(add(left,right),.5);return result;
+  if(result.left&&result.right)result.hands=mul(add(left,right),.5);
+  if(pose?.cameraSubjects){for(const [k,v]of Object.entries(pose.cameraSubjects))if(Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))result[k]=v;}
+  return result;
  }
  function sample(kind,t,subjects={},options={}){
   const shots=C[kind];if(!shots)throw Error('Unknown cinematic instrument: '+kind);

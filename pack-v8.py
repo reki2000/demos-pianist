@@ -14,13 +14,13 @@ page=(root/'dist/index.html').read_text()
 page=page.replace('<link rel="stylesheet" href="style.css">','<style>'+(root/'dist/style.css').read_text()+'</style>')
 def inline(match):
  name=match[1]
- before='<script>window.PIANO_AUDIO_DATA='+json.dumps(encoded,separators=(',',':'))+';</script>' if name=='audio-manifest.js' else ''
+ before='<script data-source="piano-audio-data">window.PIANO_AUDIO_DATA='+json.dumps(encoded,separators=(',',':'))+';</script>' if name=='audio-manifest.js' else ''
  source=(root/'dist'/name).read_text().replace('</script','<\\/script')
- return before+'<script>'+source+'</script>'
+ return before+f'<script data-source="{name}">'+source+'</script>'
 script_tags=len(re.findall(r'<script src=',page))
 page=re.sub(r'<script src="([\w./-]+\.js)"></script>',inline,page)
 assert not re.search(r'<script src=|href="style.css"',page)
-assert page.count('<script>')==script_tags+1
+assert len(re.findall(r'<script(?:\s+data-source="[^"]+")?>',page))==script_tags+1
 html=root/'piano-recital-v8.html'
 html.write_text(page)
 

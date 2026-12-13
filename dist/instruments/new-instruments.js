@@ -46,9 +46,65 @@
     createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('viola', ctx, opts),
   };
 
-  window.TRUMPET_INSTRUMENT = bc('trumpet', 'Trumpet');
-  window.CLARINET_INSTRUMENT = bc('clarinet', 'Clarinet');
-  window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
-  window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');
-  window.PERCUSSION_INSTRUMENT = hbp('percussion', 'Percussion', 'treble');
+  if (window.BRASS_CLARINET_DATA && window.BrassClarinetEngine) {
+    window.TRUMPET_INSTRUMENT = bc('trumpet', 'Trumpet');
+    window.CLARINET_INSTRUMENT = bc('clarinet', 'Clarinet');
+  }
+  if (window.HornEngine && window.HORN_DATA) {
+    window.NewInstrumentsAudio.registerVoice('horn', window.HornEngine.playVoice);
+    window.HORN_INSTRUMENT = {
+      id: 'horn', label: 'Horn', songs: window.HORN_DATA.songs,
+      scoreConfig: { clef: 'treble', annotation: nt => nt?.label || '' },
+      plan: song => window.HornEngine.plan(song),
+      stateAt: (p, t) => window.HornEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.HornEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('horn', ctx, opts),
+    };
+  }
+  if (window.TromboneEngine && window.TROMBONE_DATA) {
+    window.TROMBONE_INSTRUMENT = {
+      id: 'trombone', label: 'Trombone', songs: window.TROMBONE_DATA.songs,
+      scoreConfig: { clef: 'bass', annotation: nt => nt?.label || '' },
+      plan: song => window.TromboneEngine.plan(song),
+      stateAt: (p, t) => window.TromboneEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.TromboneEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('trombone', ctx, opts),
+    };
+  }
+  if (window.BassoonEngine && window.BASSOON_DATA) {
+    window.NewInstrumentsAudio.registerVoice('bassoon', window.BassoonEngine.playVoice);
+    window.BASSOON_INSTRUMENT = {
+      id: 'bassoon', label: 'Bassoon', songs: window.BASSOON_DATA.songs,
+      scoreConfig: {
+        clef: 'bass',
+        annotation: nt => {
+          const f = nt?.fingering;
+          if (!f) return '';
+          const lh = (f.lt || '') + ((f.l1 ? '1' : '') + (f.l2 ? '2' : '') + (f.l3 ? '3' : '') + (f.lp ? '+' : ''));
+          const rh = (f.rt || '') + ((f.r1 ? '1' : '') + (f.r2 ? '2' : '') + (f.r3 ? '3' : '') + (f.rp ? '+' : ''));
+          return `${lh || '○'}|${rh || '○'}`;
+        },
+      },
+      plan: song => window.BassoonEngine.plan(song),
+      stateAt: (p, t) => window.BassoonEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.BassoonEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('bassoon', ctx, opts),
+    };
+  }
+  if (window.TubaEngine && window.TUBA_DATA) {
+    window.NewInstrumentsAudio.registerVoice('tuba', window.TubaEngine.playVoice);
+    window.TUBA_INSTRUMENT = {
+      id: 'tuba', label: 'Tuba', songs: window.TUBA_DATA.songs,
+      scoreConfig: { clef: 'bass', annotation: nt => nt?.label || '' },
+      plan: song => window.TubaEngine.plan(song),
+      stateAt: (p, t) => window.TubaEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.TubaEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('tuba', ctx, opts),
+    };
+  }
+  if (window.HARP_BASS_PERC_SONGS && window.HarpBassPercEngine) {
+    window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
+    window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');
+    window.PERCUSSION_INSTRUMENT = hbp('percussion', 'Percussion', 'treble');
+  }
 })();

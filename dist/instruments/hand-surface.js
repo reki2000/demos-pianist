@@ -3,7 +3,7 @@
 // deformation only fills the existing position array before shared normals.
 window.HandSurface=(()=>{
   const N=48,ROWS=8,LEFT_SCALE=[.038,.035,.013];
-  function create(bow,offset,mirrored=false,thumbWeb=false){
+  function create(bow,offset,mirrored=false,thumbWeb=false,wristRings=1){
     const points=[[0,0,1]],id=(r,j)=>r===0?0:r===ROWS?1+(ROWS-1)*N:1+(r-1)*N+(j+N)%N;
     for(let r=1;r<ROWS;r++)for(let j=0;j<N;j++){const a=j*2*Math.PI/N,b=r*Math.PI/ROWS;const x=Math.cos(a),y=Math.sin(a);points.push([Math.sin(b)*Math.sign(x)*Math.abs(x)**(2/2.6),Math.sin(b)*Math.sign(y)*Math.abs(y)**(2/2.6),Math.cos(b)]);}
     points.push([0,0,-1]);
@@ -29,7 +29,8 @@ window.HandSurface=(()=>{
       if(best<0)throw Error('Missing palm socket');sockets.push(loops.splice(best,1)[0].map(v=>mapping.get(v)));
     }
     if(loops.length!==1)throw Error('Missing wrist socket');
-    return {bow,offset,mirrored,thumbWeb,points:new Float64Array(used.flatMap(v=>points[v])),indices,sockets,wrist:loops[0].map(v=>mapping.get(v)),wristOffset:offset+used.length,vertices:used.length+49,seams:[],initialized:false};
+    const wristOffset=offset+used.length,wristCap=wristOffset+wristRings*8,socketOffset=wristCap+1;
+    return {bow,offset,mirrored,thumbWeb,points:new Float64Array(used.flatMap(v=>points[v])),indices,sockets,wrist:loops[0].map(v=>mapping.get(v)),wristOffset,wristRings,wristCap,socketOffset,vertices:used.length+wristRings*8+41,seams:[],initialized:false};
   }
   function stitch(indices,a,b){
     let i=0,j=0;while(i<a.length||j<b.length){const ai=a[i%a.length],bj=b[j%b.length];if(j===b.length||(i<a.length&&(i+1)/a.length<=(j+1)/b.length)){indices.push(ai,bj,a[(i+1)%a.length]);i++;}else{indices.push(ai,bj,b[(j+1)%b.length]);j++;}}
@@ -51,13 +52,18 @@ window.HandSurface=(()=>{
       }return loop.slice(start).concat(loop.slice(0,start));
     };
     for(let f=0;f<5;f++){
-      const a=surface.thumbWeb&&f===(surface.bow?0:4)?alignThumb(surface.sockets[f],f*98):rotate(surface.sockets[f],f*98),ring=Array.from({length:8},(_,j)=>surface.wristOffset+9+f*8+j);
+      const a=surface.thumbWeb&&f===(surface.bow?0:4)?alignThumb(surface.sockets[f],f*98):rotate(surface.sockets[f],f*98),ring=Array.from({length:8},(_,j)=>surface.socketOffset+f*8+j);
       surface.seams.push(a);stitch(indices,a,ring);stitch(indices,ring,Array.from({length:8},(_,j)=>f*98+j));
     }
     // Wrist ring points run in the reverse direction from finger roots.
-    const ring=Array.from({length:8},(_,j)=>surface.wristOffset+j);
-    stitch(indices,rotate(surface.wrist,ring[0]),ring);
-    for(let j=0;j<8;j++)indices.push(surface.wristOffset+8,ring[(j+1)%8],ring[j]);
+    const ring0=Array.from({length:8},(_,j)=>surface.wristOffset+j);
+    stitch(indices,rotate(surface.wrist,ring0[0]),ring0);
+    for(let m=1;m<surface.wristRings;m++){
+      const prev=Array.from({length:8},(_,j)=>surface.wristOffset+(m-1)*8+j),curr=Array.from({length:8},(_,j)=>surface.wristOffset+m*8+j);
+      stitch(indices,prev,curr);
+    }
+    const last=surface.wristOffset+(surface.wristRings-1)*8;
+    for(let j=0;j<8;j++)indices.push(surface.wristCap,last+(j+1)%8,last+j);
   }
   function update(surface,p,hand){
     const bow=surface.bow,O=hand.palmPos,B=hand.basis,S=hand.palmScale||LEFT_SCALE;
@@ -76,14 +82,27 @@ window.HandSurface=(()=>{
     // with its finger tubes by reflecting the local parameterization in Z.
     const parity=(B[0][1]*B[1][2]-B[0][2]*B[1][1])*B[2][0]+(B[0][2]*B[1][0]-B[0][0]*B[1][2])*B[2][1]+(B[0][0]*B[1][1]-B[0][1]*B[1][0])*B[2][2];
     if(parity<0&&!surface.mirrored)for(let i=0;i<surface.points.length;i+=3)for(let k=0;k<3;k++)p[surface.offset*3+i+k]-=2*B[2][k]*surface.points[i+2]*S[2];
-    const direction=bow?1:-1;
-    for(let j=0;j<8;j++){const a=(j+.5)*2*Math.PI/8;for(let k=0;k<3;k++)p[(surface.wristOffset+j)*3+k]=hand.wrist[k]+B[1][k]*direction*.009+B[0][k]*Math.cos(a)*.021+B[2][k]*Math.sin(a)*.014*(bow?1:-1)*(surface.mirrored?-1:1);}
-    for(let k=0;k<3;k++)p[(surface.wristOffset+8)*3+k]=hand.wrist[k]+B[1][k]*direction*.009;
+    const direction=bow?1:-1,signZ=direction*(surface.mirrored?-1:1);
+    if(surface.wristRings===1){
+      for(let j=0;j<8;j++){const a=(j+.5)*2*Math.PI/8;for(let k=0;k<3;k++)p[(surface.wristOffset+j)*3+k]=hand.wrist[k]+B[1][k]*direction*.009+B[0][k]*Math.cos(a)*.021+B[2][k]*Math.sin(a)*.014*signZ;}
+      for(let k=0;k<3;k++)p[surface.wristCap*3+k]=hand.wrist[k]+B[1][k]*direction*.009;
+    }else{
+      const K=window.Kin,Y0=B[1],Y1=hand.armDir||Y0,dotY=Math.max(-1,Math.min(1,Y0[0]*Y1[0]+Y0[1]*Y1[1]+Y0[2]*Y1[2])),theta=Math.acos(dotY);
+      const cr=[Y0[1]*Y1[2]-Y0[2]*Y1[1],Y0[2]*Y1[0]-Y0[0]*Y1[2],Y0[0]*Y1[1]-Y0[1]*Y1[0]],cn=Math.hypot(...cr),ax=cn>1e-6?cr.map(v=>v/cn):B[0];
+      const fracs=[.25,.70,1],dists=[.002,.016,.032],rx=[.0215,.0215,.0205],rz=[.0140,.0138,.0132];
+      for(let m=0;m<surface.wristRings;m++){
+        const frac=m<fracs.length?fracs[m]:1,dist=m<dists.length?dists[m]:.032,ang=theta*frac;
+        const Xm=theta>1e-4&&K?K.rotAxis(B[0],ax,ang):B[0],Ym=theta>1e-4&&K?K.rotAxis(Y0,ax,ang):Y0,Zm=theta>1e-4&&K?K.rotAxis(B[2],ax,ang):B[2];
+        const rxm=m<rx.length?rx[m]:.0205,rzm=m<rz.length?rz[m]:.0132;
+        for(let j=0;j<8;j++){const a=(j+.5)*2*Math.PI/8;for(let k=0;k<3;k++)p[(surface.wristOffset+m*8+j)*3+k]=hand.wrist[k]+Ym[k]*direction*dist+Xm[k]*Math.cos(a)*rxm+Zm[k]*Math.sin(a)*rzm*signZ;}
+      }
+      for(let k=0;k<3;k++)p[surface.wristCap*3+k]=hand.wrist[k]+Y1[k]*direction*.036;
+    }
   }
   function blendSockets(surface,p){
     for(let f=0;f<5;f++){const a=surface.seams[f];for(let j=0;j<8;j++){
       const t=j*a.length/8,i=Math.floor(t),w=t-i;
-      for(let k=0;k<3;k++)p[(surface.wristOffset+9+f*8+j)*3+k]=.45*((1-w)*p[a[i]*3+k]+w*p[a[(i+1)%a.length]*3+k])+.55*p[(f*98+j)*3+k];
+      for(let k=0;k<3;k++)p[(surface.socketOffset+f*8+j)*3+k]=.45*((1-w)*p[a[i]*3+k]+w*p[a[(i+1)%a.length]*3+k])+.55*p[(f*98+j)*3+k];
     }}
   }
   // Compress only the soft palm against the actual sloped fingerboard boxes.

@@ -4,7 +4,7 @@ Live demo: https://reki2000.github.io/demos-pianist/
 
 ![Cinematic view](docs/screenshots/cinematic.png)
 
-A WebGL 3D recital featuring 12 solo instruments and 2 chamber ensembles with synchronized audio, live scrolling score, and multi-angle concert cameras.
+A WebGL 3D recital featuring 16 solo instruments and 4 chamber ensembles with synchronized audio, live scrolling score, and multi-angle concert cameras.
 
 ## What You Can Play
 
@@ -20,7 +20,11 @@ A WebGL 3D recital featuring 12 solo instruments and 2 chamber ensembles with sy
 | **Flute** | 3 | Bach (*Badinerie*), Gluck (*Dance of the Blessed Spirits*), Debussy (*Syrinx*) |
 | **Oboe** | 3 | Marcello (*Oboe Concerto — Adagio*), Bach (*Sinfonia / Arioso*), Mozart (*Oboe Quartet in F*) |
 | **Clarinet** | 2 | Mozart (*Clarinet Concerto — Adagio*, *Clarinet Quintet — Allegro*) |
+| **Bassoon** | 2 | Mozart (*Bassoon Concerto in B♭ major* K. 191), Vivaldi (*Bassoon Concerto in E minor* RV 484) |
 | **Trumpet** | 2 | Clarke (*Prince of Denmark's March*), Haydn (*Trumpet Concerto — Finale*) |
+| **French Horn** | 2 | Mozart (*Horn Concerto No. 3 — Romanze* K. 447, *Horn Concerto No. 4 — Rondo* K. 495) |
+| **Trombone** | 2 | Guilmant (*Morceau Symphonique* Op. 88), Mozart (*Tuba Mirum* from *Requiem* K. 626) |
+| **Tuba** | 2 | Mussorgsky (*Pictures at an Exhibition — Bydło*), Berlioz (*Symphonie Fantastique — Dies Irae*) |
 | **Harp** | 2 | Bach (*Prelude in C Major*), Debussy (*Arabesque No. 1*) |
 | **Double Bass** | 2 | Saint-Saëns (*The Elephant*), Beethoven (*Symphony No. 9 — Bass Theme*) |
 | **Percussion** | 2 | Bach (*Invention No. 4* — Marimba), Beethoven (*Symphonic Timpani Fanfare* — 4 Copper Timpani) |
@@ -30,11 +34,13 @@ A WebGL 3D recital featuring 12 solo instruments and 2 chamber ensembles with sy
 | Ensemble | Performers | Repertoire |
 |---|---|---|
 | **String Quartet** | 4 players (Violin I, Violin II, Viola, Cello) | Mozart (*Eine kleine Nachtmusik*), Pachelbel (*Canon in D*) |
+| **Woodwind Quintet** | 5 players (Flute, Oboe, Clarinet, Horn, Bassoon) | Danzi (*Wind Quintet* Op. 56 No. 1), Reicha (*Wind Quintet* Op. 88 No. 2) |
+| **Brass Quintet** | 5 players (Trumpet I, Trumpet II, Horn, Trombone, Tuba) | Ewald (*Brass Quintet* Op. 5), Mouret (*Rondeau*) |
 | **All-Star Decet** | 10 players (Flute, Oboe, Guitar, Piano, 4 Violins, 2 Cellos) | Pachelbel (*Canon in D — Grand Decet*), Bach (*Brandenburg Concertino in G*) |
 
 ## Controls
 
-- **Instrument bar (top)**: Switch between any of the 12 solo instruments and 2 ensembles (selection is saved in the URL).
+- **Instrument bar (top)**: Switch between any of the 16 solo instruments and 4 ensembles (selection is saved in the URL).
 - **Transport**: Play/pause (`Space`), restart, seek bar, playback speed, and volume.
 - **Live Score**: Scrolls in sync with playback; collapses into an accordion bar for ensembles.
 - **Camera**: Cinematic (12 concert shots per mode), Hands, Portrait, Detail/Pedal, Wide, Free (drag to rotate, scroll/pinch to zoom), and Fullscreen.
