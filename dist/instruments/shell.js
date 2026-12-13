@@ -426,7 +426,7 @@ const ADAPTERS = {
     scoreHint: 'Gold notes are sounding · Jazz Quartet (Alto Sax · Grand Piano · Upright Pizz Bass · Jazz Drums) · Lead E♭ Alto Sax shown',
     shots: {
       auto: [{ eye: [0.22, 1.54, -5.70], at: [0.30, 0.92, 0.35], label: '01 / Jazz Quartet' }],
-      hands: { eye: [0.95, 1.75, -4.05], at: [0.32, 1.08, 0.08], label: 'Alto Sax & Grand Piano' },
+      hands: { eye: [-0.35, 3.45, -3.40], at: [0.42, 0.90, 0.12], label: 'Alto Sax & Grand Piano' },
       portrait: { eye: [0.15, 1.12, -1.10], at: [0.54, 0.98, 0.14], label: 'Upright Bass pizzicato' },
       detail: { eye: [-4.00, 1.68, -0.55], at: [-0.42, 0.90, 0.58], label: 'Bass & Drums rhythm section' },
       wide: { eye: [-0.25, 1.66, -5.85], at: [0.25, 0.94, 0.40], label: '01 / Jazz Club Stage' },
