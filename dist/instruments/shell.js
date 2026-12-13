@@ -64,6 +64,25 @@ function makeAdapter(o) {
 }
 const windWrists = st => ({ bow: st.armR.wrist, fin: st.armL.wrist, shB: st.armR.shoulder, shF: st.armL.shoulder });
 const transposedScores = new WeakMap();
+function drawTransposedScore(cv, song, plan, t, annotationFn) {
+  let scoreSong = song;
+  if (song.writtenTranspose) {
+    scoreSong = transposedScores.get(song);
+    if (!scoreSong) {
+      const tr = song.writtenTranspose;
+      scoreSong = { ...song, notes: song.notes.map(([s, d, p, v]) => [s, d, p + tr, v]) };
+      transposedScores.set(song, scoreSong);
+    }
+  }
+  window.StringScore.render(cv, {
+    song: scoreSong, t,
+    beatAt: s => s * song.bpm / 60,
+    signature: song.signatures[0],
+    fifths: song.writtenFifths ?? song.keySignature.fifths,
+    clefFor: () => 'treble',
+    ...(annotationFn ? { annotation: i => annotationFn(plan.notes[i]) } : {}),
+  });
+}
 const ADAPTERS = {
   guitar: {
     id: 'guitar', family: 'strings', trackPose: true, label: 'Guitar', performerLabel: 'GUITARIST', collection: 'THE GUITAR COLLECTION',
@@ -228,6 +247,25 @@ const ADAPTERS = {
       wide: { eye: [1.8, 1.65, -2.8], at: [0, 1.02, -0.20], label: '01 / Stage' },
     },
   }),
+  saxophone: makeAdapter({
+    id: 'saxophone', family: 'woodwinds', label: 'Saxophone', performerLabel: 'SAXOPHONIST', collection: 'THE SAXOPHONE COLLECTION', detailLabel: 'BELL', global: 'SAX_INSTRUMENT', wrists: windWrists,
+    scoreHint: 'Gold notes are sounding · E♭ Alto Saxophone · written in treble clef (+M6) · fingering below',
+    drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, window.SAX_INSTRUMENT.scoreConfig.annotation),
+    shots: {
+      auto: [{ eye: [0.55, 1.40, -2.60], at: [-0.02, 1.24, -0.25], label: '01 / Alto Saxophone' }],
+      hands: pose => {
+        const m = pose?.cameraSubjects ? [
+          (pose.cameraSubjects.left[0] + pose.cameraSubjects.right[0]) * 0.5,
+          (pose.cameraSubjects.left[1] + pose.cameraSubjects.right[1]) * 0.5,
+          (pose.cameraSubjects.left[2] + pose.cameraSubjects.right[2]) * 0.5,
+        ] : [-0.03, 1.20, -0.26];
+        return { eye: [m[0] + 0.56, m[1] + 0.22, m[2] - 0.80], at: m, label: 'Both hands on pearl keys' };
+      },
+      portrait: { eye: [0.68, 1.62, -0.96], at: [0, 1.50, -0.14], label: 'Neck, mouthpiece & embouchure' },
+      detail: { eye: [-0.56, 1.30, -1.22], at: [-0.10, 1.08, -0.34], label: 'J-bow & brass bell' },
+      wide: { eye: [-0.72, 1.44, -2.75], at: [-0.02, 1.22, -0.25], label: '01 / Stage' },
+    },
+  }),
   trumpet: makeAdapter({
     id: 'trumpet', family: 'brass', label: 'Trumpet', performerLabel: 'TRUMPETER', collection: 'THE TRUMPET COLLECTION', detailLabel: 'VALVES', global: 'TRUMPET_INSTRUMENT', wrists: windWrists,
     scoreHint: 'Gold notes are sounding · 3-valve piston fingering below (0 = open, 1/2/3 = valves)',
@@ -257,25 +295,7 @@ const ADAPTERS = {
   horn: makeAdapter({
     id: 'horn', family: 'brass', label: 'Horn', performerLabel: 'HORNIST', collection: 'THE FRENCH HORN COLLECTION', detailLabel: 'BELL', global: 'HORN_INSTRUMENT', wrists: windWrists,
     scoreHint: 'Gold notes are sounding · F/B♭ Double Horn · written in F (P5 above concert) · T = B♭ thumb trigger',
-    drawScore(cv, song, plan, t) {
-      let scoreSong = song;
-      if (song.writtenTranspose) {
-        scoreSong = transposedScores.get(song);
-        if (!scoreSong) {
-          const tr = song.writtenTranspose;
-          scoreSong = { ...song, notes: song.notes.map(([s, d, p, v]) => [s, d, p + tr, v]) };
-          transposedScores.set(song, scoreSong);
-        }
-      }
-      window.StringScore.render(cv, {
-        song: scoreSong, t,
-        beatAt: s => s * song.bpm / 60,
-        signature: song.signatures[0],
-        fifths: song.writtenFifths ?? song.keySignature.fifths,
-        clefFor: () => 'treble',
-        annotation: i => window.HORN_INSTRUMENT.scoreConfig.annotation(plan.notes[i]),
-      });
-    },
+    drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, window.HORN_INSTRUMENT.scoreConfig.annotation),
     shots: {
       auto: [{ eye: [0.65, 1.36, -2.61], at: [0, 1.18, -0.26], label: '01 / French Horn' }],
       hands: pose => {

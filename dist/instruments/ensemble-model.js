@@ -21,17 +21,20 @@ window.EnsembleEngine = (() => {
     };
   }
 
-  function composeFrame(A, B) {
-    const xformVec = v => [
+  function xformVec(A, v) {
+    return [
       A.U[0] * v[0] + A.V[0] * v[1] + A.W[0] * v[2],
       A.U[1] * v[0] + A.V[1] * v[1] + A.W[1] * v[2],
       A.U[2] * v[0] + A.V[2] * v[1] + A.W[2] * v[2],
     ];
+  }
+
+  function composeFrame(A, B) {
     return {
-      U: xformVec(B.U),
-      V: xformVec(B.V),
-      W: xformVec(B.W),
-      O: add(A.O, xformVec(B.O)),
+      U: xformVec(A, B.U),
+      V: xformVec(A, B.V),
+      W: xformVec(A, B.W),
+      O: add(A.O, xformVec(A, B.O)),
     };
   }
 
@@ -162,10 +165,12 @@ window.EnsembleEngine = (() => {
       else if (pt.kind === 'bassoon') partPlan = window.BassoonEngine.plan(pt.song);
       else if (pt.kind === 'trombone') partPlan = window.TromboneEngine.plan(pt.song);
       else if (pt.kind === 'tuba') partPlan = window.TubaEngine.plan(pt.song);
+      else if (pt.kind === 'saxophone' && window.SaxEngine) partPlan = window.SaxEngine.plan(pt.song);
       else if (pt.kind === 'piano') partPlan = pt.song;
       return { ...pt, plan: partPlan, seatFrame: makeSeat(pt.seat) };
     });
-    return { kind, song, parts, duration: song.duration };
+    const notes = song.notes.map(n => (Number.isInteger(n[5]) ? parts[n[4]]?.plan?.notes?.[n[5]] || null : null));
+    return { kind, song, parts, notes, duration: song.duration };
   }
 
   // ---- Natural Left-Hand Atlases (zero-LM reuse of precompiled solo hands!) ----
@@ -312,6 +317,8 @@ window.EnsembleEngine = (() => {
         st = window.TromboneEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'tuba') {
         st = window.TubaEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'saxophone' && window.SaxEngine) {
+        st = window.SaxEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'piano') {
         const active = [];
         for (const n of pt.song.notes) if (t >= n[0] && t <= n[0] + n[1]) active.push(n[2]);
@@ -319,7 +326,16 @@ window.EnsembleEngine = (() => {
       }
       return { part: pt, state: st };
     });
-    return { kind: P.kind, time: t, parts: partStates };
+    const cameraSubjects = {};
+    for (const { part, state } of partStates) {
+      cameraSubjects[part.id] = [part.seat.x || 0, 1.25, part.seat.z || 0];
+      if (state?.cameraSubjects) {
+        for (const [k, v] of Object.entries(state.cameraSubjects)) {
+          if (Array.isArray(v) && v.length === 3) cameraSubjects[`${part.id}_${k}`] = add(part.seatFrame.O, xformVec(part.seatFrame, v));
+        }
+      }
+    }
+    return { kind: P.kind, time: t, parts: partStates, cameraSubjects };
   }
 
   function draw(R, S) {
@@ -347,12 +363,14 @@ window.EnsembleEngine = (() => {
           window.TromboneEngine.draw(R2, state, opts);
         } else if (part.kind === 'tuba') {
           window.TubaEngine.draw(R2, state, opts);
+        } else if (part.kind === 'saxophone' && window.SaxEngine) {
+          window.SaxEngine.draw(R2, state, opts);
         } else if (part.kind === 'piano') {
           drawStagePiano(R2, state.active, S.time, opts);
         }
       });
-      // Music stands (skip piano/guitar/tuba to keep sightlines clear; offset trombone stand inside past extended slide)
-      if (part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba') {
+      // Music stands (skip piano/guitar/tuba or explicit stand:false to keep sightlines clear)
+      if (part.stand !== false && part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba') {
         const y = part.seat.yaw || 0, side = part.kind === 'trombone' ? 0.34 : 0;
         drawStand(R, part.seat.x + side * Math.cos(y), part.seat.z - side * Math.sin(y), y);
       }

@@ -102,6 +102,17 @@
       createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('tuba', ctx, opts),
     };
   }
+  if (window.SaxEngine && window.SAX_DATA) {
+    window.NewInstrumentsAudio.registerVoice('saxophone', window.SaxEngine.playVoice);
+    window.SAX_INSTRUMENT = {
+      id: 'saxophone', label: 'Alto Sax', songs: window.SAX_DATA.songs,
+      scoreConfig: { clef: 'treble', annotation: nt => nt?.label || '' },
+      plan: song => window.SaxEngine.plan(song),
+      stateAt: (p, t) => window.SaxEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.SaxEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('saxophone', ctx, opts),
+    };
+  }
   if (window.HARP_BASS_PERC_SONGS && window.HarpBassPercEngine) {
     window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
     window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');

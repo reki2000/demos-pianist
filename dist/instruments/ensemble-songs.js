@@ -27,21 +27,28 @@ window.ENSEMBLE_SONGS = (() => {
       const visualNotes = pd.kind === 'viola' ? pd.notes.map(([t, d, p, v]) => [t, d, p + 7, v]) : pd.notes;
       return {
         id: pd.id, role: pd.role, kind: pd.kind, seat: pd.seat, pan: pd.pan,
-        song: makePartSong(`${meta.id}-${pd.id}`, meta.bpm, meta.fifths, meta.num, meta.den, visualNotes, duration),
+        ...(pd.technique ? { technique: pd.technique } : {}),
+        ...(pd.stand !== undefined ? { stand: pd.stand } : {}),
+        ...(pd.writtenTranspose !== undefined ? { writtenTranspose: pd.writtenTranspose } : {}),
+        ...(pd.writtenFifths !== undefined ? { writtenFifths: pd.writtenFifths } : {}),
+        song: makePartSong(`${meta.id}-${pd.id}`, meta.bpm, meta.fifths, meta.num, meta.den, visualNotes, duration, pd.extra),
         audioNotes: pd.notes,
       };
     });
     const merged = [];
     parts.forEach((pt, idx) => {
-      for (const n of pt.audioNotes) merged.push([n[0], n[1], n[2], n[3], idx]);
+      pt.audioNotes.forEach((n, localIdx) => merged.push([n[0], n[1], n[2], n[3], idx, localIdx]));
     });
-    merged.sort((a, b) => a[0] - b[0] || a[4] - b[4]);
+    merged.sort((a, b) => a[0] - b[0] || a[4] - b[4] || a[5] - b[5]);
     const leadIdx = meta.leadPart || 0;
     return {
       id: meta.id, title: meta.title, composer: meta.composer, opus: meta.opus,
       bpm: meta.bpm, duration,
       signatures: [{ beat: 0, numerator: meta.num, denominator: meta.den }],
       keySignature: { fifths: meta.fifths },
+      ...(meta.writtenTranspose !== undefined ? { writtenTranspose: meta.writtenTranspose } : {}),
+      ...(meta.writtenFifths !== undefined ? { writtenFifths: meta.writtenFifths } : {}),
+      ...(meta.chords ? { chords: meta.chords } : {}),
       parts,
       notes: merged,
       scoreNotes: parts[leadIdx].audioNotes,
