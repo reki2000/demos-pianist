@@ -7,7 +7,7 @@ for(const [i,{name,code}] of entries.entries()){
  new vm.Script(code,{filename:name||('inline-'+i+'.js')});
  if(name){assert(!byName.has(name),'Duplicate inline script: '+name);byName.set(name,code);order.set(name,i);}
 }
-for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','piano-audio-data','audio-manifest.js','audio.js','instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/sax-songs.js','instruments/sax-model.js','instruments/drums-songs.js','instruments/drums-model.js','instruments/drums-score.js','instruments/quintet-songs.js','app.js','instruments/shell.js']){
+for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','piano-audio-data','audio-manifest.js','audio.js','instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/sax-songs.js','instruments/sax-model.js','instruments/drums-songs.js','instruments/drums-model.js','instruments/drums-score.js','instruments/quintet-songs.js','instruments/jazz-songs.js','app.js','instruments/shell.js']){
  assert(byName.has(req),'Missing inline script: '+req);
 }
 for(const beforeShell of ['app.js','instruments/new-instruments.js','instruments/staff-score.js']){
@@ -21,8 +21,12 @@ for(const [i,{name,code}] of entries.entries()){
  if(name&&skipDom.has(name))continue;
  vm.runInContext(code,c,{filename:name||('inline-'+i+'.js')});
 }
-for(const inst of ['TROMBONE_INSTRUMENT','HORN_INSTRUMENT','BASSOON_INSTRUMENT','TUBA_INSTRUMENT','SAX_INSTRUMENT','DRUMS_INSTRUMENT','WIND_QUINTET_INSTRUMENT','BRASS_QUINTET_INSTRUMENT','QUARTET_INSTRUMENT','ENSEMBLE_INSTRUMENT']){
+for(const inst of ['TROMBONE_INSTRUMENT','HORN_INSTRUMENT','BASSOON_INSTRUMENT','TUBA_INSTRUMENT','SAX_INSTRUMENT','DRUMS_INSTRUMENT','WIND_QUINTET_INSTRUMENT','BRASS_QUINTET_INSTRUMENT','JAZZ_QUARTET_INSTRUMENT','QUARTET_INSTRUMENT','ENSEMBLE_INSTRUMENT']){
  assert(c[inst],'Missing registered global after packed startup: '+inst);
+}
+for(const instName of ['SAX_INSTRUMENT','DRUMS_INSTRUMENT','JAZZ_QUARTET_INSTRUMENT']){
+ const inst=c[instName];assert(inst.songs.length>=2,'Expected >=2 songs on '+instName);
+ for(const song of inst.songs){const p=inst.plan(song);assert(p);const st=inst.stateAt(p,song.duration*0.35);assert(st);}
 }
 const manifest=c.PIANO_AUDIO_MANIFEST,data=c.PIANO_AUDIO_DATA;
 assert.equal(Object.keys(data).length,Object.keys(manifest.assets).length);

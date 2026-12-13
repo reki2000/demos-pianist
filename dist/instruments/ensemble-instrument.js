@@ -17,4 +17,5 @@
   window.ENSEMBLE_INSTRUMENT = makeEnsembleInstrument('ensemble', 'Chamber Decet');
   window.WIND_QUINTET_INSTRUMENT = makeEnsembleInstrument('windquintet', 'Wind Quintet');
   window.BRASS_QUINTET_INSTRUMENT = makeEnsembleInstrument('brassquintet', 'Brass Quintet');
+  window.JAZZ_QUARTET_INSTRUMENT = makeEnsembleInstrument('jazzquartet', 'Jazz Quartet');
 })();

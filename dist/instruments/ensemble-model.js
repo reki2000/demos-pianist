@@ -167,6 +167,7 @@ window.EnsembleEngine = (() => {
       else if (pt.kind === 'tuba') partPlan = window.TubaEngine.plan(pt.song);
       else if (pt.kind === 'saxophone' && window.SaxEngine) partPlan = window.SaxEngine.plan(pt.song);
       else if (pt.kind === 'drums' && window.DrumsEngine) partPlan = window.DrumsEngine.plan(pt.song);
+      else if (pt.kind === 'bass' && window.HarpBassPercEngine) partPlan = window.HarpBassPercEngine.plan('bass', { ...pt.song, technique: pt.technique || 'arco' });
       else if (pt.kind === 'piano') partPlan = pt.song;
       return { ...pt, plan: partPlan, seatFrame: makeSeat(pt.seat) };
     });
@@ -322,6 +323,8 @@ window.EnsembleEngine = (() => {
         st = window.SaxEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'drums' && window.DrumsEngine) {
         st = window.DrumsEngine.stateAt(pt.plan, t);
+      } else if (pt.kind === 'bass' && window.HarpBassPercEngine) {
+        st = window.HarpBassPercEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'piano') {
         const active = [];
         for (const n of pt.song.notes) if (t >= n[0] && t <= n[0] + n[1]) active.push(n[2]);
@@ -370,6 +373,8 @@ window.EnsembleEngine = (() => {
           window.SaxEngine.draw(R2, state, opts);
         } else if (part.kind === 'drums' && window.DrumsEngine) {
           window.DrumsEngine.draw(R2, state, opts);
+        } else if (part.kind === 'bass' && window.HarpBassPercEngine) {
+          window.HarpBassPercEngine.draw(R2, state);
         } else if (part.kind === 'piano') {
           drawStagePiano(R2, state.active, S.time, opts);
         }

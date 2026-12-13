@@ -70,7 +70,7 @@ function drawTransposedScore(cv, song, plan, t, annotationFn) {
     scoreSong = transposedScores.get(song);
     if (!scoreSong) {
       const tr = song.writtenTranspose;
-      scoreSong = { ...song, notes: song.notes.map(([s, d, p, v]) => [s, d, p + tr, v]) };
+      scoreSong = { ...song, notes: (song.scoreNotes || song.notes).map(([s, d, p, v]) => [s, d, p + tr, v]) };
       transposedScores.set(song, scoreSong);
     }
   }
@@ -418,6 +418,18 @@ const ADAPTERS = {
       portrait: { eye: [-1.65, 1.54, -2.20], at: [-1.25, 1.28, 0.02], label: 'Horn & Trombone' },
       detail: { eye: [0.35, 2.75, -4.25], at: [0, 0.98, 0.22], label: 'Tuba & Brass arc' },
       wide: { eye: [0, 1.48, -6.90], at: [0, 0.96, 0.14], label: '01 / Hall' },
+    },
+  }),
+  jazzquartet: makeAdapter({
+    id: 'jazzquartet', family: 'ensemble', trackPose: true, label: 'Jazz Quartet', performerLabel: 'QUARTET', collection: 'JAZZ QUARTET (4 PLAYERS)', detailLabel: 'RHYTHM', global: 'JAZZ_QUARTET_INSTRUMENT',
+    drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, null),
+    scoreHint: 'Gold notes are sounding · Jazz Quartet (Alto Sax · Grand Piano · Upright Pizz Bass · Jazz Drums) · Lead E♭ Alto Sax shown',
+    shots: {
+      auto: [{ eye: [0.22, 1.54, -5.70], at: [0.30, 0.92, 0.35], label: '01 / Jazz Quartet' }],
+      hands: { eye: [0.30, 1.56, -2.55], at: [0.55, 1.10, 0.15], label: 'Alto Sax & Grand Piano' },
+      portrait: { eye: [0.15, 1.12, -1.10], at: [0.54, 0.98, 0.14], label: 'Upright Bass pizzicato' },
+      detail: { eye: [-4.00, 1.68, -0.55], at: [-0.42, 0.90, 0.58], label: 'Bass & Drums rhythm section' },
+      wide: { eye: [-0.25, 1.66, -5.85], at: [0.25, 0.94, 0.40], label: '01 / Jazz Club Stage' },
     },
   }),
   ensemble: makeAdapter({

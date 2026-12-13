@@ -5,17 +5,19 @@ loadDist([
   'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
   'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model',
   'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
-  'ensemble-songs', 'quintet-songs', 'ensemble-model', 'ensemble-instrument',
-  'brass-clarinet-songs', 'brass-clarinet-model', 'trombone-songs', 'trombone-model', 'horn-songs', 'horn-model', 'bassoon-songs', 'bassoon-model', 'tuba-songs', 'tuba-model',
-  'new-instruments-audio', 'new-instruments',
+  'ensemble-songs', 'quintet-songs', 'brass-clarinet-songs', 'brass-clarinet-model', 'harp-bass-perc-songs', 'harp-bass-perc-model',
+  'trombone-songs', 'trombone-model', 'horn-songs', 'horn-model', 'bassoon-songs', 'bassoon-model', 'tuba-songs', 'tuba-model',
+  'sax-songs', 'sax-model', 'drums-songs', 'drums-model', 'jazz-songs',
+  'ensemble-model', 'ensemble-instrument', 'new-instruments-audio', 'new-instruments',
 ], 'instruments');
 
-const report = { quartetSongs: 0, ensembleSongs: 0, windquintetSongs: 0, brassquintetSongs: 0, maxPlayers: 0, drawPrimitives: {}, staticMeshes: {}, minSeatSpacingM: Infinity, minSpacingByKind: {}, audioChecks: 0 };
+const report = { quartetSongs: 0, ensembleSongs: 0, windquintetSongs: 0, brassquintetSongs: 0, jazzquartetSongs: 0, maxPlayers: 0, drawPrimitives: {}, staticMeshes: {}, minSeatSpacingM: Infinity, minSpacingByKind: {}, pizzChecks: 0, audioChecks: 0 };
 
 for (const [kind, inst, expectedPlayers] of [
   ['quartet', QUARTET_INSTRUMENT, 4],
   ['windquintet', WIND_QUINTET_INSTRUMENT, 5],
   ['brassquintet', BRASS_QUINTET_INSTRUMENT, 5],
+  ['jazzquartet', JAZZ_QUARTET_INSTRUMENT, 4],
   ['ensemble', ENSEMBLE_INSTRUMENT, 10],
 ]) {
   assert(inst.songs.length >= 2, `Expected >= 2 songs for ${kind}`);
@@ -54,8 +56,13 @@ for (const [kind, inst, expectedPlayers] of [
     };
     inst.draw(mockR, inst.stateAt(P, song.duration * 0.35));
     assert(prims > expectedPlayers * 25, `${song.id} emitted too few primitives (${prims})`);
-    if (kind === 'windquintet' || kind === 'brassquintet') {
-      assert(staticMeshes > 0, `${song.id} expected staticMesh calls for Horn/Tuba`);
+    if (kind === 'windquintet' || kind === 'brassquintet' || kind === 'jazzquartet') {
+      assert(staticMeshes > 0, `${song.id} expected staticMesh calls`);
+    }
+    if (kind === 'jazzquartet') {
+      assert([...dynKeys].some(k => k.startsWith('sax:')), `${song.id} missing namespaced sax dynamicMesh key`);
+      assert([...dynKeys].some(k => k.startsWith('upright:')), `${song.id} missing namespaced upright dynamicMesh key`);
+      assert([...dynKeys].some(k => k.startsWith('drums:')), `${song.id} missing namespaced drums dynamicMesh key`);
     }
     if (kind === 'brassquintet') {
       assert([...dynKeys].some(k => k.startsWith('tp1:')), `${song.id} missing namespaced tp1 dynamicMesh key`);
@@ -93,17 +100,18 @@ function mockAudioContext() {
   return {
     nodes, currentTime: 0, sampleRate: 44100, destination: {},
     createGain: () => node(), createBiquadFilter: () => node(), createOscillator: () => node(true),
-    createStereoPanner: () => node(), createDynamicsCompressor: () => node(),
+    createBufferSource: () => node(true), createBuffer: (_c, l) => ({ getChannelData: () => new Float32Array(l) }),
+    createPeriodicWave: () => ({}), createStereoPanner: () => node(), createDynamicsCompressor: () => node(),
   };
 }
 
-for (const inst of [WIND_QUINTET_INSTRUMENT, BRASS_QUINTET_INSTRUMENT]) {
+for (const inst of [WIND_QUINTET_INSTRUMENT, BRASS_QUINTET_INSTRUMENT, JAZZ_QUARTET_INSTRUMENT]) {
   const song = inst.songs[0], plan = inst.plan(song);
   for (const stopEarly of [false, true]) {
     const ctx = mockAudioContext(), voice = inst.createVoice(ctx), shared = ctx.nodes.length;
     song.parts.forEach((pt, idx) => {
       const sample = pt.audioNotes[0] || [0, 0.5, 60, 84];
-      const note = [sample[0], sample[1], sample[2], sample[3], idx];
+      const note = [sample[0], sample[1], sample[2], sample[3], idx, 0];
       voice.startNote(song, note, 0.1 + idx * 0.02, 1, plan.parts[idx]?.plan?.notes?.[0]);
     });
     const owned = ctx.nodes.slice(shared), sources = owned.filter(n => n.source);
@@ -168,6 +176,66 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
       assert(step < 0.0015, `Clarinet LH thumb jump ${(step * 1000).toFixed(2)} mm at t=${t.toFixed(4)}`);
     }
     prev = cur;
+  }
+}
+
+// Verify Upright Pizzicato Bass skips bow completely, preserves arco bow, and passes hand parity/PIP/digit intersection checks
+{
+  const segTri = (p0, p1, a, b, c) => {
+    const { sub, dot, cross } = Kin;
+    const e1 = sub(b, a), e2 = sub(c, a), d = sub(p1, p0), h = cross(d, e2), det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) return false;
+    const inv = 1 / det, s = sub(p0, a), u = inv * dot(s, h);
+    if (u < 1e-6 || u > 1 - 1e-6) return false;
+    const q = cross(s, e1), v = inv * dot(d, q), t = inv * dot(e2, q);
+    return v >= 1e-6 && u + v <= 1 - 1e-6 && t > 1e-6 && t < 1 - 1e-6;
+  };
+  const triTri = (a0, a1, a2, b0, b1, b2) => segTri(a0, a1, b0, b1, b2) || segTri(a1, a2, b0, b1, b2) || segTri(a2, a0, b0, b1, b2)
+    || segTri(b0, b1, a0, a1, a2) || segTri(b1, b2, a0, a1, a2) || segTri(b2, b0, a0, a1, a2);
+  const pizzSong = { id: 'pizz-test', bpm: 128, duration: 2.5, technique: 'pizz', notes: [[0, 0.45, 28, 90], [0.47, 0.45, 34, 88], [0.94, 0.45, 41, 92], [1.41, 0.45, 48, 86]] };
+  const arcoSong = { ...pizzSong, id: 'arco-test', technique: 'arco' };
+  const countBows = st => {
+    let bows = 0;
+    const R = { setFaceDetail() {}, box() {}, ball() {}, piece() {}, segment() {}, oriented() {}, dynamicMesh() {}, bone(_a, _b, r) { if (Math.abs(r - 0.0045) < 1e-5) bows++; } };
+    HarpBassPercEngine.draw(R, st);
+    return bows;
+  };
+  const pPlan = HarpBassPercEngine.plan('bass', pizzSong), aPlan = HarpBassPercEngine.plan('bass', arcoSong);
+  assert.equal(countBows(HarpBassPercEngine.stateAt(pPlan, 0.1)), 0, 'pizzicato bass must omit bow stick');
+  assert.equal(countBows(HarpBassPercEngine.stateAt(aPlan, 0.1)), 1, 'arco bass must keep bow stick');
+  const skL = ViolinFingerSkin.create(false, true, true, true), skR = ViolinFingerSkin.create(false, true, false, true);
+  const vlen = v => Math.hypot(...v);
+  for (const t of [0.05, 0.52, 0.99, 1.46]) {
+    const S = HarpBassPercEngine.stateAt(pPlan, t);
+    const nt = S.active[0];
+    assert(nt, `expected active bass note at t=${t}`);
+    assert(Math.abs(Kin.dot(Kin.cross(S.handL.basis[0], S.handL.basis[1]), S.handL.basis[2]) + 1) < 1e-4, 'pizz LH parity');
+    assert(Math.abs(Kin.dot(Kin.cross(S.handR.basis[0], S.handR.basis[1]), S.handR.basis[2]) - 1) < 1e-4, 'pizz RH parity');
+    const rArmDist = vlen(Kin.sub(S.handR.wrist, [-0.10, 1.34, -0.11]));
+    const lArmDist = vlen(Kin.sub(S.handL.wrist, [0.15, 1.39, 0.02]));
+    assert(rArmDist < 0.569, `pizz RH arm over-extended: ${rArmDist.toFixed(4)}m`);
+    assert(lArmDist < 0.549, `pizz LH arm over-extended: ${lArmDist.toFixed(4)}m`);
+    const strCenter = [0.196 + ((nt.string - 1.5) * 0.018) * 0.94, 0.90, -0.368];
+    const pluckDist = vlen(Kin.sub(S.handR.fingers[nt.i & 1].points[3], strCenter));
+    const thDist = vlen(Kin.sub(S.handR.thumb[3], [0.155, 0.938, -0.344]));
+    assert(pluckDist < 0.015, `pizz RH pluck finger off string: ${(pluckDist * 1000).toFixed(2)}mm`);
+    assert(thDist < 0.010, `pizz RH thumb off fingerboard edge: ${(thDist * 1000).toFixed(2)}mm`);
+    for (const [isR, H, sk] of [[false, S.handL, skL], [true, S.handR, skR]]) {
+      assert(H.thumbInfo.error < 0.001, `pizz ${isR ? 'R' : 'L'} thumb IK err ${(H.thumbInfo.error * 1000).toFixed(2)}mm`);
+      for (const fg of H.fingers) {
+        assert(fg.error < 0.001, `pizz ${isR ? 'R' : 'L'} finger IK err ${(fg.error * 1000).toFixed(2)}mm`);
+        const al = Kin.dot(Kin.unit(Kin.cross(Kin.unit(Kin.sub(fg.points[1], fg.points[0])), Kin.unit(Kin.sub(fg.points[2], fg.points[1])))), Kin.mul(H.basis[0], isR ? -1 : 1));
+        assert(al > 0.45, `pizz ${isR ? 'R' : 'L'} palmar align ${al}`);
+        assert(fg.angles[1] * 180 / Math.PI < 105, `pizz ${isR ? 'R' : 'L'} PIP`);
+      }
+      ViolinFingerSkin.update(sk, H);
+      const pos = sk.positions, idx = sk.indices, getP = v => [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], tris = [[], [], [], [], []];
+      for (let i = 0; i < idx.length; i += 3) { const tr = [idx[i], idx[i + 1], idx[i + 2]]; if (tr.every(v => v < 490)) tris[Math.floor(tr[0] / 98)].push(tr); }
+      for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) for (const ta of tris[a]) for (const tb of tris[b]) {
+        assert(!triTri(getP(ta[0]), getP(ta[1]), getP(ta[2]), getP(tb[0]), getP(tb[1]), getP(tb[2])), `pizz ${isR ? 'R' : 'L'} digits ${a}-${b} collide`);
+      }
+    }
+    report.pizzChecks++;
   }
 }
 

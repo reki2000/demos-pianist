@@ -313,6 +313,20 @@ window.CinematicCamera=(()=>{
    shot('Low kick resonant head · hero angle',5,[-.08,.38,-.58],[.65,.18,-1.55],'kick',.95,.78,.22,.08),
    shot('Jazz Kit · wide stage',6,[0,.72,-.35],[-.75,.52,-2.85],'kit',1.70,1.45,.20,.08),
   ],
+  jazzquartet:[
+   shot('Jazz Quartet · club front',7,[.30,.92,.35],[-.08,.62,-6.05],null,4.30,1.90,.18,.08),
+   shot('Alto Saxophone · lead soloist',6,[-.22,1.24,-.92],[-.48,.22,-1.35],'sax',.90,.95,.22,.10),
+   shot('Grand Piano · chord comping',6,[1.55,.98,.65],[-1.05,.58,-1.85],'piano',1.65,1.30,.20,.08),
+   shot('Upright Bass · walking pizzicato',6,[.55,1.00,.12],[-.45,.20,-1.28],'upright_pizz',.95,1.05,.22,.10),
+   shot('Jazz Drums · ride & snare groove',6,[-1.25,.90,.58],[.35,.48,-1.35],'drums_hands',1.05,.90,.20,.08),
+   shot('Jazz Drums · independent pedals',5,[-1.25,.22,.58],[.55,.30,.65],'drums_pedals',.85,.62,.20,.08),
+   shot('Rhythm section · Upright Bass & Drums',6,[-.42,.90,.58],[-3.58,.78,-1.13],null,2.60,1.40,.14,.06),
+   shot('Frontline · Alto Sax & Grand Piano',6,[.55,1.10,.15],[-.30,.46,-2.55],null,2.65,1.40,.20,.08),
+   shot('Quartet · overhead semicircle',6,[.22,.95,.40],[.30,2.80,-4.45],null,4.05,1.95,.18,.08),
+   shot('Stage left · Piano & Bass interplay',6,[1.05,1.02,.55],[2.15,.56,-2.55],null,2.75,1.50,.18,.08),
+   shot('Behind the quartet · late-night set',6,[.22,1.05,.40],[-.65,.95,3.25],null,3.60,1.75,.18,.08),
+   shot('Jazz Quartet · wide hall view',6,[.22,.94,.40],[-.45,.68,-5.90],null,4.35,1.95,.16,.06),
+  ],
  };
  function subjects(kind,pose){
   const point=p=>Array.isArray(p)?p:p&&[p.x,p.y,p.z];
