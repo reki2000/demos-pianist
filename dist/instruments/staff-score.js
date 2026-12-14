@@ -23,6 +23,54 @@ const CLEFS = {
   tenor:  { bottom: 29, glyph: '𝄡', name: 'tenor' },   // D3..E4, C clef on 4th line (dia 35)
   bass:   { bottom: 25, glyph: '𝄢', name: 'bass' },    // G2..A3
 };
+function drawClef(c, clef, x, top, gap, sc = 1, color = '#dfbe83') {
+  c.save();
+  c.translate(x, top + 2 * gap);
+  c.scale(sc, sc);
+  c.fillStyle = color;
+  c.strokeStyle = color;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  if (clef === 'treble') {
+    // G-clef: lower loop centered on G4 (+gap = +8), tall spire above staff, tail dot below
+    c.beginPath();
+    c.lineWidth = 2.0;
+    c.moveTo(1.5, 9);
+    c.bezierCurveTo(6.2, 8.5, 6.8, 2.5, 1.2, 2.0);
+    c.bezierCurveTo(-5.5, 1.8, -6.5, 13.8, 0.8, 15.2);
+    c.bezierCurveTo(7.2, 15.6, 8.2, 3.0, 0.6, -2.8);
+    c.bezierCurveTo(-5.0, -7.2, -3.6, -21.5, 2.2, -26.5);
+    c.bezierCurveTo(4.8, -28.5, 6.2, -24.5, 3.8, -19.5);
+    c.bezierCurveTo(-1.0, -10.5, -1.2, 5.5, -0.4, 21.5);
+    c.bezierCurveTo(0.0, 26.0, -5.2, 26.8, -6.2, 22.8);
+    c.stroke();
+    c.beginPath(); c.arc(-5.6, 22.0, 2.2, 0, Math.PI * 2); c.fill();
+  } else if (clef === 'bass') {
+    // F-clef: large head on F3 (-gap = -8), arch above top line, colon dots flanking F3 line
+    c.beginPath(); c.arc(-3.5, -8, 3.2, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.lineWidth = 2.2;
+    c.moveTo(-5.8, -9.5);
+    c.bezierCurveTo(-5.5, -16.8, 6.2, -16.8, 6.8, -6.5);
+    c.bezierCurveTo(7.2, 2.5, -1.5, 10.5, -7.2, 13.5);
+    c.stroke();
+    c.beginPath(); c.arc(10.5, -12, 1.6, 0, Math.PI * 2); c.arc(10.5, -4, 1.6, 0, Math.PI * 2); c.fill();
+  } else {
+    // C-clef (tenor): C4 on 4th line (-gap = -8), double bars + symmetric pinched bowls
+    const yc = -8;
+    c.fillRect(-7.5, yc - 16, 2.6, 32);
+    c.fillRect(-3.6, yc - 16, 1.2, 32);
+    c.lineWidth = 2.0;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(-2.4, yc);
+      c.bezierCurveTo(0.8, yc - 0.5 * s, 1.0, yc - 15.5 * s, 5.8, yc - 14.5 * s);
+      c.bezierCurveTo(9.2, yc - 13.8 * s, 8.8, yc - 3.5 * s, 3.6, yc - 2.0 * s);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
 const cache = new WeakMap();
 // Precompute per-note spelling with barline accidental resets, exactly
 // like PianoScore.model: an accidental lasts for the rest of its bar.
@@ -93,9 +141,7 @@ function render(canvas, cfg) {
   const fifths = cfg.fifthsAt ? cfg.fifthsAt(beat) : (cfg.fifths || 0);
   const curClef = (() => { let cl = clefAt(0); for (let i = 0; i < song.notes.length && song.notes[i][0] <= t; i++) cl = clefAt(i); return cl; })();
   c.fillStyle = '#dfbe83'; c.textBaseline = 'alphabetic';
-  c.font = '34px Georgia,serif';
-  if (curClef === 'tenor') { c.font = '30px Georgia,serif'; c.fillText('𝄡', 10, yOf(35, 'tenor') + 5); }
-  else c.fillText(CLEFS[curClef].glyph, 10, top + (curClef === 'bass' ? 25 : 30));
+  drawClef(c, curClef, 20, top, gap, 1, '#dfbe83');
   c.font = '15px Georgia,serif';
   for (const [i, g] of PS.keyGlyphs(fifths, curClef === 'bass').entries())
     c.fillText(g.symbol, 42 + i * 9, top + g.halfSteps * gap / 2 + 6);
@@ -133,8 +179,7 @@ function render(canvas, cfg) {
     const clef = groupClef[gi];
     const x = headX + (g.beat - beat) * pxBeat; if (x < timeX + 30) return;
     if (clef !== prevClef) { // clef change marker before the group
-      c.fillStyle = '#a39a8c'; c.font = clef === 'tenor' ? '22px Georgia,serif' : '24px Georgia,serif';
-      c.fillText(CLEFS[clef].glyph, x - 24, clef === 'tenor' ? yOf(35, clef) + 4 : top + (clef === 'bass' ? 19 : 22));
+      drawClef(c, clef, x - 26, top, gap, 0.72, '#a39a8c');
       prevClef = clef;
     }
     const items = g.items.map(i => ({ i, n: song.notes[i], e: notes[i], y: yOf(notes[i].dia, clef) }));

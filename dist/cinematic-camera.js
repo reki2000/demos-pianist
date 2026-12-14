@@ -257,6 +257,20 @@ window.CinematicCamera=(()=>{
    shot('Full performer · left profile',6,[0,.75,-.12],[1.8,.20,-.45],null,1.625,2.08,.22,.08),
    shot('Concert chair · reverse hall',7,[0,.74,-.12],[1.25,.7,1.65],null,1.755,2.21,.22,.08),
   ],
+  saxophone:[
+   shot('Alto Saxophone · concert front',7,[-.02,1.24,-.25],[.55,.16,-2.35],null,1.4,1.60,.22,.08),
+   shot('Left hand · upper pearls & pinky table',6,[-.02,1.26,-.26],[.54,.18,-.62],'left',.36,.36,.22,.10),
+   shot('Right hand · lower stack & thumb hook',6,[-.05,1.12,-.26],[-.58,.14,-.64],'right',.36,.36,-.22,.10),
+   shot('Both hands · brass keywork',6,[-.03,1.20,-.26],[.56,.22,-.80],'hands',.72,.60,.22,.08),
+   shot('Mouthpiece · gooseneck & neck strap',5,[0,1.50,-.14],[.68,.12,-.82],'mouthpiece',.56,.52,-.20,.08),
+   shot('Upward bell flare & J-bow',5,[-.10,1.08,-.34],[-.46,.22,-.88],'bell',.56,.56,.22,.10),
+   shot('Saxophonist · right three-quarter',6,[-.04,1.24,-.22],[-1.55,.22,-.75],null,1.20,1.35,.24,.10),
+   shot('Low U-bow · bell hero angle',5,[-.06,.98,-.30],[.40,-.18,-.92],null,.75,.70,-.20,.10),
+   shot('Over the saxophonist’s shoulder',7,[-.02,1.32,-.24],[.64,.44,.76],'hands',.88,.68,.22,.08),
+   shot('Left profile · octave key & silhouette',6,[-.02,1.28,-.24],[1.55,.18,-.45],null,1.15,1.35,-.24,.10),
+   shot('Stage · high reverse angle',7,[0,1.18,-.18],[2.00,1.10,1.05],null,1.60,1.95,-.24,-.10),
+   shot('Alto Saxophone · wide recital',6,[-.02,1.22,-.25],[-.72,.22,-2.50],null,1.45,1.65,.20,.08),
+  ],
   windquintet:[
    shot('Wind Quintet · hall front',7,[0,.92,.12],[0,.46,-6.30],null,4.5,1.95,.16,.08),
    shot('Flute & Oboe · woodwind soprano duet',6,[1.20,1.28,-.02],[1.30,.28,-2.15],null,1.8,1.20,.22,.10),
@@ -285,6 +299,34 @@ window.CinematicCamera=(()=>{
    shot('Center low brass · Tuba, Hn & Tb',6,[-.75,1.10,.36],[-.45,.34,-2.55],null,2.5,1.40,.22,.08),
    shot('Brass Quintet · wide fanfare',6,[0,.96,.14],[-.55,.54,-6.75],null,4.8,2.05,.16,.06),
   ],
+  drums:[
+   shot('Jazz Kit · concert front',7,[0,.72,-.35],[.45,.46,-2.65],'kit',1.60,1.40,.22,.10),
+   shot('Matched grip · both hands & sticks',6,[.02,.90,-.28],[.22,.42,-.92],'hands',.76,.56,.22,.08),
+   shot('Crossover · hi-hat & snare',6,[.25,.88,-.30],[.68,.36,-.82],'hihat',.68,.58,.24,.10),
+   shot('20″ Ride cymbal · bead & bell',6,[-.30,1.04,-.46],[-.82,.34,-.78],'ride',.72,.58,-.22,.10),
+   shot('Left hand · coated snare & high tom',5,[.15,.80,-.34],[.58,.44,-.86],'snare',.62,.52,.20,.08),
+   shot('Pedals · kick beater & hi-hat foot',6,[-.02,.18,-.34],[.60,.24,.88],'pedals',.78,.52,.20,.08),
+   shot('Drummer · right three-quarter',6,[-.05,.88,-.24],[-1.75,.44,-1.35],null,1.35,1.25,.24,.10),
+   shot('Toms & walnut 18″ kick shell',6,[-.14,.82,-.44],[.95,.42,-1.65],'toms',1.10,.95,-.22,.08),
+   shot('Drummer’s POV · overhead kit',7,[0,.82,-.34],[.10,1.05,.92],'hands',1.15,.95,.18,.08),
+   shot('Stage left · crash & hi-hat pair',6,[.36,1.02,-.34],[1.65,.36,-1.05],null,1.20,1.10,-.22,.10),
+   shot('Low kick resonant head · hero angle',5,[-.08,.38,-.58],[.65,.18,-1.55],'kick',.95,.78,.22,.08),
+   shot('Jazz Kit · wide stage',6,[0,.72,-.35],[-.75,.52,-2.85],'kit',1.70,1.45,.20,.08),
+  ],
+  jazzquartet:[
+   shot('Jazz Quartet · club front',7,[.30,.92,.35],[-.08,.62,-6.05],null,4.30,1.90,.18,.08),
+   shot('Alto Saxophone · lead soloist',6,[-.22,1.24,-.92],[-.48,.22,-1.35],'sax',.90,.95,.22,.10),
+   shot('Grand Piano · chord comping',6,[1.55,.98,.65],[-1.05,.58,-1.85],'piano',1.65,1.30,.20,.08),
+   shot('Upright Bass · walking pizzicato',6,[.55,1.00,.12],[-.45,.20,-1.28],'upright_pizz',.95,1.05,.22,.10),
+   shot('Jazz Drums · ride & snare groove',6,[-1.25,.90,.58],[.35,.48,-1.35],'drums_hands',1.05,.90,.20,.08),
+   shot('Jazz Drums · independent pedals',5,[-1.25,.22,.58],[.55,.30,.65],'drums_pedals',.85,.62,.20,.08),
+   shot('Rhythm section · Upright Bass & Drums',6,[-.42,.90,.58],[-3.58,.78,-1.13],null,2.60,1.40,.14,.06),
+   shot('Frontline · Alto Sax & Grand Piano',6,[.55,1.10,.15],[-.30,.46,-2.55],null,2.65,1.40,.20,.08),
+   shot('Quartet · overhead semicircle',6,[.22,.95,.40],[.30,2.80,-4.45],null,4.05,1.95,.18,.08),
+   shot('Stage left · Piano & Bass interplay',6,[1.05,1.02,.55],[2.15,.56,-2.55],null,2.75,1.50,.18,.08),
+   shot('Behind the quartet · late-night set',6,[.22,1.05,.40],[-.65,.95,3.25],null,3.60,1.75,.18,.08),
+   shot('Jazz Quartet · wide hall view',6,[.22,.94,.40],[-.45,.68,-5.90],null,4.35,1.95,.16,.06),
+  ],
  };
  function subjects(kind,pose){
   const point=p=>Array.isArray(p)?p:p&&[p.x,p.y,p.z];
@@ -292,7 +334,7 @@ window.CinematicCamera=(()=>{
   let left,right;
   if(kind==='piano'){left=centre(pose?.hands?.[1]);right=centre(pose?.hands?.[0]);}
   else if(kind==='guitar'){left=centre(pose?.hands?.[0])||point(pose?.wristL);right=centre(pose?.hands?.[1])||point(pose?.wristR);}
-  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'||kind==='horn'||kind==='trombone'||kind==='bassoon'||kind==='tuba'){left=centre(pose?.handL);right=centre(pose?.handR);}
+  else if(kind==='violin'||kind==='viola'||kind==='flute'||kind==='oboe'||kind==='clarinet'||kind==='trumpet'||kind==='horn'||kind==='trombone'||kind==='bassoon'||kind==='tuba'||kind==='saxophone'||kind==='drums'){left=centre(pose?.handL);right=centre(pose?.handR);}
   else if(kind==='cello'){left=point(pose?.hand?.masses?.palm?.centre||pose?.leftArm?.wrist);right=centre(pose?.bowHand)||point(pose?.rightArm?.wrist);}
   const result={};if(left?.every(Number.isFinite))result.left=left;if(right?.every(Number.isFinite))result.right=right;
   if(result.left&&result.right)result.hands=mul(add(left,right),.5);

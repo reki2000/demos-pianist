@@ -102,6 +102,28 @@
       createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('tuba', ctx, opts),
     };
   }
+  if (window.SaxEngine && window.SAX_DATA) {
+    window.NewInstrumentsAudio.registerVoice('saxophone', window.SaxEngine.playVoice);
+    window.SAX_INSTRUMENT = {
+      id: 'saxophone', label: 'Alto Sax', songs: window.SAX_DATA.songs,
+      scoreConfig: { clef: 'treble', annotation: nt => nt?.label || '' },
+      plan: song => window.SaxEngine.plan(song),
+      stateAt: (p, t) => window.SaxEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.SaxEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('saxophone', ctx, opts),
+    };
+  }
+  if (window.DrumsEngine && window.DRUMS_DATA) {
+    window.NewInstrumentsAudio.registerVoice('drums', window.DrumsEngine.playVoice);
+    window.DRUMS_INSTRUMENT = {
+      id: 'drums', label: 'Jazz Drums', songs: window.DRUMS_DATA.songs,
+      scoreConfig: { clef: 'percussion' },
+      plan: song => window.DrumsEngine.plan(song),
+      stateAt: (p, t) => window.DrumsEngine.stateAt(p, t),
+      draw: (R, st, opts) => window.DrumsEngine.draw(R, st, opts),
+      createVoice: (ctx, opts) => window.NewInstrumentsAudio.createVoice('drums', ctx, opts),
+    };
+  }
   if (window.HARP_BASS_PERC_SONGS && window.HarpBassPercEngine) {
     window.HARP_INSTRUMENT = hbp('harp', 'Concert Harp', 'treble');
     window.BASS_INSTRUMENT = hbp('bass', 'Double Bass', 'bass');

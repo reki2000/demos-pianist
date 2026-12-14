@@ -7,22 +7,41 @@
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const customVoices = Object.create(null);
+  const noiseBuffers = new WeakMap();
+
+  function getNoiseBuffer(ctx) {
+    let buf = noiseBuffers.get(ctx);
+    if (buf) return buf;
+    const sr = ctx.sampleRate || 44100, len = Math.max(1024, sr);
+    buf = ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let seed = 0x1234567;
+    for (let i = 0; i < len; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      data[i] = (seed / 0xffffffff) * 2 - 1;
+    }
+    noiseBuffers.set(ctx, buf);
+    return buf;
+  }
 
   function engine(ctx, out, level) {
     const master = ctx.createGain(), active = new Set(), noteCleanups = new Set();
+    const state = Object.create(null), stopHooks = new Set();
     master.gain.value = level; master.connect(out);
 
     function beginNote() {
-      const owned = [];
+      const owned = [], noteHooks = [];
       let pending = 0, cleaned = false;
       const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
         noteCleanups.delete(cleanup);
+        for (const h of noteHooks) { if (stopHooks.delete(h)) { try { h(); } catch {} } }
         for (const n of owned) { try { n.disconnect(); } catch {} }
       };
       noteCleanups.add(cleanup);
       const own = n => { owned.push(n); return n; };
+      const onStop = fn => { stopHooks.add(fn); noteHooks.push(fn); return fn; };
       const track = (osc, stopAt) => {
         active.add(osc);
         pending++;
@@ -32,6 +51,22 @@
           try { osc.disconnect(); } catch {}
           if (--pending <= 0) cleanup();
         };
+      };
+      const noise = (dest, now, stopAt, gain, rate = 1) => {
+        if (!ctx.createBufferSource) return null;
+        const src = own(ctx.createBufferSource());
+        if (ctx.createBuffer) src.buffer = getNoiseBuffer(ctx);
+        src.loop = true;
+        if (src.playbackRate) src.playbackRate.setValueAtTime(rate, now);
+        let to = dest;
+        if (gain !== undefined) {
+          to = own(ctx.createGain());
+          if (typeof gain === 'function') gain(to.gain);
+          else to.gain.value = gain;
+          to.connect(dest);
+        }
+        src.connect(to); src.start(now); track(src, stopAt);
+        return src;
       };
       // Envelope: 0 -> v*peak after att, optional hold [time, level], exponential release ending at end.
       const envelope = (dest, now, v, att, peak, hold, end) => {
@@ -80,11 +115,13 @@
         lp.frequency.exponentialRampToValueAtTime(close, now + closeAt);
         oscillators(lp, now, now + decay + 0.03, [[type, f], ['sine', f * 2, octave]]);
       };
-      return { own, envelope, oscillators, filter, panner, bowed, plucked, cleanup };
+      return { ctx, state, onStop, track, own, envelope, oscillators, filter, noise, panner, bowed, plucked, cleanup };
     }
 
     const stopAll = () => {
       const now = ctx.currentTime;
+      for (const hook of [...stopHooks]) { try { hook(now); } catch {} }
+      stopHooks.clear();
       for (const n of active) { try { n.stop(now + 0.01); } catch {} }
       active.clear();
       for (const cleanup of [...noteCleanups]) cleanup();
@@ -143,6 +180,16 @@
       oscillators(filter(env, 'lowpass', Math.min(2800, f * 4.2), now, 1.4), now, now + d + 0.10, [['square', f]]);
     } else if (kind === 'harp') {
       N.plucked(out, f, now, v, 'triangle', 0.25, Math.min(5500, f * 8), Math.max(450, f * 2.2), 1.1, 0.95, Math.max(0.9, d + 0.8));
+    } else if (kind === 'basspizz') {
+      const decay = Math.min(1.1, d + 0.45), end = now + decay;
+      const env = envelope(out, now, v, 0.007, 1.05, null, end);
+      const lp = filter(env, 'lowpass', Math.min(1800, f * 6.5), now, 1.1);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(240, f * 2.0), now + Math.min(0.18, decay * 0.6));
+      oscillators(lp, now, end + 0.02, [['triangle', f], ['sine', f * 2, 0.38], ['sine', f * 3, 0.14]]);
+      if (N.ctx.createBufferSource) {
+        const pEnv = envelope(out, now, v * 0.32, 0.002, 0.85, null, now + 0.018);
+        N.noise(filter(pEnv, 'bandpass', Math.min(2200, Math.max(400, f * 5)), now, 1.8), now, now + 0.022);
+      }
     } else if (kind === 'bass') {
       const env = envelope(out, now, v, 0.055, 0.95, [now + Math.max(0.06, d - 0.02), 0.85], now + d + 0.14);
       oscillators(filter(env, 'lowpass', Math.min(950, f * 5.0), now, 1.8), now, now + d + 0.16, [['sawtooth', f], ['triangle', f]]);
@@ -197,7 +244,8 @@
           const d = Math.max(0.05, note[1] / (speed || 1)), v = (note[3] / 127) * 0.32;
           const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
           if (pan) { pan.pan.setValueAtTime(clamp(pt.pan || 0, -0.85, 0.85), now); pan.connect(E.master); }
-          const N = playVoice(E, pt.kind, pan || E.master, f, now, d, v, note, planNote, true);
+          const effKind = pt.technique === 'pizz' ? 'basspizz' : pt.kind;
+          const N = playVoice(E, effKind, pan || E.master, f, now, d, v, note, planNote, true);
           if (pan) N.own(pan);
         },
         setVolume(x) { E.master.gain.setTargetAtTime(x * 0.55, ctx.currentTime, 0.03); },

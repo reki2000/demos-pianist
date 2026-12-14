@@ -38,7 +38,7 @@ function makeAdapter(o) {
   return {
     id: o.id, family: o.family || 'other', trackPose: o.trackPose !== false,
     label: o.label, performerLabel: o.performerLabel, collection: o.collection,
-    detailLabel: o.detailLabel, scoreHint: o.scoreHint, I,
+    detailLabel: o.detailLabel, buttonLabels: o.buttonLabels || null, scoreHint: o.scoreHint, formatNote: o.formatNote, I,
     songs: () => I().songs, plan: s => I().plan(s), pose: (p, t) => I().stateAt(p, t),
     draw(R, p, t) { const st = I().stateAt(p, t); I().draw(R, st); return st; },
     wrists: o.wrists || (() => ({})),
@@ -64,6 +64,25 @@ function makeAdapter(o) {
 }
 const windWrists = st => ({ bow: st.armR.wrist, fin: st.armL.wrist, shB: st.armR.shoulder, shF: st.armL.shoulder });
 const transposedScores = new WeakMap();
+function drawTransposedScore(cv, song, plan, t, annotationFn) {
+  let scoreSong = song;
+  if (song.writtenTranspose) {
+    scoreSong = transposedScores.get(song);
+    if (!scoreSong) {
+      const tr = song.writtenTranspose;
+      scoreSong = { ...song, notes: (song.scoreNotes || song.notes).map(([s, d, p, v]) => [s, d, p + tr, v]) };
+      transposedScores.set(song, scoreSong);
+    }
+  }
+  window.StringScore.render(cv, {
+    song: scoreSong, t,
+    beatAt: s => s * song.bpm / 60,
+    signature: song.signatures[0],
+    fifths: song.writtenFifths ?? song.keySignature.fifths,
+    clefFor: () => 'treble',
+    ...(annotationFn ? { annotation: i => annotationFn(plan.notes[i]) } : {}),
+  });
+}
 const ADAPTERS = {
   guitar: {
     id: 'guitar', family: 'strings', trackPose: true, label: 'Guitar', performerLabel: 'GUITARIST', collection: 'THE GUITAR COLLECTION',
@@ -228,6 +247,25 @@ const ADAPTERS = {
       wide: { eye: [1.8, 1.65, -2.8], at: [0, 1.02, -0.20], label: '01 / Stage' },
     },
   }),
+  saxophone: makeAdapter({
+    id: 'saxophone', family: 'woodwinds', label: 'Saxophone', performerLabel: 'SAXOPHONIST', collection: 'THE SAXOPHONE COLLECTION', detailLabel: 'BELL', buttonLabels: { portrait: 'Neck & Reed', pedal: 'Bell' }, global: 'SAX_INSTRUMENT', wrists: windWrists,
+    scoreHint: 'Gold notes are sounding · E♭ Alto Saxophone · written in treble clef (+M6) · fingering below',
+    drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, window.SAX_INSTRUMENT.scoreConfig.annotation),
+    shots: {
+      auto: [{ eye: [0.55, 1.40, -2.60], at: [-0.02, 1.24, -0.25], label: '01 / Alto Saxophone' }],
+      hands: pose => {
+        const m = pose?.cameraSubjects ? [
+          (pose.cameraSubjects.left[0] + pose.cameraSubjects.right[0]) * 0.5,
+          (pose.cameraSubjects.left[1] + pose.cameraSubjects.right[1]) * 0.5,
+          (pose.cameraSubjects.left[2] + pose.cameraSubjects.right[2]) * 0.5,
+        ] : [-0.03, 1.20, -0.26];
+        return { eye: [m[0] + 0.56, m[1] + 0.22, m[2] - 0.80], at: m, label: 'Both hands on pearl keys' };
+      },
+      portrait: { eye: [0.68, 1.62, -0.96], at: [0, 1.50, -0.14], label: 'Neck, mouthpiece & embouchure' },
+      detail: { eye: [-0.56, 1.30, -1.22], at: [-0.10, 1.08, -0.34], label: 'J-bow & brass bell' },
+      wide: { eye: [-0.72, 1.44, -2.75], at: [-0.02, 1.22, -0.25], label: '01 / Stage' },
+    },
+  }),
   trumpet: makeAdapter({
     id: 'trumpet', family: 'brass', label: 'Trumpet', performerLabel: 'TRUMPETER', collection: 'THE TRUMPET COLLECTION', detailLabel: 'VALVES', global: 'TRUMPET_INSTRUMENT', wrists: windWrists,
     scoreHint: 'Gold notes are sounding · 3-valve piston fingering below (0 = open, 1/2/3 = valves)',
@@ -257,25 +295,7 @@ const ADAPTERS = {
   horn: makeAdapter({
     id: 'horn', family: 'brass', label: 'Horn', performerLabel: 'HORNIST', collection: 'THE FRENCH HORN COLLECTION', detailLabel: 'BELL', global: 'HORN_INSTRUMENT', wrists: windWrists,
     scoreHint: 'Gold notes are sounding · F/B♭ Double Horn · written in F (P5 above concert) · T = B♭ thumb trigger',
-    drawScore(cv, song, plan, t) {
-      let scoreSong = song;
-      if (song.writtenTranspose) {
-        scoreSong = transposedScores.get(song);
-        if (!scoreSong) {
-          const tr = song.writtenTranspose;
-          scoreSong = { ...song, notes: song.notes.map(([s, d, p, v]) => [s, d, p + tr, v]) };
-          transposedScores.set(song, scoreSong);
-        }
-      }
-      window.StringScore.render(cv, {
-        song: scoreSong, t,
-        beatAt: s => s * song.bpm / 60,
-        signature: song.signatures[0],
-        fifths: song.writtenFifths ?? song.keySignature.fifths,
-        clefFor: () => 'treble',
-        annotation: i => window.HORN_INSTRUMENT.scoreConfig.annotation(plan.notes[i]),
-      });
-    },
+    drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, window.HORN_INSTRUMENT.scoreConfig.annotation),
     shots: {
       auto: [{ eye: [0.65, 1.36, -2.61], at: [0, 1.18, -0.26], label: '01 / French Horn' }],
       hands: pose => {
@@ -351,6 +371,22 @@ const ADAPTERS = {
       wide: { eye: [-1.8, 1.65, -3.3], at: [0, 0.86, -0.46], label: '01 / Stage' },
     },
   }),
+  drums: makeAdapter({
+    id: 'drums', family: 'percussion', trackPose: true, label: 'Jazz Drums', performerLabel: 'DRUMMER', collection: 'THE JAZZ DRUM COLLECTION', detailLabel: 'PEDALS', buttonLabels: { portrait: 'Drummer', pedal: 'Pedals' }, global: 'DRUMS_INSTRUMENT', wrists: windWrists,
+    formatNote: p => window.DRUMS_DATA?.formatNote(p) || noteName(p),
+    drawScore: (cv, song, plan, t) => window.DrumsScore.render(cv, { song, plan, t }),
+    scoreHint: 'Gold hits are sounding · Jazz Drum Kit (Ride · HH · Snare · Toms · Kick) · × cymbals · ● drums · ○ open HH',
+    shots: {
+      auto: [{ eye: [0.45, 1.18, -3.00], at: [0, 0.72, -0.35], label: '01 / Jazz Kit' }],
+      hands: pose => {
+        const h = pose?.cameraSubjects?.hands || [0.02, 0.92, -0.32];
+        return { eye: [h[0] - 0.14, h[1] + 0.34, h[2] - 0.88], at: h, label: 'Matched grip & sticks' };
+      },
+      portrait: { eye: [-1.15, 1.48, -1.45], at: [0, 1.12, -0.04], label: 'Drummer portrait' },
+      detail: { eye: [0.58, 0.42, 0.54], at: [-0.02, 0.18, -0.34], label: 'Kick beater & hi-hat pedal' },
+      wide: { eye: [-1.45, 1.42, -3.15], at: [0, 0.76, -0.32], label: '01 / Stage' },
+    },
+  }),
   quartet: makeAdapter({
     id: 'quartet', family: 'ensemble', trackPose: false, label: 'Quartet', performerLabel: 'QUARTET', collection: 'STRING QUARTET (4 PLAYERS)', detailLabel: 'STRINGS', global: 'QUARTET_INSTRUMENT',
     scoreHint: 'Gold notes are sounding · String Quartet (Vn I · Vn II · Viola · Cello) · lead voice shown',
@@ -382,6 +418,18 @@ const ADAPTERS = {
       portrait: { eye: [-1.65, 1.54, -2.20], at: [-1.25, 1.28, 0.02], label: 'Horn & Trombone' },
       detail: { eye: [0.35, 2.75, -4.25], at: [0, 0.98, 0.22], label: 'Tuba & Brass arc' },
       wide: { eye: [0, 1.48, -6.90], at: [0, 0.96, 0.14], label: '01 / Hall' },
+    },
+  }),
+  jazzquartet: makeAdapter({
+    id: 'jazzquartet', family: 'ensemble', trackPose: true, label: 'Jazz Quartet', performerLabel: 'QUARTET', collection: 'JAZZ QUARTET (4 PLAYERS)', detailLabel: 'RHYTHM', buttonLabels: { hands: 'Sax & Piano', portrait: 'Bass Pizz', pedal: 'Rhythm' }, global: 'JAZZ_QUARTET_INSTRUMENT',
+    drawScore: (cv, song, plan, t) => drawTransposedScore(cv, song, plan, t, null),
+    scoreHint: 'Gold notes are sounding · Jazz Quartet (Alto Sax · Grand Piano · Upright Pizz Bass · Jazz Drums) · Lead E♭ Alto Sax shown',
+    shots: {
+      auto: [{ eye: [0.22, 1.54, -5.70], at: [0.30, 0.92, 0.35], label: '01 / Jazz Quartet' }],
+      hands: { eye: [-0.35, 3.45, -3.40], at: [0.42, 0.90, 0.12], label: 'Alto Sax & Grand Piano' },
+      portrait: { eye: [0.15, 1.12, -1.10], at: [0.54, 0.98, 0.14], label: 'Upright Bass pizzicato' },
+      detail: { eye: [-4.00, 1.68, -0.55], at: [-0.42, 0.90, 0.58], label: 'Bass & Drums rhythm section' },
+      wide: { eye: [-0.25, 1.66, -5.85], at: [0.25, 0.94, 0.40], label: '01 / Jazz Club Stage' },
     },
   }),
   ensemble: makeAdapter({
@@ -579,6 +627,7 @@ function enterPiano() {
   }
   $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play');
   $('cameraLabel').textContent = ({ auto: 'CINEMATIC', hands: 'PLAYER VIEW', portrait: 'PIANIST', pedal: 'PEDAL', wide: 'STAGE', orbit: 'FREE CAMERA' })[document.querySelector('[data-camera].selected')?.dataset.camera || 'auto'];
+  document.querySelectorAll('[data-camera]').forEach(b => { if (DEFAULT_CAM_BUTTONS[b.dataset.camera]) b.textContent = DEFAULT_CAM_BUTTONS[b.dataset.camera]; });
   window.recital.syncCameraUI?.();
   syncSelectionURL();
 }
@@ -586,14 +635,15 @@ function enterPiano() {
 // ------------------------------------------------------------------
 // Cameras + rendering
 // ------------------------------------------------------------------
+const DEFAULT_CAM_BUTTONS = { auto: 'Cinematic', hands: 'Hands', portrait: 'Pianist', pedal: 'Pedal', wide: 'Wide', orbit: 'Free' };
 function camLabel() {
   if (!active) return '';
   return ({ auto: 'CINEMATIC', hands: 'HANDS', portrait: active.performerLabel, pedal: active.detailLabel, wide: 'STAGE', orbit: 'FREE CAMERA' })[camMode];
 }
 function drawStage(R) {
   const gold = [0.63, 0.46, 0.2];
-  R.box([0, -0.065, 0.6], [24, 0.12, 24], [0.065, 0.055, 0.05]);
-  R.ball([0, -0.025, 0.4], [4.3, 0.11, 4.3], [0.105, 0.088, 0.067]);
+  R.box([0, -0.070, 0.6], [24, 0.12, 24], [0.065, 0.055, 0.05]);
+  R.ball([0, -0.014, 0.4], [4.3, 0.014, 4.3], [0.105, 0.088, 0.067]);
   for (let i = 0; i < 22; i++) R.box([0, 0.002, -3.5 + i * 0.35], [7.8, 0.005, 0.014], [0.048, 0.042, 0.036]);
   for (let i = -12; i <= 12; i++) { R.box([i * 0.48, 1.8, 5.2], [0.07, 3.6, 0.15], [0.105, 0.089, 0.064], 0.1); R.box([i * 0.48, 1.8, 5.31], [0.27, 3.6, 0.06], [0.035, 0.035, 0.04]); }
   for (let i = 0; i < 64; i++) { const a = i * Math.PI / 32, b = (i + 1) * Math.PI / 32; R.bone([4 * Math.sin(a), 0.006, 0.4 + 4 * Math.cos(a)], [4 * Math.sin(b), 0.006, 0.4 + 4 * Math.cos(b)], 0.008, gold); }
@@ -690,7 +740,8 @@ function frame(now) {
   const act = [];
   for (let i = lowerBound(song.notes, t) - 1; i >= 0 && song.notes[i][0] > t - 8; i--) { const n = song.notes[i]; if (n[0] <= t && n[0] + n[1] > t) act.push(n[2]); }
   act.sort((a, b) => a - b);
-  $('notes').textContent = playing || position > 0 ? (act.length ? [...new Set(act)].map(noteName).join(' · ') : 'Rest') : 'Waiting to play';
+  const fmtNote = active.formatNote || noteName;
+  $('notes').textContent = playing || position > 0 ? (act.length ? [...new Set(act)].map(fmtNote).join(' · ') : 'Rest') : 'Waiting to play';
   $('time').textContent = fmt(t);
   if (document.activeElement !== $('seek')) $('seek').value = t;
   $('bassLabel').classList.add('hidden'); $('trebleLabel').classList.add('hidden');
@@ -730,7 +781,7 @@ document.addEventListener('click', e => {
   if (b) { cameraControl.cancel();manualCamera=null;camMode=b.dataset.camera;syncCameraUI(); }
 });
 // Orbit controls for string mode.
-function syncCameraUI(){document.querySelectorAll('[data-camera]').forEach(b=>b.classList.toggle('selected',b.dataset.camera===camMode));$('cameraLabel').textContent=camLabel();}
+function syncCameraUI(){document.querySelectorAll('[data-camera]').forEach(b=>{b.classList.toggle('selected',b.dataset.camera===camMode);if(DEFAULT_CAM_BUTTONS[b.dataset.camera])b.textContent=(active&&active.buttonLabels&&active.buttonLabels[b.dataset.camera])||DEFAULT_CAM_BUTTONS[b.dataset.camera];});$('cameraLabel').textContent=camLabel();}
 const cameraControl=CameraGestures.bind($('scene'),{enabled:()=>!!active,isOrbit:()=>camMode==='orbit',camera:()=>camMode==='orbit'&&manualCamera||lastCamera,minDistance:.15,maxDistance:25,change:c=>{manualCamera=c;if(camMode!=='orbit'){camMode='orbit';syncCameraUI();}}});
 
 // ------------------------------------------------------------------
