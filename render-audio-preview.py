@@ -3,15 +3,23 @@
 The schedule, recorded samples, gain envelopes and convolution impulses come
 from audio.js via audio-test.cjs. Native filters and the dynamics approximation
 are not a browser's Web Audio implementation; this is not a browser test.
+
+The piano recordings are not in the repository: they are read from the
+download cache of build-sample-catalog.py (the OGG/FLAC of each zone), trimmed
+at the same onset and length the browser uses.
+  python render-audio-preview.py [--cache DIR]
 """
 from pathlib import Path
-import json, subprocess, hashlib, math
+import json, subprocess, hashlib, math, argparse
+import soundfile as sf
 import numpy as np
 from scipy.signal import fftconvolve, butter, sosfilt
 from scipy.ndimage import maximum_filter1d
 from scipy.io.wavfile import write
 
 root = Path(__file__).parent
+ap = argparse.ArgumentParser(); ap.add_argument('--cache', default=str(root/'audio-source'/'sample-cache')); cache_dir = Path(ap.parse_args().cache)
+SHA = {'splendid': '009793ebf8', 'salamander': '3382bf9496'}  # pinned commits (build-sample-catalog.py)
 fixture = json.loads((root/'audio-render-fixture.json').read_text())
 manifest = json.loads((root/'audio-manifest.json').read_text())
 sr = fixture['sampleRate']
@@ -31,12 +39,18 @@ cache = {}
 decoded_seconds = 0
 peak = 0
 for id, asset in manifest['assets'].items():
-    path = root/'dist'/asset['path']
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == asset['sha256']
-    a = decode(path)
-    assert a.shape[1] == 2 and np.isfinite(a).all() and len(a)>0
+    path = cache_dir/f"{asset['src']}-{SHA[asset['src']]}"/asset.get('o', asset['p'])
+    x, rate = sf.read(str(path), dtype='float32', always_2d=True)
+    assert x.shape[1] == 2
+    if rate != sr:
+        from scipy.signal import resample_poly
+        g = math.gcd(sr, rate); x = resample_poly(x, sr//g, rate//g, axis=0).astype(np.float32)
+    w = max(1, int(sr*.002)); rms = np.sqrt(np.convolve(np.mean(x*x, axis=1), np.ones(w)/w, mode='same'))
+    hit = np.flatnonzero(rms > max(float(np.max(rms[:sr]))*.018, 1e-7)); first = max(0, int(hit[0])-int(sr*.0015)) if len(hit) else 0
+    a = x[first:first+int(sr*asset['cap'])]
+    assert np.isfinite(a).all() and len(a)>0
     assert abs(len(a)/sr-asset['duration']) < .002
-    p = float(np.abs(a).max())
+    p = float(np.abs(a).max())*asset['gain']  # the level the browser plays it at
     assert p < 1
     peak = max(peak,p)
     decoded_seconds += len(a)/sr

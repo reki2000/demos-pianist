@@ -5660,8 +5660,33 @@ window.CelloMotion = (() => {
   const packPose = p => { const view = cacheView(p), schema = cacheTree(view), n = [], s = []; cacheFlat(schema, view, n, s); return { schema, frame: { n, s } }; };
   let POSE_CACHE = null;
   const setPoseCache = cache => { POSE_CACHE = cache && cache.version === 1 ? cache : null; return !!POSE_CACHE; };
+  // pack-cello-poses.cjs stores each of the `width` channels on its own: an
+  // order digit (0 raw, 1 first, 2 second difference) and then base64 VLQ
+  // tokens, even = a zigzag value in steps of entry.qv[entry.q[k]], odd = a
+  // run of zeros.
+  const VLQ = []; for (let i = 0; i < 64; i++) VLQ['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.charCodeAt(i)] = i;
+  const cacheChannel = (s, n, put) => {
+    const order = +s[0]; let p = 1, i = 0, a = 0, b = 0;
+    while (i < n) {
+      let u = 0, m = 1, c;
+      do { c = VLQ[s.charCodeAt(p++)]; u += (c & 31) * m; m *= 32; } while (c & 32);
+      let run = 1, r = 0;
+      if (u % 2) { run = (u - 1) / 2; } else { const z = u / 2; r = z % 2 ? -(z + 1) / 2 : z / 2; }
+      for (; run > 0 && i < n; run--, i++) {
+        const v = order === 0 || i === 0 ? r : order === 1 || i === 1 ? a + r : 2 * a - b + r;
+        b = a; a = v; put(i, v);
+      }
+    }
+  };
   const cacheData = entry => {
     if (entry._numbers) return entry._numbers;
+    if (entry.c) {
+      const W = entry.width, N = entry.frames, out = new Float32Array(W * N);
+      entry.c.forEach((s, k) => { const q = entry.qv[entry.q[k]]; cacheChannel(s, N, (i, v) => { out[i * W + k] = v * q; }); });
+      entry.strings = new Array(N);
+      cacheChannel(entry.si, N, (i, v) => { entry.strings[i] = entry.sd[v]; });
+      return entry._numbers = out;
+    }
     let bin = '';
     if (typeof atob === 'function') bin = atob(entry.data);
     else if (typeof Buffer !== 'undefined') bin = Buffer.from(entry.data, 'base64').toString('binary');
@@ -5674,7 +5699,10 @@ window.CelloMotion = (() => {
   // This is a two-bone construction, with no iterative fit on the render clock.
   function restoreCachedDigits(p){
     const restore=(digit,L)=>{
-      const B=digit.points[0],T=digit.cap,l1=L[0],l2=L[1],l3=L[2]-digit.capR,d=sub(T,B),distance=Math.hypot(...d),axis=norm(d);
+      const B=digit.points[0],l1=L[0],l2=L[1],l3=L[2]-digit.capR,d=sub(digit.cap,B),axis=norm(d);
+      // A tip a few µm beyond the straight chain's reach (cache rounding)
+      // would stretch the proximal bone; pull the cap back onto the reach.
+      const reach=l1+l2+l3-1e-9,far=Math.hypot(...d)>reach,distance=far?reach:Math.hypot(...d),T=far?add(B,mul(axis,reach)):digit.cap;
       const s2=norm(sub(digit.points[2],digit.points[1])),s3=norm(sub(T,digit.points[2]));
       let virtual=Math.sqrt(l2*l2+l3*l3+2*l2*l3*clamp(dot(s2,s3),-1,1));
       virtual=clamp(virtual,Math.max(Math.abs(l2-l3),Math.abs(distance-l1)+1e-10),Math.min(l2+l3,distance+l1-1e-10));
@@ -5697,7 +5725,7 @@ window.CelloMotion = (() => {
   }
   const poseCached = (song, t) => {
     const entry = POSE_CACHE && POSE_CACHE.solvers && POSE_CACHE.solvers[HAND_SOLVER] && POSE_CACHE.solvers[HAND_SOLVER][song.id];
-    if (!entry || !entry.data || !entry.frames) return null;
+    if (!entry || !(entry.data || entry.c) || !entry.frames) return null;
     const data = cacheData(entry); if (!data) return null;
     const x = clamp(t, 0, entry.duration), q = x / entry.step, i = Math.min(entry.frames - 1, Math.floor(q)), j = Math.min(entry.frames - 1, i + 1), u = Math.min(1, q - i);
     const a0 = i * entry.width, b0 = j * entry.width, n = new Array(entry.width);

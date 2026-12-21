@@ -44,6 +44,7 @@ for (const song of window.GUITAR_SONGS) {
   cache[song.id] = revived;
   report.push({ song: song.id, buildMs, bytes: json.length, maxPoseDiff: maxDiff });
 }
-const out = "'use strict';\n/* Precomputed guitar fingering plans (see precompute-guitar-plans.cjs).\n * Injected into song.fingering by the shell so GuitarFingering.build()\n * (a multi-second beam search) never runs in the page.\n * Stamps (sha256[0:16]) — integration-test.cjs checks them:\n * guitar-fingering.js " + stamp('guitar-fingering.js') + ", guitar-songs.js " + stamp('guitar-songs.js') + ". */\nwindow.GUITAR_PLAN_CACHE = " + JSON.stringify(cache) + ";\n";
-fs.writeFileSync(path.join(DIST, 'guitar-plans.js'), out);
-console.log(JSON.stringify({ songs: report, totalBytes: out.length }, null, 1));
+const out = "'use strict';\n/* Precomputed guitar fingering plans (see precompute-guitar-plans.cjs).\n * Injected into song.fingering by the shell so GuitarFingering.build()\n * (a multi-second beam search) never runs in the page.\n * Stamps (sha256[0:16]) — integration-test.cjs checks them:\n * guitar-fingering.js " + stamp('guitar-fingering.js') + ", guitar-songs.js " + stamp('guitar-songs.js') + ". */\n";
+const packed = require('./json-pack.cjs').script('GUITAR_PLAN_CACHE', cache, out.replace("'use strict';\n", ''));
+fs.writeFileSync(path.join(DIST, 'guitar-plans.js'), packed);
+console.log(JSON.stringify({ songs: report, totalBytes: packed.length }, null, 1));

@@ -27,3 +27,7 @@ violin-skin-verification.json
 bow-skin-verification.json
 hand-surface-verification.json
 piano-hand-verification.json
+
+# Download cache of build-sample-catalog.py
+audio-source/sample-cache/
+sample-bank-verification.json

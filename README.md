@@ -4,7 +4,7 @@ Live demo: https://reki2000.github.io/demos-pianist/
 
 ![Cinematic view](docs/screenshots/cinematic.png)
 
-A WebGL 3D recital featuring 16 solo instruments and 4 chamber ensembles with synchronized audio, live scrolling score, and multi-angle concert cameras.
+A WebGL 3D recital featuring 16 solo instruments and 4 chamber ensembles with synchronized recorded audio, live scrolling score, and multi-angle concert cameras.
 
 ## What You Can Play
 
@@ -51,4 +51,12 @@ A WebGL 3D recital featuring 16 solo instruments and 4 chamber ensembles with sy
 python3 -m http.server 8000 --directory dist
 ```
 
-Open `http://localhost:8000` in your browser. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for MIDI and audio sample attributions.
+Open `http://localhost:8000` in your browser. All instruments, the piano included, fetch their recordings (CC0 / CC BY, see the notices) from the publishers' repositories when you press play. Offline, add `?samples=off` to use the synthesized voices. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for MIDI and audio sample attributions.
+
+## Generated Motion Data
+
+Piano hand tracks (`dist/songs.js`), violin and guitar hand frames, guitar fingering plans and the cello pose cache are computed offline and shipped as data. They are stored packed, about 7.9 MiB in all instead of 42 MiB:
+
+- `json-pack.cjs` stores the JSON files as columns of scaled integers in base64 VLQ. The decoder is inline in each file, and the data reads back bit-identical to the old JSON. The generators (`precompute-*.cjs`, `refine-*.cjs`, `build-repertoire.cjs`, `add-songs.cjs`) write this form.
+- `pack-cello-poses.cjs` re-encodes the cello cache (315 pose channels at 30 Hz) per channel in 10 µm steps (finer for the thumb, whose bend is sensitive to rounding). The cello is the largest because its left hand is solved offline and stored as a full pose for every frame. The other instruments store keyframes or note-level data and fit the rest live.
+- `node pack-data.cjs` repacks every one of these files, and is safe to run again.

@@ -28,4 +28,4 @@ for(const song of VIOLIN_SONGS){
  }
 }
 VIOLIN_HAND_FRAMES.stamp=N.stamp();
-fs.writeFileSync('dist/instruments/violin-hand-frames.js',"'use strict';\n// Generated hand trajectories; anatomical left grip and offline elbow fitting.\nwindow.VIOLIN_HAND_FRAMES="+JSON.stringify(VIOLIN_HAND_FRAMES,(k,v)=>typeof v==='number'?Math.round(v*1e7)/1e7:v)+';\n');
+fs.writeFileSync('dist/instruments/violin-hand-frames.js',require('./json-pack.cjs').script('VIOLIN_HAND_FRAMES',VIOLIN_HAND_FRAMES,'// Generated hand trajectories; anatomical left grip and offline elbow fitting.\n',(k,v)=>typeof v==='number'?Math.round(v*1e7)/1e7:v));

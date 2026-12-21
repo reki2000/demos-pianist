@@ -24,7 +24,7 @@ for(const [i,loc]of Object.entries(locations)){
 for(let i=0;i<guitar.notes.length&&guitar.notes[i][0]<barStarts[54]-1e-5;i++)assert(hints[i],'Unmapped source note '+i);
 guitar.fingeringHints=hints;guitar.leftHandPhrases=phrases;
 guitar.rightHandTremolo={bpm:74,endBeat:162,endTime:barStarts[54]};
-fs.writeFileSync('dist/instruments/guitar-songs.js',"'use strict';\n// Alhambra fingering references: build-repertoire.cjs and repertoire-sources/.\nwindow.GUITAR_SONGS="+JSON.stringify(GUITAR_SONGS)+';\n');
+fs.writeFileSync('dist/instruments/guitar-songs.js',require('./json-pack.cjs').script('GUITAR_SONGS',GUITAR_SONGS,'// Alhambra fingering references: build-repertoire.cjs and repertoire-sources/.\n'));
 
 const midi=readMidi(fs.readFileSync('repertoire-sources/preludio.mid'));
 const raw=midi.tracks.flatMap(t=>t.notes).sort((a,b)=>a.beat-b.beat||a.pitch-b.pitch),quarter=.5;
@@ -39,5 +39,5 @@ const violin={id:'bach-preludio',title:'Preludio (Partita No. 3)',composer:'Joha
  slurs:notes.map(n=>[n[0],round(n[0]+Math.min(.01,n[1]))]),harmonics:[],maxPosition:10,
  scoreMetadata:{tempos:[{beat:0,time:0,bpm:120}],timeSignatures:midi.timeSignatures,keySignatures:midi.keySignatures},sourceNoteCount:notes.length};
 const songs=VIOLIN_SONGS.filter(s=>s.id!==violin.id);songs.push(violin);
-fs.writeFileSync('dist/instruments/violin-songs.js',"'use strict';\n// Includes Bach BWV 1006 Preludio; regenerate with build-repertoire.cjs.\nwindow.VIOLIN_SONGS="+JSON.stringify(songs)+';\n');
+fs.writeFileSync('dist/instruments/violin-songs.js',require('./json-pack.cjs').script('VIOLIN_SONGS',songs,'// Includes Bach BWV 1006 Preludio; regenerate with build-repertoire.cjs.\n'));
 console.log(JSON.stringify({alhambra:{phrases:phrases.length,hints:Object.keys(hints).length},violin:{id:violin.id,notes:notes.length,bpm:120,duration:violin.duration}},null,2));

@@ -35,3 +35,7 @@ header{gap:14px 18px;flex-wrap:wrap;height:auto;min-height:72px;padding:10px 0}
 
 /* Gesture hints stay within the mobile stage. */
 .shot-note{max-width:calc(100% - 72px);pointer-events:none}.note-display{pointer-events:none}#shotText{line-height:1.4}
+.collection .instruments{width:100%;box-sizing:border-box;margin:0 0 8px}
+.collection .instruments,.collection .instrument-groups,.collection .instrument-group{flex-wrap:wrap}.collection .instrument-groups{overflow:visible}
+.collection .instrument-group{flex:0 1 auto;max-width:100%;box-sizing:border-box}.collection .instrument-groups{min-width:0;max-width:100%}
+.collection{padding:0 0 18px}

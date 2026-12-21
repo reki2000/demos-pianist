@@ -7,7 +7,7 @@ for(const [i,{name,code}] of entries.entries()){
  new vm.Script(code,{filename:name||('inline-'+i+'.js')});
  if(name){assert(!byName.has(name),'Duplicate inline script: '+name);byName.set(name,code);order.set(name,i);}
 }
-for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','piano-audio-data','audio-manifest.js','audio.js','instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/sax-songs.js','instruments/sax-model.js','instruments/drums-songs.js','instruments/drums-model.js','instruments/drums-score.js','instruments/quintet-songs.js','instruments/jazz-songs.js','app.js','instruments/shell.js']){
+for(const req of ['songs.js','instruments/kin.js','motion.js','pedal.js','audio-manifest.js','audio.js','sample-bank-offline','sample-catalog.js','sample-bank.js','instruments/trombone-songs.js','instruments/trombone-model.js','instruments/horn-songs.js','instruments/horn-model.js','instruments/bassoon-songs.js','instruments/bassoon-model.js','instruments/tuba-songs.js','instruments/tuba-model.js','instruments/sax-songs.js','instruments/sax-model.js','instruments/drums-songs.js','instruments/drums-model.js','instruments/drums-score.js','instruments/quintet-songs.js','instruments/jazz-songs.js','app.js','instruments/shell.js']){
  assert(byName.has(req),'Missing inline script: '+req);
 }
 for(const beforeShell of ['app.js','instruments/new-instruments.js','instruments/staff-score.js']){
@@ -28,14 +28,13 @@ for(const instName of ['SAX_INSTRUMENT','DRUMS_INSTRUMENT','JAZZ_QUARTET_INSTRUM
  const inst=c[instName];assert(inst.songs.length>=2,'Expected >=2 songs on '+instName);
  for(const song of inst.songs){const p=inst.plan(song);assert(p);const st=inst.stateAt(p,song.duration*0.35);assert(st);}
 }
-const manifest=c.PIANO_AUDIO_MANIFEST,data=c.PIANO_AUDIO_DATA;
-assert.equal(Object.keys(data).length,Object.keys(manifest.assets).length);
-let bytes=0;
-for(const [id,a] of Object.entries(manifest.assets)){
- const buffer=Buffer.from(data[id],'base64');assert.equal(buffer.length,a.bytes);
- assert.equal(crypto.createHash('sha256').update(buffer).digest('hex'),a.sha256);bytes+=buffer.length;
-}
+// Offline by design: no recording is embedded, the sample bank is switched off
+// and every instrument (the piano included) plays its synthesized voice.
+const manifest=c.PIANO_AUDIO_MANIFEST;
+assert.equal(c.PIANO_AUDIO_DATA,undefined,'no embedded recordings');
+assert.equal(c.SAMPLE_BANK_DISABLED,true);assert(!/\.mp3["']/.test(html),'no mp3 reference');
+assert(order.get('sample-bank-offline')<order.get('sample-bank.js'));
 const hashes=JSON.parse(fs.readFileSync('piano-performance-hashes.json'));
-for(const song of c.SONGS){assert.equal(crypto.createHash('sha256').update(JSON.stringify(song.notes)).digest('hex'),hashes[song.id].notes);for(const n of song.notes)for(const p of c.PianoAudio.notePlan(n))assert(data[p.id]);}
+for(const song of c.SONGS){assert.equal(crypto.createHash('sha256').update(JSON.stringify(song.notes)).digest('hex'),hashes[song.id].notes);for(const n of song.notes)for(const p of c.PianoAudio.notePlan(n))assert(manifest.assets[p.id]);}
 
-console.log(JSON.stringify({inlineScriptSyntaxChecks:entries.length,executedStartupScripts:entries.length-skipDom.size,embeddedAssetsVerified:Object.keys(data).length,embeddedAudioBytes:bytes,songs:c.SONGS.length,performedNoteHashesVerified:true,allNotesHaveEmbeddedSamples:true,externalScriptOrStylesheetDependencies:0}));
+console.log(JSON.stringify({inlineScriptSyntaxChecks:entries.length,executedStartupScripts:entries.length-skipDom.size,embeddedAudioBytes:0,offlineSynthesizedVoices:true,songs:c.SONGS.length,performedNoteHashesVerified:true,allNotesMapToCatalogZones:true,externalScriptOrStylesheetDependencies:0}));

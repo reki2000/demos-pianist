@@ -453,6 +453,9 @@ let active = null;             // adapter or null (piano)
 let song = null, plan = null;  // current string song/plan
 let playing = false, position = 0, speed = 1;
 let ctx = null; const voices = {};   // one AudioContext, one voice per instrument
+const samplers = {};                 // recorded voices (SampleBank), one per instrument
+let startToken = 0, loadingText = ''; // a play request waiting on recordings; cancelled by pause/seek/switch
+let hatsRecorded = true;              // hi-hat strokes stay on one engine so closed hats can choke open ones
 let anchor = 0, startPos = 0, next = 0, timer = null;
 let renderer = null;
 let camMode = 'auto', eye = [1.8, 2.25, -2.35], target = [0, 1.28, -0.74];
@@ -499,23 +502,84 @@ function restoreSelectionURL() {
 const lowerBound = (arr, t) => { let a = 0, b = arr.length; while (a < b) { const m = (a + b) >> 1; if (arr[m][0] < t) a = m + 1; else b = m; } return a; };
 function currentTime() { if (!playing || !ctx) return position; return clamp(startPos + (ctx.currentTime - anchor) * speed, 0, song.duration); }
 function voice() { return voices[active.id]; }
+function sampler() { return samplers[active.id]; }
+
+// ------------------------------------------------------------------
+// Recorded instruments: which catalog kind (and stage pan) sounds a note.
+// Notes whose recording is not decoded fall back to the synthesized voice.
+// ------------------------------------------------------------------
+const ENSEMBLE_IDS = new Set(['quartet', 'windquintet', 'brassquintet', 'jazzquartet', 'ensemble']);
+function sampleNote(adapter, s, n) {
+  if (ENSEMBLE_IDS.has(adapter.id)) {
+    const pt = s.parts && s.parts[n[4]];
+    return pt ? { kind: pt.technique === 'pizz' ? 'basspizz' : pt.kind, pan: pt.pan || 0 } : null;
+  }
+  if (adapter.id === 'percussion') return { kind: s.percKind || 'marimba' };
+  return { kind: adapter.id };
+}
+// Notes from `from` on (then the beginning, for a later restart), each with
+// `t`: seconds of playback until it is first needed.
+function sampleRequests(adapter, s, from, rate = 1) {
+  const notes = s.notes, start = lowerBound(notes, from), out = [];
+  for (const i of [...notes.keys()].slice(start).concat([...notes.keys()].slice(0, start))) {
+    const info = sampleNote(adapter, s, notes[i]), at = notes[i][0];
+    // Hi-hats load up front: closed strokes must choke open ones on the same engine.
+    if (info) out.push({ kind: info.kind, midi: notes[i][2], vel: notes[i][3], t: isHat(info, notes[i]) ? 0 : (at >= from ? at - from : s.duration - from + at) / rate });
+  }
+  return out;
+}
+const START_WITHIN = 3; // playback starts once these seconds are covered; the rest loads while it plays
+const isHat = (info, n) => info.kind === 'drums' && (n[2] === 42 || n[2] === 44 || n[2] === 46);
+function playIndex(i, when) {
+  const n = song.notes[i], smp = sampler(), info = smp && sampleNote(active, song, n);
+  if (info && (hatsRecorded || !isHat(info, n)) && smp.startNote(info.kind, n[2], n[3], when, Math.max(0.05, n[1] / speed), { pan: info.pan, glissTo: plan?.notes?.[i]?.glissTo })) return;
+  active.startNote(voice(), song, i, when, speed, plan);
+}
 
 // ------------------------------------------------------------------
 // Transport (strings)
 // ------------------------------------------------------------------
 function schedule() {
   if (!playing || !ctx || !active) return;
-  next = window.PianoAudio.scheduleAhead(ctx, song.notes, next, startPos, anchor, speed, (i, when) => active.startNote(voice(), song, i, when, speed, plan));
+  next = window.PianoAudio.scheduleAhead(ctx, song.notes, next, startPos, anchor, speed, playIndex);
   if (currentTime() >= song.duration) { pauseStr(); position = song.duration; }
 }
 async function playStr() {
-  if (!active || playing) return;
+  if (!active || playing || loadingText) return;
+  // The request is pending from here on: pause/seek/switch bump startToken and
+  // every await below re-checks it, so a cancelled start never plays later.
+  const token = ++startToken, who = active, whichSong = song, label = active.label.toLowerCase();
+  const stale = () => token !== startToken || active !== who || song !== whichSong;
+  loadingText = 'Starting…';
+  $('play').textContent = '…'; $('play').setAttribute('aria-label', 'Loading (press to cancel)');
+  try { await startStr(token, who, label, stale); }
+  catch (e) { if (!stale()) { loadingText = ''; $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play'); } throw e; }
+}
+async function startStr(token, who, label, stale) {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100, latencyHint: 'playback' });
-    for (const a of Object.values(ADAPTERS)) voices[a.id] = null;
+    for (const a of Object.values(ADAPTERS)) { voices[a.id] = null; samplers[a.id] = null; }
   }
   await ctx.resume();
-  if (!voice()) { voices[active.id] = active.createVoice(ctx, Number($('volume').value)); if (voices[active.id]) active.setVolume(voices[active.id], Number($('volume').value)); }
+  if (stale()) return;
+  const vol = Number($('volume').value);
+  if (!voice()) voices[active.id] = active.createVoice(ctx, vol);
+  if (voice()) active.setVolume(voice(), vol); // the slider may have moved while another instrument was shown
+  hatsRecorded = true;
+  if (window.SampleBank && window.SampleBank.enabled) {
+    if (!sampler()) samplers[active.id] = window.SampleBank.createVoice(ctx, { volume: vol, ensemble: ENSEMBLE_IDS.has(active.id) });
+    sampler().setVolume(vol);
+    loadingText = 'Loading recorded ' + label + '…';
+    $('play').setAttribute('aria-label', 'Loading recordings (press to cancel)');
+    const from = position >= song.duration - 0.1 ? 0 : position;
+    await window.SampleBank.prepare(ctx, sampleRequests(active, song, from, speed), {
+      startWithin: START_WITHIN,
+      onProgress: p => { if (token === startToken && loadingText && p.total) loadingText = 'Loading recorded ' + label + ' · ' + (p.loaded + p.failed) + ' / ' + p.total; },
+    });
+    if (stale()) return; // paused, seeked or switched while loading
+    hatsRecorded = song.notes.every(n => { const info = sampleNote(active, song, n); return !info || !isHat(info, n) || window.SampleBank.ready(ctx, info.kind, n[2], n[3]); });
+  }
+  loadingText = '';
   if (position >= song.duration - 0.1) position = 0;
   startPos = position; anchor = ctx.currentTime + 0.08; next = lowerBound(song.notes, position);
   playing = true; timer = setInterval(schedule, 25); schedule();
@@ -524,11 +588,13 @@ async function playStr() {
 function pauseStr() {
   if (playing) position = currentTime();
   playing = false; clearInterval(timer);
-  if (active && voice()) active.stopVoice(voice());
+  startToken++; loadingText = '';
+  if (active && ctx && voice()) active.stopVoice(voice());
+  if (active && ctx && sampler()) sampler().stopAll();
   $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play');
 }
-function seekStr(t) { const was = playing; pauseStr(); position = clamp(t, 0, song.duration); if (was) playStr().catch(e => console.error(e)); }
-function toggleStr() { playing ? pauseStr() : playStr().catch(e => console.error(e)); }
+function seekStr(t) { const was = playing || !!loadingText; pauseStr(); position = clamp(t, 0, song.duration); if (was) playStr().catch(e => console.error(e)); }
+function toggleStr() { playing || loadingText ? pauseStr() : playStr().catch(e => console.error(e)); }
 
 // ------------------------------------------------------------------
 // Song / instrument selection
@@ -717,7 +783,7 @@ function frame(now) {
   const renderEye = narrow ? eye.map((v, i) => i === 1 ? v + 0.4 : v * 1.23) : eye;
   lastCamera={eye:renderEye.slice(),at:target.slice(),up:manual?manual.up.slice():camMode==='auto'?shot.up:[0,1,0]};
   const scCv = $('scene'), scoreVis = $('score').style.display !== 'none';
-  const sig = playing ? '' : `${active.id}:${song.id}:${t.toFixed(3)}:${camMode}:${scoreVis}:${scCv.clientWidth}x${scCv.clientHeight}:${renderEye.map(v=>v.toFixed(3))}:${target.map(v=>v.toFixed(3))}`;
+  const sig = playing ? '' : `${loadingText}:${active.id}:${song.id}:${t.toFixed(3)}:${camMode}:${scoreVis}:${scCv.clientWidth}x${scCv.clientHeight}:${renderEye.map(v=>v.toFixed(3))}:${target.map(v=>v.toFixed(3))}`;
   if (!playing && sig === lastRenderSig) { if (previousProgram) sharedGL.useProgram(previousProgram); return; }
   lastRenderSig = sig;
   renderer.begin(renderEye, target,lastCamera.up);
@@ -741,11 +807,11 @@ function frame(now) {
   for (let i = lowerBound(song.notes, t) - 1; i >= 0 && song.notes[i][0] > t - 8; i--) { const n = song.notes[i]; if (n[0] <= t && n[0] + n[1] > t) act.push(n[2]); }
   act.sort((a, b) => a - b);
   const fmtNote = active.formatNote || noteName;
-  $('notes').textContent = playing || position > 0 ? (act.length ? [...new Set(act)].map(fmtNote).join(' · ') : 'Rest') : 'Waiting to play';
+  $('notes').textContent = loadingText ? loadingText : playing || position > 0 ? (act.length ? [...new Set(act)].map(fmtNote).join(' · ') : 'Rest') : 'Waiting to play';
   $('time').textContent = fmt(t);
   if (document.activeElement !== $('seek')) $('seek').value = t;
   $('bassLabel').classList.add('hidden'); $('trebleLabel').classList.add('hidden');
-  window.__multiDebug = { instrument: active.id, song: song.id, time: t, playing, camMode };
+  window.__multiDebug = { instrument: active.id, song: song.id, time: t, playing, camMode, recordedNotes: sampler() ? sampler().stats.started : 0 };
   if (previousProgram) sharedGL.useProgram(previousProgram);
 }
 requestAnimationFrame(frame);
@@ -763,11 +829,11 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (!active) return;
   if (e.target === $('seek')) { e.stopPropagation(); seekStr(Number(e.target.value)); }
-  else if (e.target === $('volume')) { e.stopPropagation(); if (voice()) active.setVolume(voice(), Number(e.target.value)); }
+  else if (e.target === $('volume')) { e.stopPropagation(); if (voice()) active.setVolume(voice(), Number(e.target.value)); if (sampler()) sampler().setVolume(Number(e.target.value)); }
 }, true);
 document.addEventListener('change', e => {
   if (!active) return;
-  if (e.target === $('speed')) { e.stopPropagation(); const was = playing, t = currentTime(); pauseStr(); position = t; speed = Number(e.target.value); if (was) playStr(); }
+  if (e.target === $('speed')) { e.stopPropagation(); const was = playing || !!loadingText, t = currentTime(); pauseStr(); position = t; speed = Number(e.target.value); if (was) playStr().catch(e => console.error(e)); }
 }, true);
 document.addEventListener('keydown', e => {
   if (!active) return;

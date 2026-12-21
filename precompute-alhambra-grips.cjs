@@ -35,5 +35,5 @@ for(const q of D.songs.recuerdos.keys)if(q.t>tailStart+.15)keys.push(q);
 keys.sort((a,b)=>a.t-b.t);N.normalizeBoundaries(P,keys);
 for(const s of GUITAR_SONGS)if(s.id!=='recuerdos'){s.fingering=GUITAR_PLAN_CACHE[s.id];const other=G.plan(s);if(D.songs[s.id].signature!==N.signature(other))throw Error('Unrelated fingering changed: '+s.id);}
 D.stamp=N.stamp();D.songs.recuerdos={signature:N.signature(P),keys};
-fs.writeFileSync('dist/instruments/guitar-hand-frames.js',"'use strict';\n// Offline common chord shapes and continuous transitions.\nwindow.GUITAR_HAND_FRAMES="+JSON.stringify(D,(k,v)=>typeof v==='number'?Math.round(v*1e8)/1e8:v)+';\n');
+fs.writeFileSync('dist/instruments/guitar-hand-frames.js',require('./json-pack.cjs').script('GUITAR_HAND_FRAMES',D,'// Offline common chord shapes and continuous transitions.\n',(k,v)=>typeof v==='number'?Math.round(v*1e8)/1e8:v));
 console.log(JSON.stringify({regions:results.map(({i,p,max})=>({i,bars:p.bars,position:p.position,maxConstraintError:max})),keys:keys.length},null,2));
