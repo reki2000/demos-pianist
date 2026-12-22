@@ -44,6 +44,10 @@ withBrowser({ args: ['--autoplay-policy=no-user-gesture-required'] }, async ({ b
   await page.mouse.click(score.x + score.width * 0.8, score.y + score.height / 2); assert((await state()).time > 11, 'Score click did not seek forward');
   await page.evaluate(() => { document.activeElement.blur(); multiShell.seek(20); }); await page.keyboard.press('ArrowRight'); assert.equal(Math.round((await state()).time), 25); await page.keyboard.press('ArrowLeft'); assert.equal(Math.round((await state()).time), 20);
   await page.keyboard.press('Space'); await page.waitForFunction(() => multiShell.getState().playing); await page.keyboard.press('Space'); assert.equal((await state()).playing, false);
+  // The start button leaves with the first note; the transport bar pauses.
+  await page.keyboard.press('Space'); await page.waitForFunction(() => multiShell.getState().playing);
+  assert(await page.evaluate(() => document.getElementById('start').classList.contains('hidden')), 'Start button stays while playing');
+  assert.equal(await page.getAttribute('#play', 'aria-label'), 'Pause'); await page.click('#play'); assert.equal((await state()).playing, false);
   // Chooser: search across instruments, play, address bar, back.
   await page.locator('#pickSong').click(); await page.locator('#search').fill('czardas'); assert.equal(await page.locator('#songs .song').count(), 1); await page.locator('#songs .song').click();
   await page.waitForFunction(() => multiShell.getState().instrument === 'violin'); assert.match(page.url(), /instrument=violin&song=czardas/); assert.equal(await page.locator('#chooser').isVisible(), false);

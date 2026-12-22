@@ -9,6 +9,7 @@
 //     for the recordings, and confirm notes are sounding from the sampler.
 // Usage: node tests/sample-bank-browser-test.cjs [outDir]  (CHROME=... for a browser;
 // with outDir, each kind's render is also written as a WAV for listening.)
+const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const { withBrowser } = require('./test-support.cjs');
 const outDir = process.argv[2];
@@ -96,6 +97,8 @@ withBrowser({ chrome: process.env.CHROME || null, args: ['--autoplay-policy=no-u
     await p.click('#play');
     const t0 = Date.now();
     await p.waitForFunction(() => window.__multiDebug && window.__multiDebug.playing, null, { timeout: 90000 });
+    await p.waitForTimeout(3000); // recordings that arrive later must not bring the start button back
+    assert(await p.evaluate(() => document.getElementById('start').classList.contains('hidden')), 'Start button stays while recordings load');
     const loadMs = Date.now() - t0;
     await p.waitForTimeout(3000);
     const st = await p.evaluate(() => ({ dbg: window.__multiDebug, notes: document.getElementById('notes').textContent }));
