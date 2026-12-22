@@ -175,8 +175,7 @@ function drawPerformer(R, pose, t) {
     const T = expr.torso, br = 1 + T.breath * 0.012;
     R.piece('torso', [0, 0.77, 0.04], [.192, .165, .135], suit);
     R.piece('jacket', T.pos, [.225 * br, .295, .152 * br], suit, T.pitch, T.yaw, T.roll);
-    const neckTop = add(hf.centre, hf.rot([0, -0.048, -0.004]));
-    window.Figure.neck(R, T.neckBase, neckTop, { attire: suit, shirt, skin });
+    window.Figure.neck(R, add(T.neckBase, [0, 0, 0.034]), { pos: hf.centre, pitch: hf.rx, yaw: hf.ry, roll: hf.rz }, { attire: suit, shirt, skin });
   } else {
     R.piece('jacket', [0, 1.165, 0.03], [.205, .295, .148], suit, lean, 0, sway);
   }

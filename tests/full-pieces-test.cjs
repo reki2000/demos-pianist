@@ -8,7 +8,7 @@ const { build, RANGE } = require('../tools/repertoire-full.cjs');
 loadDist(['gl']);
 loadDist([
   'kin', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
-  'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument',
+  'wind-hands', 'wind-shapes', 'stick-hands', 'keys-model', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument',
   'brass-clarinet-songs', 'brass-clarinet-model', 'harp-bass-perc-songs', 'harp-bass-perc-model',
   'trombone-songs', 'trombone-model', 'horn-songs', 'horn-model', 'bassoon-songs', 'bassoon-model', 'tuba-songs', 'tuba-model',
   'ensemble-songs', 'sax-songs', 'sax-model', 'drums-songs', 'drums-model', 'quintet-songs',

@@ -11,7 +11,8 @@ window.SaxEngine = (() => {
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, ROOT, ARM_LEN, solveFinger, solveArm } = WH;
 
   // Instrument centerline anchors in standing performer frame
-  const LIPS = [0, 1.520, -0.118];
+  const WS = window.WindShapes;
+  const LIPS = [0, 1.525, -0.112];
   const BODY_TOP = [-0.028, 1.375, -0.252];
   const BOW_BOT = [-0.068, 0.915, -0.246];
   const TUBE_LEN = Math.hypot(...sub(BOW_BOT, BODY_TOP));
@@ -42,166 +43,35 @@ window.SaxEngine = (() => {
     rc:   [0.336, -0.012, +1],
   };
 
-  function buildTubeMesh(samples, sides = 10, capStart = false, capEnd = false) {
-    const rings = [], n = samples.length;
-    let prevX = null;
-    for (let i = 0; i < n; i++) {
-      const [p, r] = samples[i];
-      const tan = i === 0 ? unit(sub(samples[1][0], p))
-        : i === n - 1 ? unit(sub(p, samples[n - 2][0]))
-          : unit(sub(samples[i + 1][0], samples[i - 1][0]));
-      let x;
-      if (!prevX) x = unit(cross(Math.abs(tan[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], tan));
-      else {
-        x = sub(prevX, mul(tan, dot(prevX, tan)));
-        x = Math.hypot(...x) < 1e-6 ? unit(cross([0, 1, 0], tan)) : unit(x);
-      }
-      prevX = x;
-      const y = unit(cross(tan, x));
-      const ring = [];
-      for (let j = 0; j < sides; j++) {
-        const a = (j * Math.PI * 2) / sides;
-        ring.push(add(p, add(mul(x, Math.cos(a) * r), mul(y, Math.sin(a) * r))));
-      }
-      rings.push(ring);
-    }
-    const normals = rings.map(r => r.map(() => [0, 0, 0]));
-    const accum = (i, j, v) => { for (let k = 0; k < 3; k++) normals[i][j][k] += v[k]; };
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = 0; j < sides; j++) {
-        const k = (j + 1) % sides;
-        const a = rings[i][j], b = rings[i + 1][j], c = rings[i + 1][k], d = rings[i][k];
-        const f = cross(sub(c, a), sub(b, a)), g = cross(sub(d, a), sub(c, a));
-        for (const [ri, rj] of [[i, j], [i + 1, j], [i + 1, k]]) accum(ri, rj, f);
-        for (const [ri, rj] of [[i, j], [i + 1, k], [i, k]]) accum(ri, rj, g);
-      }
-    }
-    const normRings = normals.map(r => r.map(unit));
-    const out = [];
-    const pushV = (i, j) => { out.push(...rings[i][j], ...normRings[i][j]); };
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = 0; j < sides; j++) {
-        const k = (j + 1) % sides;
-        pushV(i, j); pushV(i + 1, j); pushV(i + 1, k);
-        pushV(i, j); pushV(i + 1, k); pushV(i, k);
-      }
-    }
-    if (capStart) {
-      const c0 = samples[0][0], n0 = unit(sub(c0, samples[1][0]));
-      for (let j = 0; j < sides; j++) { const k = (j + 1) % sides; out.push(...c0, ...n0, ...rings[0][k], ...n0, ...rings[0][j], ...n0); }
-    }
-    if (capEnd) {
-      const c1 = samples[n - 1][0], n1 = unit(sub(c1, samples[n - 2][0]));
-      for (let j = 0; j < sides; j++) { const k = (j + 1) % sides; out.push(...c1, ...n1, ...rings[n - 1][j], ...n1, ...rings[n - 1][k], ...n1); }
-    }
-    return out;
-  }
-
+  /* Alto saxophone: one cone from the mouthpiece over the neck, down the body, round the
+   * bow and up into the bell, with its braces, key guards and pads. */
   function buildSaxMeshes() {
-    const parts = [], fallback = [];
-    const emit = (pts, sides = 10, capS = false, capE = false) => {
-      parts.push(...buildTubeMesh(pts, sides, capS, capE));
-      fallback.push(pts);
-    };
-
-    // 1. Curved gooseneck (from mouthpiece socket at [0, 1.495, -0.188] down into BODY_TOP)
-    const nkStart = add(LIPS, [-0.008, -0.022, -0.070]);
-    const c1 = add(LIPS, [-0.015, -0.048, -0.155]);
-    const c2 = add(BODY_TOP, [-0.002, 0.055, -0.025]);
-    const neckPts = [];
-    for (let i = 0; i <= 10; i++) {
-      const u = i / 10, iu = 1 - u;
-      const p = [0, 1, 2].map(k => iu ** 3 * nkStart[k] + 3 * iu ** 2 * u * c1[k] + 3 * iu * u ** 2 * c2[k] + u ** 3 * BODY_TOP[k]);
-      neckPts.push([p, 0.0068 + 0.0057 * u]);
-    }
-    emit(neckPts, 10, true, false);
-
-    // Neck-receiver collar ring around BODY_TOP
-    emit([[add(BODY_TOP, mul(U, -0.006)), 0.0148], [add(BODY_TOP, mul(U, 0.006)), 0.0148]], 14, true, true);
-
-    // 2. Main conical body tube (BODY_TOP -> BOW_BOT) + 180-deg J-bow + flaring upright bell
-    const bodyBell = [];
-    for (let i = 0; i <= 12; i++) {
-      const s = (i / 12) * TUBE_LEN;
-      bodyBell.push([pt(s, 0, 0), rTube(s)]);
-    }
-    // 180-deg U-bow: center shifted +0.054 along N (toward audience) and slightly toward -F (right hip)
-    const bowR = 0.054, bowCenter = pt(TUBE_LEN, -0.004, bowR);
-    for (let i = 1; i <= 14; i++) {
-      const th = (i / 14) * Math.PI;
-      const p = add(bowCenter, add(mul(N, -Math.cos(th) * bowR), add(mul(U, Math.sin(th) * bowR), mul(F, -0.006 * Math.sin(th)))));
-      const r = 0.0310 + 0.0075 * (i / 14);
-      bodyBell.push([p, r]);
-    }
-    // Upward bell section rising cleanly in front of the main body (~0.245 m vertical)
-    const bellBase = add(bowCenter, add(mul(N, bowR), mul(F, -0.006)));
-    const bellAxis = unit(add(mul(U, -0.96), add(mul(N, 0.24), mul(F, -0.14))));
-    const BELL_LEN = 0.245;
-    for (let i = 1; i <= 14; i++) {
-      const w = i / 14;
-      const p = add(bellBase, mul(bellAxis, w * BELL_LEN));
-      const r = 0.0385 + 0.0215 * Math.pow(w, 2.2);
-      bodyBell.push([p, r]);
-    }
-    const bellMouth = add(bellBase, mul(bellAxis, BELL_LEN));
-    emit(bodyBell, 20, false, false);
-
-    // Rolled brass bell rim torus (open hollow opening, identical to HornEngine)
-    {
-      const bX = unit(cross(Math.abs(bellAxis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], bellAxis));
-      const bY = unit(cross(bellAxis, bX));
-      const rimSteps = 20, rimSides = 8, rimR = 0.0595, tubeR = 0.0026;
-      const ring = a => {
-        const rad = add(mul(bX, Math.cos(a)), mul(bY, Math.sin(a)));
-        const ctr = add(bellMouth, mul(rad, rimR));
-        return Array.from({ length: rimSides }, (_, j) => {
-          const b = (j / rimSides) * Math.PI * 2;
-          const nr = add(mul(rad, Math.cos(b)), mul(bellAxis, Math.sin(b)));
-          return [add(ctr, mul(nr, tubeR)), nr];
-        });
-      };
-      const rings = Array.from({ length: rimSteps }, (_, i) => ring((i / rimSteps) * Math.PI * 2));
-      for (let i = 0; i < rimSteps; i++) {
-        const ni = (i + 1) % rimSteps;
-        for (let j = 0; j < rimSides; j++) {
-          const nj = (j + 1) % rimSides;
-          const a = rings[i][j], b = rings[ni][j], c = rings[ni][nj], d = rings[i][nj];
-          parts.push(...a[0], ...a[1], ...b[0], ...b[1], ...c[0], ...c[1]);
-          parts.push(...a[0], ...a[1], ...c[0], ...c[1], ...d[0], ...d[1]);
-        }
-      }
-    }
-
-    // 3. Dark inward-facing inner bell throat cone (open top, capped deep inside bell)
-    const throatPts = [];
-    for (let i = 0; i <= 10; i++) {
-      const w = i / 10;
-      const sOff = 0.06 + w * (BELL_LEN - 0.06);
-      const ww = sOff / BELL_LEN;
-      const p = add(bellBase, mul(bellAxis, sOff));
-      throatPts.push([p, Math.max(0.012, 0.0385 + 0.0215 * Math.pow(ww, 2.2) - 0.0028)]);
-    }
-    const throatRaw = buildTubeMesh(throatPts, 20, true, false);
-    for (let i = 0; i < throatRaw.length; i += 18) {
-      for (let k = 0; k < 6; k++) {
-        const tmp = throatRaw[i + 6 + k];
-        throatRaw[i + 6 + k] = throatRaw[i + 12 + k];
-        throatRaw[i + 12 + k] = tmp;
-      }
-      for (let v = 0; v < 3; v++) for (let k = 3; k < 6; k++) throatRaw[i + v * 6 + k] *= -1;
-    }
-    const throatMesh = new Float32Array(throatRaw);
-
-    // 4. Bell-to-body support brace and bow guard
-    emit([[pt(0.320, -0.002, rTube(0.320)), 0.004], [add(bellBase, mul(bellAxis, 0.085)), 0.004]], 8, true, true);
-    emit([[pt(0.415, -0.004, rTube(0.415)), 0.004], [add(bowCenter, add(mul(N, 0.020), mul(U, 0.048))), 0.004]], 8, true, true);
-
+    const dir = unit([-0.03, -0.20, -0.98]), on = d => add(LIPS, mul(dir, d));
+    const neck = WS.curve([on(0.072), on(0.100), add(on(0.136), [0, -0.008, 0]), add(BODY_TOP, [0.004, 0.070, -0.012]), add(BODY_TOP, [0.001, 0.030, -0.002]), BODY_TOP], 8);
+    const bowR = 0.056, c = pt(TUBE_LEN, -0.004, bowR), turn = Array.from({ length: 17 }, (_, i) => { const th = i / 16 * Math.PI; return add(c, add(mul(N, -Math.cos(th) * bowR), add(mul(U, Math.sin(th) * bowR), mul(F, -0.010 * Math.sin(th / 2))))); });
+    const base = turn[16], axis = unit(add(mul(U, -0.96), add(mul(N, 0.17), mul(F, -0.10)))), LEN = 0.262;
+    const bell = Array.from({ length: 30 }, (_, i) => { const u = 1 - Math.pow(1 - (i + 1) / 30, 1.5); return add(add(base, mul(axis, u * LEN)), mul(N, 0.022 * u * u * u)); });
+    const body = Array.from({ length: 16 }, (_, i) => pt(i / 16 * TUBE_LEN)), path = [...body, ...turn, ...bell];
+    const grow = path.map((_, i) => (i < 16 ? rTube(i / 16 * TUBE_LEN) : i < 33 ? 0.0310 + 0.0050 * (i - 16) / 16 : 0.0360 + 0.0070 * (i - 33) / 29));
+    const flared = WS.bellRadii(path, 0, 0.0615, 0.022, 0.75).map((r, i) => Math.max(r, grow[i]));
+    const pipe = (p, r) => WS.tube(p, p.map(() => r), { sides: 10 });
+    const ring = (s, r, w = 0.004) => WS.turned([[s - w, r], [s - w * 0.5, r + 0.0022], [s + w * 0.5, r + 0.0022], [s + w, r]], q => pt(q), { sides: 26 });
+    const cup = (p, axisDir, r) => WS.tube([p, add(p, mul(axisDir, 0.004)), add(p, mul(axisDir, 0.0065))], [r * 0.96, r, r * 0.82], { sides: 22 });
+    // Large pads on the bow and the bell, with their guards
+    const out = (i, a) => { const t = unit(sub(path[Math.min(path.length - 1, i + 1)], path[i - 1])), f = unit(sub(F, mul(t, dot(F, t)))), n = cross(t, f); return add(mul(f, Math.cos(a)), mul(n, Math.sin(a))); };
+    const pads = [[13, -0.25, 0.0190], [20, -0.5, 0.0215], [41, 0.25, 0.0235], [48, 0.25, 0.0245]].map(([i, a, r]) => { const o = out(i, a); return cup(add(path[i], mul(o, flared[i] + 0.004)), o, r); });
+    const guards = [[41, 0.25], [48, 0.25]].map(([i, a]) => { const o = out(i, a), t = unit(sub(path[i + 1], path[i - 1])), p = add(path[i], mul(o, flared[i])); return pipe(WS.bow(add(p, mul(t, 0.026)), add(p, mul(t, -0.026)), o, 10).map(q => add(p, add(mul(t, dot(sub(q, p), t)), mul(o, dot(sub(q, p), o) * 0.62)))), 0.0016); });
+    const beak = [[0, 0.0014, 0.0060], [0.004, 0.0024, 0.0068], [0.026, 0.0086, 0.0098], [0.036, 0.0104, 0.0108], [0.078, 0.0112, 0.0112]], down = unit(sub([0, -1, 0], mul(dir, dot([0, -1, 0], dir))));
     return {
-      brassMesh: new Float32Array(parts),
-      throatMesh,
-      fallback,
-      bellMouth,
-      neckStart: nkStart,
+      mouth: WS.tube(beak.map(([d, t]) => add(on(d), mul(down, 0.0090 - Math.min(0.0090, t)))), beak.map(([, t, w]) => [w, t]), { sides: 22, up: down }),
+      reed: WS.tube([[0.001, 0.0095], [0.020, 0.0100], [0.036, 0.0104], [0.062, 0.0112]].map(([d, h]) => add(on(d), mul(down, h))), [[0.0058, 0.0005], [0.0062, 0.0011], [0.0062, 0.0018], [0.0058, 0.0022]], { sides: 12, up: down }),
+      ligature: WS.merge(WS.turned([[0.036, 0.0112], [0.0365, 0.0126], [0.056, 0.0130], [0.0565, 0.0116]], on)),
+      cork: WS.turned([[0.074, 0.0072], [0.076, 0.0084], [0.086, 0.0084], [0.087, 0.0072]], on),
+      brass: WS.merge(WS.tube(neck, neck.map((_, i) => 0.0068 + 0.0057 * i / (neck.length - 1)), { sides: 20 }), WS.tube(path, flared, { sides: 36, open: 0.20, rim: 0.0026 }), ring(0.004, 0.0128, 0.007), ring(TUBE_LEN - 0.006, 0.0308, 0.006),
+        pads, guards, pipe([pt(0.212, -0.004, rTube(0.212)), add(path[52], mul(N, -flared[52]))], 0.0036),
+        // Rows of stack pads beside the pearls
+        [0.120, 0.150, 0.178, 0.232, 0.258].map((u, i) => cup(pt(u, -0.013 - 0.006 * (i > 2), rTube(u) - 0.004), unit(add(N, mul(F, -0.75))), 0.0085 + 0.0007 * i))),
+      bellMouth: path[path.length - 1], bell: path[48], neckStart: on(0.072),
     };
   }
   const MESHES = buildSaxMeshes();
@@ -386,7 +256,7 @@ window.SaxEngine = (() => {
     const shL = [0.180, 1.39, -0.015], shR = [-0.180, 1.39, -0.015];
     const armL = solveArm(shL, handL.wrist, [0.55, -1.0, 0.15]);
     const armR = solveArm(shR, handR.wrist, [-0.55, -1.0, 0.15]);
-    const head = { pos: [0, 1.588, -0.012], pitch: 0.05, yaw: Math.PI, roll: 0 };
+    const head = WH.embouchure(LIPS, false, { pitch: 0.05 }, 0.012);
     return {
       kind: 'saxophone', time: tc, keys, geom, sounding, activeNote, expression, head,
       handL, handR, armL, armR,
@@ -400,7 +270,7 @@ window.SaxEngine = (() => {
   }
 
   const brass = [0.90, 0.72, 0.28], brassBright = [0.97, 0.84, 0.42], pearl = [0.95, 0.94, 0.89],
-    silver = [0.85, 0.87, 0.91], ebony = [0.032, 0.034, 0.042], reedCol = [0.84, 0.70, 0.36];
+    silver = [0.68, 0.70, 0.74], ebony = [0.032, 0.034, 0.042], reedCol = [0.84, 0.70, 0.36];
   const drawHands = WH.handDrawer();
 
   function drawSax(R, S) {
@@ -410,22 +280,8 @@ window.SaxEngine = (() => {
     R.segment([-0.045, 1.425, 0.012], [-0.005, 1.415, -0.095], 0.006, ebony);
     R.bone([0, 1.415, -0.095], pt(0.220, 0.004, -(rTube(0.220) + 0.004)), 0.0038, ebony);
 
-    // Ebonite mouthpiece, gold ligature & cane reed
-    R.segment(LIPS, MESHES.neckStart, 0.0072, ebony, 'limb', 0.25);
-    const ligA = add(LIPS, mul(sub(MESHES.neckStart, LIPS), 0.55));
-    const ligB = add(LIPS, mul(sub(MESHES.neckStart, LIPS), 0.74));
-    R.segment(ligA, ligB, 0.0080, brassBright, 'limb', 0.90);
-    R.bone(add(LIPS, [0, -0.004, -0.006]), ligA, 0.0022, reedCol);
-
-    // Static brass J-bow & flared bell + recessed inner bell throat
-    if (R.staticMesh) {
-      R.staticMesh(MESHES.brassMesh, brassBright, null, 0.92);
-      R.staticMesh(MESHES.throatMesh, [0.22, 0.16, 0.06], null, 0.25);
-    } else {
-      for (const pts of MESHES.fallback) {
-        for (let i = 1; i < pts.length; i++) R.segment(pts[i - 1][0], pts[i][0], pts[i][1], brassBright, 'limb', 0.92);
-      }
-    }
+    WS.draw(R, MESHES.mouth, ebony, null, 0.35); WS.draw(R, MESHES.reed, reedCol); WS.draw(R, MESHES.ligature, brassBright, null, 0.9); WS.draw(R, MESHES.cork, [.52, .36, .20]);
+    WS.draw(R, MESHES.brass, brassBright, null, 0.92);
 
     // Outer side key hinge rods (placed outside main key cups so fingers never graze rods)
     R.bone(pt(0.085, -0.022, rTube(0.085) + 0.002), pt(0.345, -0.024, rTube(0.345) + 0.002), 0.0018, brass);
@@ -454,7 +310,7 @@ window.SaxEngine = (() => {
 
   function draw(R, S, opts) {
     return WH.drawPlayer(R, S, opts, {
-      female: false, gown: [0.048, 0.050, 0.062], ebony,
+      female: false, gown: [0.048, 0.050, 0.062], ebony, blow: 0.0105,
       hands: drawHands, instrument: drawSax,
     });
   }
@@ -515,6 +371,6 @@ window.SaxEngine = (() => {
   return {
     plan, stateAt, draw, playVoice, cameraShots, geometryAt,
     FINGER_LEN, THUMB_LEN, ARM_LEN, LIPS, BODY_TOP, BOW_BOT, SAX_KEYS,
-    meshStats: () => ({ brassFloats: MESHES.brassMesh.length, throatFloats: MESHES.throatMesh.length }),
+    meshStats: () => Object.fromEntries(Object.entries(MESHES).filter(([, m]) => m?.data || m?.length).map(([k, m]) => [k, (m.data || m).length])),
   };
 })();

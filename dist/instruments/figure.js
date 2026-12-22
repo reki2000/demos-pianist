@@ -21,12 +21,17 @@ window.Figure = (() => {
     }
     R.piece('torso', at([0, 0.905 - dip, 0.012]), [.152 * k, .140, .116 * k], color); // seat and jacket hem
   }
-  /* Shoulders slope into a neck as wide as a neck; men wear a shirt collar. */
-  function neck(R, base, top, { female = false, attire, shirt, skin }) {
-    const up = unit(sub(top, base)), on = d => add(base, mul(up, d));
-    R.segment(on(-0.060), on(0.026), female ? 0.074 : 0.090, attire, 'forearm');
-    if (!female && shirt) R.segment(on(0.004), on(0.040), 0.0545, shirt, 'bodyLimb');
-    R.segment(on(-0.01), top, female ? 0.0425 : 0.0495, skin, 'bodyLimb');
+  /* The neck leans forward out of the shoulders and carries the skull from below and
+   * behind, so the jaw stays clear of it. head: {pos, pitch, yaw, roll} (yaw = Math.PI
+   * looks to -Z); it nods about the top of the neck. Men wear a shirt collar. */
+  function neck(R, base, head, { female = false, attire, shirt, skin }) {
+    const { pos, pitch = 0, yaw = Math.PI, roll = 0 } = head, cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
+    const y = -0.047, z = -0.040, y1 = y * cp - z * sp, z1 = y * sp + z * cp, x2 = z1 * sy;
+    const top = add(pos, [x2 * cr - y1 * sr, x2 * sr + y1 * cr, z1 * cy]);
+    const up = unit(sub(top, base)), on = d => add(base, mul(up, d)), r = female ? 0.0435 : 0.0505;
+    R.segment(on(-0.075), on(0.018), female ? 0.074 : 0.088, attire, 'forearm');
+    if (!female && shirt) R.segment(on(-0.004), on(0.033), r + 0.005, shirt, 'bodyLimb');
+    R.segment(on(-0.02), top, r, skin, 'bodyLimb');
   }
   return { leg, standing, neck };
 })();

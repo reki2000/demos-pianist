@@ -9,11 +9,11 @@
   },
   "samples": 66426,
   "maxWristAngleDegrees": 70.85889159680623,
-  "minRightElbowOutward": 0.026154029266693496,
+  "minRightElbowOutward": 0.025302228652647696,
   "minLeftElbowSide": -0.08961918124679036,
   "maxArmError": 0,
-  "maxWorldContactError": 4.7421444559555227e-11,
-  "maxExpressionStep": 0.003632853880336915,
+  "maxWorldContactError": 4.7421570008061254e-11,
+  "maxExpressionStep": 0.003738534398410839,
   "runtimeFits": 0,
   "songs": [
     {
@@ -23,17 +23,17 @@
     },
     {
       "id": "czardas",
-      "instrumentTravelMetres": 0.02429563656777243,
+      "instrumentTravelMetres": 0.023311108210910023,
       "expressionKeys": 8305
     },
     {
       "id": "meditation",
-      "instrumentTravelMetres": 0.025075620562661927,
+      "instrumentTravelMetres": 0.02516596731610411,
       "expressionKeys": 6946
     },
     {
       "id": "bach-preludio",
-      "instrumentTravelMetres": 0.02547561279410149,
+      "instrumentTravelMetres": 0.025441035673987426,
       "expressionKeys": 6240
     }
   ],

@@ -318,10 +318,10 @@ window.CelloModel = (() => {
     }
     return new Float32Array(data);
   })();
-  // Exact extended legacy neck axis; both endpoints lie on this one line.
-  const endpinStart = add(NECK_A, mul(neckDirV, dot(sub(add(AB, mul(u, -0.355)), NECK_A), neckDirV)));
-  const endpinLength = (endpinStart[1] - 0.006) / neckDirV[1];
-  const ENDPIN = { start: endpinStart, end: sub(endpinStart, mul(neckDirV, endpinLength)), direction: mul(neckDirV, -1), length: endpinLength };
+  // The endpin leaves the middle of the bottom block and continues the long axis of the body to the floor.
+  const endpinStart = add(add(AB, mul(u, -0.345)), mul(n, -0.078));
+  const endpinLength = (endpinStart[1] - 0.006) / u[1];
+  const ENDPIN = { start: endpinStart, end: sub(endpinStart, mul(u, endpinLength)), direction: mul(u, -1), length: endpinLength };
 
   function drawCello(R, opts = {}) {
     const C = COLORS;
@@ -337,7 +337,8 @@ window.CelloModel = (() => {
       }
     }
     // Endpin from the bottom edge to the floor.
-    R.segment(add(axisAt(-0.345), mul(n, -0.088)), ENDPIN.end, 0.006, [0.55, 0.55, 0.58], 'limb');
+    R.segment(ENDPIN.start, add(ENDPIN.start, mul(ENDPIN.direction, 0.045)), 0.013, C.ebony || [0.05, 0.045, 0.05], 'column');
+    R.segment(ENDPIN.start, ENDPIN.end, 0.005, [0.62, 0.62, 0.66], 'column', 0.8);
     // Neck + heel + scroll: on the neck axis, which parallels the
     // fingerboard; the pegbox/scroll balls sit on its extension.
     drawNeckBoard(R);

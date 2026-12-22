@@ -9,8 +9,9 @@ window.HornEngine = (() => {
   const WH = window.WindHands;
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII_F, THUMB_RADII_F, ROOT, ARM_LEN, solveFinger, solveArm } = WH;
 
-  const LIPS = [0, 1.525, -0.120];
-  const COIL_C = [-0.032, 1.245, -0.330];
+  const WS = window.WindShapes;
+  const LIPS = [0, 1.525, -0.112];
+  const COIL_C = [-0.032, 1.268, -0.330];
   const COIL_R = 0.145;
   const CN = unit([-0.36, 0.24, -0.90]);
   const CU = unit(cross([0, 1, 0], CN)); // points toward anatomical right (-X)
@@ -21,172 +22,25 @@ window.HornEngine = (() => {
     add(mul(CU, Math.cos(theta) * r), add(mul(CV, Math.sin(theta) * r), mul(CN, offN)))
   );
 
-  // Build smoothed static triangle buffer along a 3D tube centerline [p, radius].
-  function buildTubeMesh(samples, sides = 16, capStart = true, capEnd = true) {
-    const rings = [], n = samples.length;
-    let prevX = null;
-    for (let i = 0; i < n; i++) {
-      const [p, r] = samples[i];
-      const tan = i === 0 ? unit(sub(samples[1][0], p))
-        : i === n - 1 ? unit(sub(p, samples[n - 2][0]))
-          : unit(sub(samples[i + 1][0], samples[i - 1][0]));
-      let x;
-      if (!prevX) x = unit(cross(Math.abs(tan[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], tan));
-      else {
-        x = sub(prevX, mul(tan, dot(prevX, tan)));
-        x = Math.hypot(...x) < 1e-6 ? unit(cross([0, 1, 0], tan)) : unit(x);
-      }
-      prevX = x;
-      const y = unit(cross(tan, x));
-      const ring = [];
-      for (let j = 0; j < sides; j++) {
-        const a = (j * Math.PI * 2) / sides;
-        ring.push(add(p, add(mul(x, Math.cos(a) * r), mul(y, Math.sin(a) * r))));
-      }
-      rings.push(ring);
-    }
-    const normals = rings.map(r => r.map(() => [0, 0, 0]));
-    const accum = (i, j, v) => { for (let k = 0; k < 3; k++) normals[i][j][k] += v[k]; };
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = 0; j < sides; j++) {
-        const k = (j + 1) % sides;
-        const a = rings[i][j], b = rings[i + 1][j], c = rings[i + 1][k], d = rings[i][k];
-        const f = cross(sub(c, a), sub(b, a)), g = cross(sub(d, a), sub(c, a));
-        for (const [ri, rj] of [[i, j], [i + 1, j], [i + 1, k]]) accum(ri, rj, f);
-        for (const [ri, rj] of [[i, j], [i + 1, k], [i, k]]) accum(ri, rj, g);
-      }
-    }
-    const normRings = normals.map(r => r.map(unit));
-    const out = [];
-    const pushV = (i, j) => { out.push(...rings[i][j], ...normRings[i][j]); };
-    for (let i = 0; i < n - 1; i++) {
-      for (let j = 0; j < sides; j++) {
-        const k = (j + 1) % sides;
-        pushV(i, j); pushV(i + 1, j); pushV(i + 1, k);
-        pushV(i, j); pushV(i + 1, k); pushV(i, k);
-      }
-    }
-    if (capStart) {
-      const c0 = samples[0][0], n0 = unit(sub(samples[0][0], samples[1][0]));
-      for (let j = 0; j < sides; j++) {
-        const k = (j + 1) % sides;
-        out.push(...c0, ...n0, ...rings[0][k], ...n0, ...rings[0][j], ...n0);
-      }
-    }
-    if (capEnd) {
-      const c1 = samples[n - 1][0], n1 = unit(sub(c1, samples[n - 2][0]));
-      for (let j = 0; j < sides; j++) {
-        const k = (j + 1) % sides;
-        out.push(...c1, ...n1, ...rings[n - 1][j], ...n1, ...rings[n - 1][k], ...n1);
-      }
-    }
-    return out;
-  }
-
+  /* Double horn: funnel mouthpiece, leadpipe into the round body, two circles of tubing with
+   * their slides, and the branch that widens round the outside into the great bell. */
   function buildHornMeshes() {
-    const parts = [];
-    const fallbackSegments = [];
-
-    // 1. Leadpipe from LIPS smoothly into left-upper side of main hoop
-    const lpEntry = coilPt(2.65, COIL_R, 0.015);
-    const lpCtrl1 = add(LIPS, [0.025, -0.055, -0.145]);
-    const lpCtrl2 = add(lpEntry, [0.055, 0.085, -0.040]);
-    const lpPts = [];
-    for (let i = 0; i <= 10; i++) {
-      const u = i / 10, iu = 1 - u;
-      const p = add(
-        add(mul(LIPS, iu * iu * iu), mul(lpCtrl1, 3 * iu * iu * u)),
-        add(mul(lpCtrl2, 3 * iu * u * u), mul(lpEntry, u * u * u))
-      );
-      lpPts.push([p, 0.0055 + 0.0025 * u]);
-    }
-    parts.push(...buildTubeMesh(lpPts, 8));
-    fallbackSegments.push(lpPts);
-
-    // 2. Main double-horn circular coil (outer F wrap + inner Bb wrap)
-    const outerPts = [], innerPts = [];
-    for (let i = 0; i <= 32; i++) {
-      const th = (i / 32) * Math.PI * 2;
-      outerPts.push([coilPt(th, COIL_R, 0.008), 0.0085]);
-      innerPts.push([coilPt(th, COIL_R * 0.80, -0.014), 0.0072]);
-    }
-    parts.push(...buildTubeMesh(outerPts, 8, false, false));
-    parts.push(...buildTubeMesh(innerPts, 8, false, false));
-    fallbackSegments.push(outerPts, innerPts);
-
-    // 3. Three tuning slide loops across the inner circle
-    for (const [th0, r0, off0, dr] of [[0.6, 0.095, -0.026, 0.032], [1.6, 0.085, -0.028, 0.028], [4.2, 0.090, -0.024, 0.030]]) {
-      const loop = [];
-      for (let i = 0; i <= 8; i++) {
-        const u = i / 8, a = th0 + (u - 0.5) * 0.65;
-        const rr = r0 - Math.sin(u * Math.PI) * dr;
-        loop.push([coilPt(a, rr, off0), 0.0062]);
-      }
-      parts.push(...buildTubeMesh(loop, 6));
-      fallbackSegments.push(loop);
-    }
-
-    // 4. Sweeping flared bell curving down-right-backward to anatomical right (-X)
-    const bellPts = [];
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24;
-      const th = 5.05 + u * 1.18;
-      const rad = COIL_R + u * 0.055;
-      const offN = -0.015 - u * 0.145;
-      const p = coilPt(th, rad, offN);
-      const tubeR = 0.010 + 0.022 * u + 0.115 * Math.pow(u, 3.2);
-      bellPts.push([p, tubeR]);
-    }
-    parts.push(...buildTubeMesh(bellPts, 32, true, false));
-    fallbackSegments.push(bellPts);
-
-    const bellCenter = bellPts[bellPts.length - 1][0];
-    const bellDir = unit(sub(bellCenter, bellPts[bellPts.length - 2][0]));
-    const bellR = bellPts[bellPts.length - 1][1];
-    // Rolled brass bell rim torus (merged into coilMesh to preserve 2 staticMesh draw calls)
-    {
-      const bX = unit(cross(Math.abs(bellDir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], bellDir));
-      const bY = unit(cross(bellDir, bX));
-      const rimSteps = 32, rimSides = 8, rimR = bellR - 0.0015, tubeR = 0.0032;
-      const ring = a => {
-        const rad = add(mul(bX, Math.cos(a)), mul(bY, Math.sin(a)));
-        const ctr = add(bellCenter, mul(rad, rimR));
-        return Array.from({ length: rimSides }, (_, j) => {
-          const b = (j / rimSides) * Math.PI * 2;
-          const nr = add(mul(rad, Math.cos(b)), mul(bellDir, Math.sin(b)));
-          return [add(ctr, mul(nr, tubeR)), nr];
-        });
-      };
-      const rings = Array.from({ length: rimSteps }, (_, i) => ring((i / rimSteps) * Math.PI * 2));
-      for (let i = 0; i < rimSteps; i++) {
-        const ni = (i + 1) % rimSteps;
-        for (let j = 0; j < rimSides; j++) {
-          const nj = (j + 1) % rimSides;
-          const a = rings[i][j], b = rings[ni][j], c = rings[ni][nj], d = rings[i][nj];
-          parts.push(...a[0], ...a[1], ...b[0], ...b[1], ...c[0], ...c[1]);
-          parts.push(...a[0], ...a[1], ...c[0], ...c[1], ...d[0], ...d[1]);
-        }
-      }
-    }
-    // Hollow inward-facing inner bell lining (open mouth, capped deep inner throat)
-    const bellInnerPts = bellPts.slice(9).map(([p, r]) => [p, Math.max(0.010, r - 0.003)]);
-    const throatRaw = buildTubeMesh(bellInnerPts, 32, true, false);
-    for (let i = 0; i < throatRaw.length; i += 18) {
-      for (let k = 0; k < 6; k++) {
-        const tmp = throatRaw[i + 6 + k];
-        throatRaw[i + 6 + k] = throatRaw[i + 12 + k];
-        throatRaw[i + 12 + k] = tmp;
-      }
-      for (let v = 0; v < 3; v++) for (let k = 3; k < 6; k++) throatRaw[i + v * 6 + k] *= -1;
-    }
-    const throatMesh = new Float32Array(throatRaw);
-
+    const pipe = (path, r, opts) => WS.tube(path, path.map(() => r), { sides: 14, ...opts });
+    const arc = (a, b, r, off, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => coilPt(a + (b - a) * i / steps, typeof r === 'function' ? r(i / steps) : r, typeof off === 'function' ? off(i / steps) : off));
+    const dir = unit([0.10, -0.42, -0.90]), start = add(LIPS, mul(dir, 0.060));
+    const lead = WS.curve([start, add(LIPS, mul(dir, 0.100)), add(coilPt(2.05, COIL_R + 0.012, 0.022), [0, 0.010, 0.004]), coilPt(2.45, COIL_R + 0.004, 0.018), coilPt(2.90, COIL_R, 0.015), coilPt(3.40, COIL_R - 0.004, 0.012)], 8);
+    // Slides: a pair of legs that leave the circle and turn back on each other
+    const slide = (th, r, off, len, gap) => { const a = coilPt(th - gap, r, off), b = coilPt(th + gap, r, off), d = unit(sub(COIL_C, coilPt(th, r, 0))), e = p => add(p, mul(d, len)); return [a, e(a), ...WS.bow(e(a), e(b), d, 10), b]; };
+    // The branch and the bell; its last arc turns back past the player's right side.
+    const bell = [...arc(1.75, 5.05, u => COIL_R + 0.010 - 0.010 * u, u => -0.022 + 0.007 * u, 40).slice(0, -1),
+      ...Array.from({ length: 29 }, (_, i) => { const u = i / 28; return coilPt(5.05 + u * 1.18, COIL_R + u * 0.055, -0.015 - u * 0.145); })];
+    const n = bell.length;
     return {
-      coilMesh: new Float32Array(parts),
-      throatMesh,
-      fallbackSegments,
-      bellCenter,
-      bellDir,
+      mouth: WS.cup(s => add(LIPS, mul(dir, s)), { rim: 0.0125, length: 0.066, shank: 0.0042 }),
+      body: WS.merge(pipe(lead, 0.0062), pipe(arc(3.2, 3.2 + Math.PI * 2, u => COIL_R - 0.006 - 0.022 * u, u => 0.012 - 0.010 * u, 44), 0.0066), pipe(arc(0.4, 0.4 + Math.PI * 2, 0.106, -0.014, 40), 0.0066),
+        [[0.75, 0.104, -0.026, 0.050, 0.13], [1.55, 0.104, -0.030, 0.044, 0.13], [2.25, 0.104, 0.004, 0.036, 0.12], [4.35, 0.104, -0.026, 0.055, 0.13], [5.15, 0.104, -0.004, 0.046, 0.13]].map(a => pipe(slide(...a), 0.0058)),
+        WS.tube(bell, WS.bellRadii(bell, u => 0.0072 + 0.004 * u, 0.147, 0.030, 0.85), { sides: 44, open: 0.24, rim: 0.0030 })),
+      bellCenter: bell[n - 1], bellDir: unit(sub(bell[n - 1], bell[n - 2])),
     };
   }
 
@@ -348,7 +202,7 @@ window.HornEngine = (() => {
     const shL = [0.180, 1.39, -0.015], shR = [-0.180, 1.39, -0.015];
     const armL = solveArm(shL, handL.wrist, [0.55, -1.0, 0.15]);
     const armR = solveArm(shR, handR.wrist, [-0.55, -1.0, 0.15]);
-    const head = { pos: [0, 1.592, -0.012], pitch: 0.04, yaw: Math.PI, roll: 0 };
+    const head = WH.embouchure(LIPS, true, { pitch: 0.06 });
 
     return {
       kind: 'horn', time: tc, keys, expression, head, handL, handR, armL, armR, geom,
@@ -356,29 +210,20 @@ window.HornEngine = (() => {
     };
   }
 
-  const brass = [0.88, 0.70, 0.28], brassBright = [0.97, 0.83, 0.40], silver = [0.85, 0.87, 0.91], ebony = [0.032, 0.034, 0.042];
+  const brass = [0.88, 0.70, 0.28], brassBright = [0.97, 0.83, 0.40], silver = [0.68, 0.70, 0.74], ebony = [0.032, 0.034, 0.042];
   const drawHands = WH.handDrawer();
 
   function drawHorn(R, S) {
     const k = S.keys, g = S.geom;
-    // Mouthpiece receiver at LIPS
-    R.segment(LIPS, add(LIPS, [0.008, -0.018, -0.042]), 0.0085, silver, 'limb', 0.92);
-
-    // Static coiled horn wrap & flared bell
-    if (R.staticMesh) {
-      R.staticMesh(MESHES.coilMesh, brassBright, null, 0.92);
-      R.staticMesh(MESHES.throatMesh, [0.22, 0.16, 0.06], null, 0.25);
-    } else {
-      for (const pts of MESHES.fallbackSegments) {
-        for (let i = 1; i < pts.length; i++) R.segment(pts[i - 1][0], pts[i][0], pts[i][1], brassBright, 'limb', 0.92);
-      }
-    }
+    WS.draw(R, MESHES.mouth, silver, null, 0.92);
+    WS.draw(R, MESHES.body, brassBright, null, 0.92);
 
     // 3 rotary valve casings + animated spatulas + Bb thumb trigger
     const pressDir = mul(CN, -1), vp = [k.v1, k.v2, k.v3];
     for (let i = 0; i < 3; i++) {
       const rotC = add(VALVE_BASE[i], add(mul(CU, 0.026), mul(CN, -0.018)));
-      R.oriented('sphere', rotC, [0.016, 0.016, 0.010], brass, 0.90, CU, CV, CN);
+      R.oriented('column', rotC, [0.0155, 0.0110, 0.0155], brass, 0.90, CU, CN, CV);
+      R.oriented('column', add(rotC, mul(CN, 0.0115)), [0.0125, 0.0014, 0.0125], silver, 0.90, CU, CN, CV);
       R.bone(rotC, g.valves[i], 0.0025, silver);
       R.oriented('sphere', g.valves[i], [0.006, 0.009, 0.0025], vp[i] > 0.5 ? [0.98, 0.86, 0.52] : silver, 0.85, CV, CU, CN);
     }
@@ -389,7 +234,7 @@ window.HornEngine = (() => {
 
   function draw(R, S, opts) {
     return WH.drawPlayer(R, S, opts, {
-      female: true, gown: [0.095, 0.045, 0.068], ebony,
+      female: true, gown: [0.095, 0.045, 0.068], ebony, blow: 0.0140,
       hands: drawHands, instrument: drawHorn,
     });
   }
@@ -428,6 +273,6 @@ window.HornEngine = (() => {
   return {
     plan, stateAt, draw, playVoice, cameraShots,
     FINGER_LEN, THUMB_LEN, ARM_LEN, LIPS, BELL_CENTER,
-    geometryAt, meshStats: () => ({ coilFloats: MESHES.coilMesh.length, throatFloats: MESHES.throatMesh.length }),
+    geometryAt, meshStats: () => ({ coilFloats: MESHES.body.mesh.length, throatFloats: MESHES.body.throat.length }),
   };
 })();

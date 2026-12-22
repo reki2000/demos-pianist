@@ -51,7 +51,7 @@
       257.6
     ]
   },
-  "maxCelloSkinWoodDepth": 0.00004538191362361832,
+  "maxCelloSkinWoodDepth": 0,
   "celloClearancePoses": 404,
   "symmetricSleeves": true,
   "runtimeFits": {

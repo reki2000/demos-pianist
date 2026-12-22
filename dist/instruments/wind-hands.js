@@ -36,11 +36,18 @@ window.WindHands = (() => {
       return [pos[0] + x2 * cr - y1 * sr, pos[1] + x2 * sr + y1 * cr, pos[2] + z2];
     };
   }
+  /* Puts the head where its lips meet the mouthpiece at p; the mouthpiece reaches
+   * `inside` metres past them. The head turns about the lips, not the other way round. */
+  function embouchure(p, female, { pitch = 0, yaw = Math.PI, roll = 0 }, inside = 0, below = 0) {
+    const size = female ? HEAD_F : HEAD_M;
+    const lips = headPoint([0, 0, 0], size, pitch, yaw, roll)([0, -0.074 + below / size[1] * 0.148, 0.116 + inside / size[2] * 0.128]);
+    return { pos: sub(p, lips), pitch, yaw, roll };
+  }
   // H = {pos, pitch, yaw, roll}; o = {effort, mouth}. The head itself is PerformerFace's.
   function drawHead(R, H, female, hairCol, o = {}) {
     const size = female ? HEAD_F : HEAD_M, roll = H.roll || 0;
     window.PerformerFace?.draw(R, { point: headPoint(H.pos, size, H.pitch, H.yaw, roll), size, rot: [H.pitch, H.yaw, roll],
-      skin: skinLight, hair: hairCol, female, effort: o.effort, mouth: o.mouth });
+      skin: skinLight, hair: hairCol, female, effort: o.effort, mouth: o.mouth, blow: o.blow });
   }
   function oriented(R, shape, centre, scale, color, basis) {
     if (R.oriented) R.oriented(shape, centre, scale, color, 0, ...basis);
@@ -80,14 +87,13 @@ window.WindHands = (() => {
     R.segment([-0.082, 1.375, 0.002], S.armR.shoulder, 0.045, attire, 'bodyLimb');
     // Neck + white dress-shirt collar (or optional pearl necklace with a concert gown)
     const H = S.head;
-    const neckBase = [0, 1.430, -0.006], neckTop = [H.pos[0], H.pos[1] - 0.045, H.pos[2]];
-    window.Figure.neck(R, neckBase, neckTop, { female, attire, shirt: o?.top ? o.open : shirt, skin });
+    window.Figure.neck(R, [0, 1.430, 0.034], H, { female, attire, shirt: o?.top ? o.open : shirt, skin });
     if (o?.open) R.piece('jacket', [0, 1.23, -0.108], [.036, .17, .012], o.open, -0.06, 0, 0);
     if (female && c.necklace && !o?.top) for (let i = -3; i <= 3; i++) {
       const a = i * 0.28;
       R.ball([Math.sin(a) * 0.058, 1.424 - Math.cos(a) * 0.012, -0.056 * Math.cos(a)], [.0048, .0048, .0048], pearl, 0.6);
     }
-    drawHead(R, H, female, hairCol, { effort: S.expression?.energy });
+    drawHead(R, H, female, hairCol, { effort: S.expression?.energy, blow: c.blow });
     // Arms (continuous wrist bridge meets inside cuff)
     drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female || o?.top ? attire : shirt });
     drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female || o?.top ? attire : shirt });
@@ -113,5 +119,5 @@ window.WindHands = (() => {
     return upper();
   }
 
-  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, pearl, headPoint, HEAD_F, HEAD_M, drawHead, drawArm, handDrawer, drawPlayer };
+  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, pearl, headPoint, embouchure, HEAD_F, HEAD_M, drawHead, drawArm, handDrawer, drawPlayer };
 })();

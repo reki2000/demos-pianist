@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
-loadDist(['kin', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument'], 'instruments');
+loadDist(['kin', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'wind-hands', 'wind-shapes', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument'], 'instruments');
 
 const WF = WoodwindFingering, WE = WoodwindEngine;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

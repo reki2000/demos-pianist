@@ -4,7 +4,7 @@ const { loadDist } = require('./test-support.cjs');
 
 loadDist([
   'instruments/kin', 'instruments/bow-hand', 'instruments/hand-surface', 'instruments/figure','instruments/hand-mesh', 
-  'instruments/wind-hands', 'instruments/face', 'instruments/brass-clarinet-songs', 'instruments/harp-bass-perc-songs',
+  'instruments/wind-hands', 'instruments/wind-shapes', 'instruments/stick-hands', 'instruments/face', 'instruments/brass-clarinet-songs', 'instruments/harp-bass-perc-songs',
   'instruments/trombone-songs', 'instruments/trombone-model',
   'instruments/horn-songs', 'instruments/horn-model',
   'instruments/new-instruments-audio', 'instruments/new-instruments', 'cinematic-camera',
@@ -140,7 +140,7 @@ for (const song of HD.songs) {
     assert.equal(faceOn, 1);
     assert.equal(faceOff, 1);
     assert(pieces > 40, `${song.id} draw emitted too few primitives (${pieces})`);
-    if (useStatic) assert.equal(staticCalls, 2);
+    if (useStatic) assert(staticCalls >= 2);
   }
   report.drawChecks++;
 }

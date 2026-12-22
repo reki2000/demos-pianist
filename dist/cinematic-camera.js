@@ -358,9 +358,15 @@ window.CinematicCamera=(()=>{
  }
  function sample(kind,t,subjects={},options={}){
   const shots=C[kind];if(!shots)throw Error('Unknown cinematic instrument: '+kind);
+  const {index,phase}=slot(shots,t);return film(shots[index],index,phase,subjects,options);
+ }
+ function slot(shots,t){
   const total=shots.reduce((v,s)=>v+s.duration,0);let clock=Math.max(0,Number.isFinite(t)?t:0)%total,index=0;
   while(clock>=shots[index].duration){clock-=shots[index++].duration;}
-  const s=shots[index],phase=clock/s.duration,ease=phase*phase*(3-2*phase),motion=!options.reducedMotion;
+  return {index,phase:clock/shots[index].duration};
+ }
+ function film(s,index,phase,subjects,options){
+  const ease=phase*phase*(3-2*phase),motion=!options.reducedMotion;
   const at=(subjects[s.subject]||s.at).slice(),angle=motion?(ease-.5)*s.arc:0,dolly=motion?1+s.push*(.5-ease):1;
   const [x,y,z]=s.offset;let offset=[x*Math.cos(angle)-z*Math.sin(angle),y+(motion?.035*Math.sin(phase*Math.PI):0),x*Math.sin(angle)+z*Math.cos(angle)];
   offset=mul(offset,dolly);
@@ -377,5 +383,48 @@ window.CinematicCamera=(()=>{
   for(const [name,p]of Object.entries(subjects))if(p?.length===3&&p.every(Number.isFinite))filtered[name]=reset||!filtered[name]?p.slice():add(filtered[name],mul(sub(p,filtered[name]),1-Math.exp(-Math.max(0,dt)*3)));
   return sample(kind,t,filtered,options);
  }};}
- return {sample,create,subjects,catalog:C};
+ // One player of a group: cuts between angles on that player only. The shots are those of the
+ // solo instrument, carried to the seat. options: { place(p) local point -> stage, turn(v) local
+ // direction -> stage, clear(eye,at) -> is the line of sight free of the others }.
+ const PLAYER=[
+  shot('three-quarter front',7,[0,1.15,-.15],[-.95,.35,-2.0],null,1.1,1.5),
+  shot('both hands',6,[0,1.05,-.35],[.45,.55,-1.10],'hands',.9,.7,-.22,.10),
+  shot('left hand',6,[.3,1.15,-.3],[.45,.32,-.72],'left',.45,.42,.24,.10),
+  shot('portrait',5,[0,1.55,-.08],[-.80,.16,-.95],null,.7,.7,-.22,.08),
+  shot('right hand',6,[-.1,1.0,-.3],[-.48,.32,-.70],'right',.45,.42,.24,.10),
+  shot('left profile',6,[0,1.2,-.15],[1.75,.30,-.60],null,1.1,1.4,-.24,.10),
+  shot('over the shoulder',7,[.1,1.15,-.3],[-.65,.75,.95],'hands',1.0,.8,.22,.08),
+  shot('low front',5,[0,1.15,-.2],[.60,-.25,-1.60],null,1.0,1.3,.24,.10),
+ ];
+ // The pianist of a group faces the hall behind an open lid: seen from the keyboard's side.
+ const NEAR={piano:[
+  shot('keyboard, treble side',7,[0,.88,-.22],[-1.25,.62,.02],null,1.0,.8,.22,.10),
+  shot('above both hands',6,[0,.76,-.34],[.04,1.25,.05],'hands',.8,.5,.10,.10,[0,0,-1]),
+  shot('portrait',5,[0,1.26,.06],[-.92,.10,-.42],null,.62,.62,.20,.08),
+  shot('over the shoulder',7,[0,.78,-.32],[.62,.95,.92],'hands',.9,.6,.20,.08),
+  shot('keyboard, bass side',6,[0,.86,-.24],[1.25,.55,.06],null,1.0,.8,-.22,.10),
+  shot('right hand',6,[-.18,.77,-.33],[-.62,.42,.10],'right',.42,.36,.22,.10),
+ ],
+ keys:[ // two manuals hide the hands from the front
+  shot('two manuals, treble side',7,[0,1.05,-.25],[-1.15,.62,.12],null,.95,.8,.20,.10),
+  shot('both hands from above',6,[0,1.02,-.30],[.03,1.15,-.10],'hands',.75,.5,.10,.10,[0,0,-1]),
+  shot('portrait',5,[0,1.56,-.05],[-.70,.10,-.85],null,.65,.65,.20,.08),
+  shot('left hand',6,[.18,1.0,-.28],[.62,.40,.02],'left',.40,.36,.20,.10),
+  shot('three-quarter front',7,[0,1.15,-.2],[.95,.60,-1.75],null,1.2,1.3,.20,.10),
+  shot('two manuals, bass side',6,[0,1.05,-.25],[1.15,.60,.12],null,.95,.8,-.20,.10),
+ ]};
+ const playerShots=kind=>NEAR[kind]||=C[kind]?C[kind].filter(s=>Math.hypot(...s.offset)<2.3&&!/^(Stage|Percussion ·)|wide|reverse/i.test(s.label)):PLAYER;
+ function follow(){let key=null,lastTime=null,filtered={};return {at(kind,t,subjects={},options={}){
+  const dt=t-lastTime,reset=key!==options.key||lastTime==null||dt<0||dt>.5;key=options.key;lastTime=t;if(reset)filtered={};
+  for(const [name,p]of Object.entries(subjects))filtered[name]=reset||!filtered[name]?p.slice():add(filtered[name],mul(sub(p,filtered[name]),1-Math.exp(-Math.max(0,dt)*3)));
+  const shots=playerShots(kind),now=slot(shots,t),carry=(q,p)=>{const o=options,at=o.place(q.at);return {...q,at,eye:o.place(q.eye),up:o.turn(q.up),label:p.label};};
+  // An angle blocked by a neighbour gives way to the next free one, decided once per shot.
+  for(let k=0;k<shots.length;k++){
+   const s=shots[(now.index+k)%shots.length];if(k===1&&shots.length>2&&s===shots[(now.index+1)%shots.length])continue; // it comes next anyway
+   const steady={...options,reducedMotion:true},q=carry(film(s,now.index,.5,{},steady),s);
+   if(options.clear(q.eye,q.at))return carry(film(s,now.index,now.phase,filtered,options),s);
+  }
+  return null;
+ }};}
+ return {sample,create,follow,playerShots,subjects,catalog:C};
 })();

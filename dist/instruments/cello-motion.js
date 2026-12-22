@@ -5782,7 +5782,7 @@ window.CelloMotion = (() => {
     const headC = [-0.012, 1.295 + p.sway.breath, 0.048], HX = 0.38, HY = Math.PI, HZ = 0.06;
     const CHS = female ? [0.074, 0.102, 0.086] : [0.078, 0.106, 0.090], CFS = [CHS[0] / 0.112, CHS[1] / 0.148, CHS[2] / 0.128];
     const cs = q => [q[0] * CFS[0], q[1] * CFS[1], q[2] * CFS[2]];
-    window.Figure.neck(R, [0, 1.130, 0.070], [headC[0], headC[1] - 0.042, headC[2] + 0.008], { female, attire, shirt: SHIRT, skin: SKIN });
+    window.Figure.neck(R, [0, 1.130, 0.104], { pos: headC, pitch: HX, yaw: HY, roll: HZ }, { female, attire, shirt: SHIRT, skin: SKIN });
     if (female) {
       for (let i = -3; i <= 3; i++) {
         const a = i * 0.28;

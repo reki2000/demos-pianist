@@ -3,11 +3,12 @@
  * All moving contacts are defined by geometryAt; expression is a rigid frame
  * shared by the instrument, head and arms, including ensemble placement. */
 window.TubaEngine = (() => {
-  const WH = window.WindHands;
+  const WH = window.WindHands, K = window.Kin;
   const { add, sub, mul, dot, unit, cross, clamp, smooth, rotAxis, solveArm, solveFinger,
     FINGER_LEN, THUMB_LEN, FINGER_RADII, THUMB_RADII, ROOT, ARM_LEN } = WH;
-  const LIPS = [0,1.225,-.100];
-  const brass = [.88,.69,.25], bright = [.98,.82,.36], silver = [.85,.87,.91], dark = [.19,.12,.035];
+  const WS = window.WindShapes;
+  const LIPS = [0,1.225,-.100], BELL = [.232,1.445,-.300];
+  const brass = [.88,.69,.25], bright = [.98,.82,.36], silver = [.68,.70,.74];
   const { suit, skin, shirt } = WH, ebony = [.028,.030,.037];
   const drawHands = WH.handDrawer();
   const FRAME = { O:[0,0,0], U:[1,0,0], V:[0,1,0], W:[0,0,1], pt:(x,y,z) => [x,y,z] };
@@ -15,10 +16,10 @@ window.TubaEngine = (() => {
   function geometryAt(F, valves = {}) {
     const buttons = Array.from({length:4}, (_,i) => F.pt(-.163-i*.018, .817+(i===1?.004:i===3?-.003:0), -.350+.012*clamp(valves['v'+(i+1)]||0,0,1)));
     const thumbRing = F.pt(-.132,.898,-.354);
-    const leftTargets = [F.pt(.260,.864,-.2795),F.pt(.260,.844,-.2785),F.pt(.261,.824,-.278),F.pt(.264,.804,-.278),F.pt(.277,.878,-.2305)];
+    const leftTargets = [F.pt(.260,.864,-.2795),F.pt(.260,.844,-.2785),F.pt(.261,.824,-.278),F.pt(.264,.804,-.278),F.pt(.232,.880,-.2195)];
     return { valves:buttons, v1:buttons[0],v2:buttons[1],v3:buttons[2],v4:buttons[3], thumbRing,
       leftGrip:F.pt(.266,.835,-.285), leftTargets, rightTargets:[...buttons.map(b => [b[0], b[1], b[2] - .0038]), thumbRing],
-      mouthpieceTip:F.pt(...LIPS), bellMouth:F.pt(.205,1.405,-.285) };
+      mouthpieceTip:F.pt(...LIPS), bellMouth:F.pt(...BELL) };
   }
   function hand(right, geom) {
     const wrist = right ? [-.218,.934,-.355] : [.313,.835,-.184];
@@ -62,113 +63,43 @@ window.TubaEngine = (() => {
     const armL=solveArm([.18,1.09,.02],handL.wrist,[.7,-.5,.2]);
     const armR=solveArm([-.18,1.09,.02],handR.wrist,[-.75,.15,.10]);
     return {kind:'tuba',time:tc,frame:F,valves,activeNote,expression,geom,handL,handR,armL,armR,
-      head:{pos:[0,1.278,-.0205],pitch:0,yaw:Math.PI,roll:0},
+      head:WH.embouchure(LIPS,false,{pitch:.02}),
       cameraSubjects:{left:handL.palmPos,right:handR.palmPos,valves:mul(geom.valves.reduce((a,p)=>add(a,p),[0,0,0]),.25),bellMouth:geom.bellMouth}};
   }
 
-  // Precompute conical tube meshes once. Each ring stores position + normal;
-  // normals include the conical slope, and triangle winding points outward.
-  const tubeSegments=[];
-  function tube(path,radii,sides=24,closed=false) {
-    const rings=[],normals=[],data=[],n=path.length;
-    let prevA=null;
-    for(let i=0;i<n;i++) {
-      const i0=closed?(i-1+n)%n:Math.max(0,i-1),i1=closed?(i+1)%n:Math.min(i+1,n-1);
-      const tangent=unit(sub(path[i1],path[i0]));
-      let A;
-      if(!prevA)A=unit(cross(tangent,Math.abs(tangent[2])>.9?[0,1,0]:[0,0,1]));
-      else{const p=sub(prevA,mul(tangent,dot(prevA,tangent)));A=Math.hypot(...p)<1e-6?unit(cross(tangent,[0,1,0])):unit(p);}
-      prevA=A;const B=cross(tangent,A);
-      const slope=(radii[i1]-radii[i0])/Math.max(1e-8,Math.hypot(...sub(path[i1],path[i0])));
-      rings[i]=[];normals[i]=[];
-      for(let j=0;j<sides;j++) {
-        const theta=j/sides*Math.PI*2, radial=add(mul(A,Math.cos(theta)),mul(B,Math.sin(theta)));
-        rings[i][j]=add(path[i],mul(radial,radii[i]));
-        normals[i][j]=unit(sub(radial,mul(tangent,slope)));
-      }
-      if(i)tubeSegments.push([path[i-1],path[i],(radii[i-1]+radii[i])*.5]);
-    }
-    const vertex=(i,j)=>data.push(...rings[i][j],...normals[i][j]);
-    const limit=closed?n:n-1;
-    for(let i=0;i<limit;i++){const ni=(i+1)%n;for(let j=0;j<sides;j++) {
-      const k=(j+1)%sides;
-      vertex(i,j);vertex(i,k);vertex(ni,j);
-      vertex(i,k);vertex(ni,k);vertex(ni,j);
-    }}
-    return new Float32Array(data);
-  }
-  const merge=meshes=>{const data=new Float32Array(meshes.reduce((n,m)=>n+m.length,0));let at=0;for(const m of meshes){data.set(m,at);at+=m.length;}return data;};
-  // Wide oval wraps with a powerful bottom bow and a progressively wider bore.
-  const coils=[];
-  for(let loop=0;loop<3;loop++) {
-    const path=[],r=[];
-    for(let i=0;i<=96;i++) {
-      const a=.20+i/96*Math.PI*2;
-      path.push([Math.cos(a)*(.234-loop*.047),.825+Math.sin(a)*(.286-loop*.047),-.245-loop*.036]);
-      r.push((.037-loop*.008)*(1+.16*i/96));
-    }
-    coils.push(tube(path,r));
-  }
-  const leadPath=[];
-  // Cubic leadpipe with a horizontal mouthpiece tangent at the lips.
-  const control=[LIPS,[0,1.225,-.26],[-.30,1.18,-.33],[-.20,.90,-.31]];
-  for(let i=0;i<=40;i++) {
-    const u=i/40,a=1-u;
-    leadPath.push([0,1,2].map(k=>a*a*a*control[0][k]+3*a*a*u*control[1][k]+3*a*u*u*control[2][k]+u*u*u*control[3][k]));
-  }
-  coils.push(tube(leadPath,leadPath.map((_,i)=>.0065+.003*i/40)));
+  /* Upright piston tuba. The bell stack comes down on the player's left into the bottom bow, up
+   * the right side, over the top bow and down again, always narrower, to the valves. */
   const fixedGeom=geometryAt(FRAME);
-  for(const tip of fixedGeom.valves) {
-    const i=fixedGeom.valves.indexOf(tip),x=tip[0],y=tip[1];
-    coils.push(tube([[x,y,-.255],[x,y,-.320]],[.0125,.0125]));
-    const tuning=[[x,y+.016,-.28],[x,1.01+i*.025,-.28],[x+.025,1.01+i*.025,-.28],[x+.025,y-.02,-.28]];
-    coils.push(tube(tuning,tuning.map(()=>.006)));
-  }
-  const ring=[];
-  for(let i=0;i<=32;i++) {
-    const a=i/32*Math.PI*2;
-    ring.push(add(fixedGeom.thumbRing,[.002+.014*Math.cos(a),.002+.014*Math.sin(a),.006]));
-  }
-  coils.push(tube(ring,ring.map(()=>.0025)));
-  const bodySegments=tubeSegments.slice(),bodyMesh=merge(coils);
-  tubeSegments.length=0;
-  const mouthMesh=tube([fixedGeom.mouthpieceTip,add(fixedGeom.mouthpieceTip,[0,0,-.025])],[.011,.011]);
-  const mouthSegments=tubeSegments.slice();
-  tubeSegments.length=0;
-  const bellPath=[],bellR=[];
-  for(let i=0;i<=40;i++) {
-    const u=i/40;
-    bellPath.push([.205,.69+.715*u,-.285]);
-    bellR.push(.033+.014*u+.163*Math.pow(u,5));
-  }
-  const outer=tube(bellPath,bellR,48);
-  const inner=tube(bellPath.slice(25),bellR.slice(25).map(r=>r-.0025),48);
-  // Interior must face inward, including reversed winding.
-  for(let i=0;i<inner.length;i+=18) {
-    for(let k=0;k<6;k++){const v=inner[i+6+k];inner[i+6+k]=inner[i+12+k];inner[i+12+k]=v;}
-    for(let j=0;j<3;j++)for(let k=3;k<6;k++)inner[i+j*6+k]*=-1;
-  }
-  const rim=[];
-  for(let i=0;i<64;i++) {
-    const a=i/64*Math.PI*2;
-    rim.push(add(fixedGeom.bellMouth,[.210*Math.cos(a),0,.210*Math.sin(a)]));
-  }
-  const rimMesh=tube(rim,rim.map(()=>.0035),12,true),bellSegments=tubeSegments.slice();
-  const bellMesh=merge([outer,inner,rimMesh]);
+  const TUBA=(()=>{
+    const pipe=(path,r,opts)=>WS.tube(path,path.map(()=>r),{sides:16,...opts});
+    const straight=(a,b,steps=8)=>Array.from({length:steps},(_,i)=>K.lerp(a,b,i/steps));
+    const bow=(a,b,y)=>WS.bow(a,b,[0,y,0],18), z=-.285;
+    const wide=[ // valve side first, bell last
+      ...straight([-.052,.760,z-.004],[-.052,.640,z-.004]),...bow([-.052,.640,z-.004],[.092,.640,z+.004],-1).slice(0,-1),
+      ...straight([.092,.640,z+.004],[.092,.965,z+.004]),...bow([.092,.965,z+.004],[-.128,.965,z],1).slice(0,-1),
+      ...straight([-.128,.965,z],[-.128,.655,z]),...bow([-.128,.655,z],[.205,.655,z],-1).slice(0,-1),
+      ...Array.from({length:34},(_,i)=>{const u=1-Math.pow(1-i/33,1.5);return K.lerp([.205,.655,z],BELL,u).map((v,k)=>k===0?.205+.027*Math.max(0,u-.5)*2:v);})];
+    const bore=u=>.0125+.0375*Math.pow(clamp(u/.74,0,1),1.15);
+    const lead=WS.curve([[0,1.225,-.168],[-.030,1.222,-.215],[-.120,1.185,-.262],[-.178,1.080,-.285],[-.186,.960,-.285],[-.182,.850,-.285]],8);
+    const parts=[WS.tube(wide,WS.bellRadii(wide,bore,.190,.050),{sides:44,open:.34,rim:.0042}),pipe(lead,.0072)],trim=[];
+    fixedGeom.valves.forEach((tip,i)=>{
+      const [x,y]=tip, len=[.105,.070,.135,.170][i], down=[x,y-.018,-.268], other=[x+.0005,y-.018,-.302];
+      parts.push(WS.turned([[-.322,.0070],[-.321,.0125],[-.314,.0136],[-.308,.0124],[-.236,.0124],[-.230,.0136],[-.224,.0120],[-.223,.0050]],q=>[x,y,q],{up:[1,0,0]}));
+      parts.push(pipe([down,[x,y-len,-.268],...WS.bow([x,y-len,-.268],[x,y-len,-.302],[0,-1,0],10),other],.0068));
+      trim.push(WS.turned([[y-len+.004,.0076],[y-len+.006,.0086],[y-len+.018,.0086],[y-len+.020,.0076]],q=>[x,q,-.268]),WS.turned([[y-len+.004,.0076],[y-len+.006,.0086],[y-len+.018,.0086],[y-len+.020,.0076]],q=>[x,q,-.302]));
+    });
+    parts.push(pipe([[-.150,.817,-.286],[-.100,.812,-.286],[-.070,.790,-.288],[-.052,.758,-.289]],.0115));
+    const ring=Array.from({length:33},(_,i)=>{const a=i/32*Math.PI*2;return add(fixedGeom.thumbRing,[.002+.014*Math.cos(a),.002+.014*Math.sin(a),.006]);});
+    trim.push(pipe(ring,.0024,{cap:false}));
+    for(const [a,b] of [[[.150,1.02,z],[-.02,1.075,z]],[[.150,.80,z],[.108,.80,z]],[[-.128,.74,z],[-.056,.74,z]]])trim.push(pipe([a,b],.0042));
+    for(const y of [1.10,.70])trim.push(WS.turned([[y-.008,.050],[y-.005,.0555],[y+.005,.0555],[y+.008,.050]],q=>[.205,q,z]));
+    return {body:WS.merge(parts),trim:WS.merge(trim),mouth:WS.cup(q=>[0,1.225,-.100-q],{rim:.0205,length:.074,shank:.0074})};
+  })();
   function drawInstrument(R,S) {
-    if(R.staticMesh) {
-      R.staticMesh(bodyMesh,brass,null,.92);
-      R.staticMesh(bellMesh,bright,null,.94);
-      R.staticMesh(mouthMesh,silver,null,.92);
-    } else {
-      for(const [a,b,r] of bodySegments)R.segment(a,b,r,brass,'limb',.92);
-      for(const [a,b,r] of bellSegments)R.segment(a,b,r,bright,'limb',.94);
-      for(const [a,b,r] of mouthSegments)R.segment(a,b,r,silver,'limb',.92);
-      R.oriented('sphere',add(S.geom.bellMouth,[0,-.005,0]),[.198,.003,.198],dark,.35,[1,0,0],[0,1,0],[0,0,1]);
-    }
-    // Only the piston stems/buttons deform; all fixed plumbing is cached above.
+    WS.draw(R,TUBA.body,bright,null,.93);WS.draw(R,TUBA.trim,silver,null,.9);WS.draw(R,TUBA.mouth,silver,null,.92);
+    // Only the piston stems and buttons move.
     S.geom.valves.forEach(tip=>{
-      R.segment([tip[0],tip[1],-.320],tip,.004,silver,'limb',.92);
+      R.segment([tip[0],tip[1],-.320],tip,.004,silver,'column',.92);
       R.oriented('sphere',tip,[.0082,.0082,.0035],silver,.90,[1,0,0],[0,1,0],[0,0,1]);
     });
   }
@@ -190,10 +121,10 @@ window.TubaEngine = (() => {
       R.piece('jacket',[0,.87,.055],[.194,.25,.13],suit);
       R.piece('box',[0,1.005,-.075],[.07,.10,.009],shirt);
       for(const s of [-1,1])R.piece('joint',[s*.020,1.102,-.086],[.023,.012,.009],ebony);
-      window.Figure.neck(R,[0,1.115,.01],[0,1.232,-.0205],{attire:suit,shirt,skin});
+      window.Figure.neck(R,[0,1.115,.052],S.head,{attire:suit,shirt,skin});
       R.segment([.08,1.08,.02],S.armL.shoulder,.045,suit,'bodyLimb');
       R.segment([-.08,1.08,.02],S.armR.shoulder,.045,suit,'bodyLimb');
-      WH.drawHead(R,S.head,false,WH.hairC,{brows:true,ears:true});
+      WH.drawHead(R,S.head,false,WH.hairC,{blow:.0205});
       WH.drawArm(R,S.armL,S.handL,{suit,skin,shirt});
       WH.drawArm(R,S.armR,S.handR,{suit,skin,shirt});
       drawInstrument(R,S);drawHands(R,S,false);
@@ -211,12 +142,12 @@ window.TubaEngine = (() => {
   const cameraShots=[
     shot('Concert chair · full front',7,[0,.74,-.12],[-.65,.18,-2.8],null,1.3,1.65),
     shot('Four pistons · right fingers',6,[-.19,.83,-.33],[-.70,.22,-.72],'valves',.42,.42),
-    shot('Bell · low golden flare',5,[.205,1.405,-.285],[.65,-.38,-.85],'bellMouth',.65,.62),
+    shot('Bell · low golden flare',5,BELL,[.65,-.38,-.85],'bellMouth',.65,.62),
     shot('Left hand · supporting branch',6,[.29,.84,-.24],[.72,.20,-.68],'left',.44,.46),
     shot('Mouthpiece · seated portrait',5,[0,1.22,-.10],[-.9,.14,-.9],null,.72,.65),
     shot('Coils · overhead angle',7,[0,.95,-.25],[.60,1.05,-.90],null,1.1,1.05),
     shot('Right profile · four valve reach',6,[-.1,.85,-.20],[-1.6,.24,-.45],null,1.35,1.8),
-    shot('Bell interior · high detail',5,[.205,1.405,-.285],[.55,.65,-.65],'bellMouth',.62,.62),
+    shot('Bell interior · high detail',5,BELL,[.55,.65,-.65],'bellMouth',.62,.62),
     shot('Over the seated shoulder',7,[0,.78,-.20],[-.70,.65,.95],null,1.45,1.9),
     shot('Bottom bow · low front',6,[0,.64,-.25],[.65,-.18,-1.35],null,1.05,1.05),
     shot('Full performer · left profile',6,[0,.75,-.12],[1.8,.20,-.45],null,1.25,1.6),

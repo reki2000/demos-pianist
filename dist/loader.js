@@ -10,11 +10,11 @@ window.Loader = (() => {
   const VIOLIN = many('violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'bow-hand', 'violin-motion', 'violin-audio', 'violin-instrument');
   const CELLO = many('bow-hand', 'cello-fingering', 'cello-model', 'cello-motion', 'cello-poses', 'cello-audio', 'cello-songs', 'cello-instrument');
   const GUITAR = many('bow-hand', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-audio', 'guitar-score', 'guitar-instrument', 'guitar-plans');
-  const WOODWIND = many('bow-hand', 'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-audio', 'woodwind-model', 'woodwind-instrument');
-  const BC = many('bow-hand', 'wind-hands', 'brass-clarinet-songs', 'brass-clarinet-model');
-  const HBP = many('wind-hands', 'bow-hand', 'harp-bass-perc-songs', 'harp-bass-perc-model');
-  const one = id => many('bow-hand', 'wind-hands', id + '-songs', id + '-model');
-  const DRUMS = many('bow-hand', 'wind-hands', 'drums-songs', 'drums-model', 'drums-score');
+  const WOODWIND = many('bow-hand', 'wind-hands', 'wind-shapes', 'woodwind-fingering', 'woodwind-songs', 'woodwind-audio', 'woodwind-model', 'woodwind-instrument');
+  const BC = many('bow-hand', 'wind-hands', 'wind-shapes', 'brass-clarinet-songs', 'brass-clarinet-model');
+  const HBP = many('wind-hands', 'stick-hands', 'bow-hand', 'harp-bass-perc-songs', 'harp-bass-perc-model');
+  const one = id => many('bow-hand', 'wind-hands', 'wind-shapes', id + '-songs', id + '-model');
+  const DRUMS = many('bow-hand', 'wind-hands', 'stick-hands', 'drums-songs', 'drums-model', 'drums-score');
   const ENSEMBLE = many('ensemble-model', 'new-instruments-audio', 'ensemble-instrument');
   const GROUPS = {
     piano: ['songs.js', 'motion.js', 'piano-skin.js', 'app.js'],
@@ -27,9 +27,9 @@ window.Loader = (() => {
     quartet: [...VIOLIN, ...CELLO, I('ensemble-songs'), ...ENSEMBLE],
     windquintet: [...WOODWIND, ...BC, ...one('horn'), ...one('bassoon'), I('quintet-songs'), ...ENSEMBLE],
     brassquintet: [...BC, ...one('horn'), ...one('trombone'), ...one('tuba'), I('quintet-songs'), ...ENSEMBLE],
-    jazzquartet: [...one('sax'), ...DRUMS, ...HBP, I('jazz-songs'), ...ENSEMBLE],
+    jazzquartet: [...one('sax'), ...DRUMS, ...HBP, I('keys-model'), I('jazz-songs'), ...ENSEMBLE],
     fusion: [...one('sax'), ...DRUMS, ...many('electric-model', 'keys-model', 'fusion-songs', 'fusion-audio'), ...ENSEMBLE],
-    ensemble: [...VIOLIN, ...CELLO, ...GUITAR, ...WOODWIND, I('ensemble-songs'), ...ENSEMBLE],
+    ensemble: [...VIOLIN, ...CELLO, ...GUITAR, ...WOODWIND, I('keys-model'), I('ensemble-songs'), ...ENSEMBLE],
   };
   for (const id in GROUPS) GROUPS[id] = [...new Set(GROUPS[id])];
   const files = new Map(), groups = new Map();

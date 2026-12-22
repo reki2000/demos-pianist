@@ -144,17 +144,17 @@ function bowAt(P, t) {
       if (g && n.t0 - g.t0 < 0.03) { g.t1 = Math.max(g.t1, n.t1); g.dur = g.t1 - g.t0; }
       else groups.push({ t0: n.t0, t1: n.t1, dur: n.dur, string: n.string });
     }
+    groups.forEach((g, i) => { const n = groups[i + 1]; if (n && g.t1 > n.t0) { g.t1 = n.t0; g.dur = g.t1 - g.t0; } }); // a held note gives way to the next stroke
     let prevEnd = null, prevFrac = null, prevDir = 'up';
     const strokes = groups.map((g, idx) => {
-      const longRest = prevEnd != null && g.t0 - prevEnd >= 1.0;
+      const gap = prevEnd == null ? 9 : g.t0 - prevEnd, longRest = prevEnd != null && gap >= 1.0;
       const bow = idx === 0 || longRest ? 'down' : (prevDir === 'down' ? 'up' : 'down');
       const dir = bow === 'down' ? 1 : -1;
-      const want = clamp(0.16 + 0.56 * Math.sqrt(Math.min(g.dur / 2.2, 1)), 0.16, 0.70);
-      let from = longRest ? (dir > 0 ? 0.18 : 0.80) : (prevFrac != null ? prevFrac : (dir > 0 ? 0.18 : 0.80));
-      const room = dir > 0 ? (0.82 - from) : (from - 0.16);
-      const travel = Math.min(want, Math.max(0.12, room));
-      if (room < 0.14) from = dir > 0 ? clamp(from, 0.16, 0.82 - travel) : clamp(from, 0.16 + travel, 0.82);
-      const to = clamp(from + dir * travel, 0.16, 0.82);
+      // The bow starts where the last stroke left it; it is only carried elsewhere in a rest.
+      const from = gap >= 0.6 ? (dir > 0 ? 0.18 : 0.80) : prevFrac;
+      const room = dir > 0 ? 0.82 - from : from - 0.16;
+      const want = Math.min(0.16 + 0.56 * Math.sqrt(Math.min(g.dur / 2.2, 1)), 0.03 + g.dur * 1.25) * (0.65 + 0.70 * room / 0.66);
+      const to = from + dir * Math.min(room, want);
       prevEnd = g.t1; prevFrac = to; prevDir = bow;
       return { t0: g.t0, t1: g.t1, dur: g.dur, string: g.string, bow, bowId: idx, bowFrom: from, bowTo: to };
     });
@@ -163,23 +163,23 @@ function bowAt(P, t) {
   const notes = P._liveBow;
   let i = lowerBound(notes, t + 1e-6, n => n.t0) - 1;
   const cur = notes[Math.max(0, i)], next = notes[i + 1];
-  let sounding = null;
-  for (let k = Math.max(0, i); k >= 0 && notes[k].t0 > t - 12; k--) if (t >= notes[k].t0 && t < notes[k].t1) { sounding = notes[k]; break; }
-  let s, stringF, dir = 'down', bowId = -1;
-  if (sounding) {
-    const u = clamp((t - sounding.t0) / Math.max(0.03, sounding.dur), 0, 1);
-    s = mix(sounding.bowFrom, sounding.bowTo, u);
-    stringF = sounding.string; dir = sounding.bow; bowId = sounding.bowId;
-  } else if (next && next.t0 - t < 0.12) { // anticipate the next stroke/string
-    const u = smooth((t - (next.t0 - 0.12)) / 0.12);
-    const prev = cur && t >= cur.t0 ? cur : null;
-    s = prev ? mix(prev.bowTo, next.bowFrom, u) : next.bowFrom;
-    stringF = prev ? mix(prev.string, next.string, u) : next.string;
-    dir = next.bow; bowId = next.bowId;
-  } else if (cur) {
-    s = cur.bowTo; stringF = cur.string; dir = cur.bow; bowId = cur.bowId;
-  } else if (next) { s = next.bowFrom; stringF = next.string; dir = next.bow; bowId = next.bowId; }
-  else { s = 0.3; stringF = 2; }
+  if (!cur) return { s: 0.3, stringF: 2, dir: 'down', bowId: -1, sounding: null };
+  const sounding = t >= cur.t0 && t < cur.t1 ? cur : null;
+  // Along the bow: evenly through a note, unhurried between notes.
+  let s = mix(cur.bowFrom, cur.bowTo, clamp((t - cur.t0) / Math.max(0.03, cur.dur), 0, 1)), arriving = false;
+  if (next && t >= cur.t1) {
+    const gap = Math.max(1e-6, next.t0 - cur.t1), T = Math.min(gap, 0.25 + Math.abs(next.bowFrom - cur.bowTo) * 0.9), u = smooth((t - next.t0 + T) / T);
+    s = mix(cur.bowTo, next.bowFrom, u); arriving = u > 0;
+  }
+  // Across the strings: the arm changes level around the start of the note, sooner for more strings.
+  const level = (a, b) => {
+    if (!a || !b || a.string === b.string) return 1;
+    const w = Math.min(0.10 + 0.05 * Math.abs(a.string - b.string), 0.85 * (b.t0 - a.t0), 0.85 * Math.max(0.05, b.dur));
+    return smooth((t - b.t0 + 0.7 * w) / w);
+  };
+  const prev = i > 0 ? notes[i - 1] : null, into = level(prev, cur), out = next ? level(cur, next) : 0;
+  const stringF = into < 1 ? mix(prev.string, cur.string, into) : next && next.string !== cur.string ? mix(cur.string, next.string, out) : cur.string;
+  const stroke = arriving ? next : cur, dir = stroke.bow, bowId = stroke.bowId;
   return { s: clamp(s, 0.01, 0.99), stringF, dir, bowId, sounding };
 }
 

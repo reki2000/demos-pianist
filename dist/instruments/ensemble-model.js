@@ -64,7 +64,7 @@ window.EnsembleEngine = (() => {
 
   // ---- Stage Grand Piano + Animated Pianist (for the 10-player Decet) ----
   const ebony = [.032, .034, .042], ivory = [.92, .90, .84], gold = [.76, .60, .28],
-    suit = [.048, .050, .062], skin = [.74, .55, .43], skinLight = [.80, .62, .50],
+    suit = [.048, .050, .062], skin = [.74, .55, .43],
     shirt = [.86, .85, .82], hair = [.07, .055, .048];
 
   // The solo piano's case (PianoModel, its units: +X treble, tail +Z, key tops 1.035)
@@ -96,19 +96,20 @@ window.EnsembleEngine = (() => {
     for (const sx of [-0.28, 0.28]) for (const sz of [0.12, 0.36]) R.segment([sx, 0.46, sz], [sx, 0.0, sz], 0.018, ebony);
   }
 
-  function drawPianist(R, activePitches, t, opts) {
+  // The keyboard player's hands on the grand's keys, in seat coordinates.
+  let grandHands = null;
+  const grand = () => grandHands ||= window.makeKeysEngine({ WHITE: .038 * PK, BLACK: .022 * PK, LENGTH: WHITE_LEN * PK, BLACK_LENGTH: BLACK_LEN * PK, BLACK_TOP: .012 * PK, middleC: 2.5 * .038 * PK, near: -0.68 - (KEY_REAR - WHITE_LEN) * PK, top: KEY_TOP * PK });
+  function pianistAt(plan, t) {
+    const { handL, handR } = grand().handsAt(plan.hands, t), sway = Math.sin(t * 1.1) * 0.025;
+    const arm = (H, s) => { const sh = [s * 0.18 + sway, 1.11, 0.12]; return window.WindHands.solveArm(sh, H.wrist, [s * 1.0, -0.9, 0.25]); };
+    return { active: plan.song.notes.filter(n => t >= n[0] && t <= n[0] + n[1]).map(n => n[2]), sway, handL, handR, armL: arm(handL, 1), armR: arm(handR, -1), cameraSubjects: { left: handL.wrist, right: handR.wrist, hands: lerp3(handL.wrist, handR.wrist, 0.5) } };
+  }
+  const pianistHands = new WeakMap();
+  function drawPianist(R, S, t, opts) {
     const female = !!opts?.female;
     const attire = female ? (opts?.gown || [.115, .042, .055]) : suit;
     const hairCol = female ? [.115, .068, .046] : hair;
-    // Mean sounding key of each hand, in seat coordinates (planning +X = bass, the left hand).
-    const lh = [], rh = [];
-    for (const p of activePitches) {
-      const k = KEYS[p - 21];
-      if (k) (p < 60 ? lh : rh).push(-PK * k.x);
-    }
-    const mean = (a, fallback) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : fallback);
-    const lhX = mean(lh, 0.20), rhX = mean(rh, -0.18);
-    const swayX = Math.sin(t * 1.1) * 0.025, nod = 0.24 + Math.sin(t * 1.6) * 0.035;
+    const swayX = S.sway, nod = 0.24 + Math.sin(t * 1.6) * 0.035;
     for (const s of [-1, 1]) {
       const hip = [s * 0.10, 0.54, 0.20], knee = [s * 0.12, 0.50, -0.14], ankle = [s * 0.11, 0.06, -0.24];
       const r = 0.072;
@@ -121,30 +122,14 @@ window.EnsembleEngine = (() => {
     R.piece('torso', [swayX * 0.5, 0.62, 0.20], [female ? .128 : .140, .105, female ? .102 : .110], attire);
     R.piece('jacket', [swayX, 0.89, 0.16], [female ? .175 : .196, .255, female ? .122 : .132], attire, 0.12, 0, -swayX * 0.8);
     const headC = [swayX * 1.2, 1.28, 0.08];
-    window.Figure.neck(R, [swayX, 1.13, 0.13], [headC[0], headC[1] - 0.04, headC[2] + 0.01], { female, attire, shirt, skin });
+    window.Figure.neck(R, [swayX, 1.13, 0.158], { pos: headC, pitch: nod }, { female, attire, shirt, skin });
     window.WindHands.drawHead(R, { pos: headC, pitch: nod, yaw: Math.PI, roll: 0 }, female, hairCol);
-    // Arms + articulated 5-digit hands reaching the active piano keys
-    const tipY = KEY_TOP * PK + .006;
-    const drawArm = (sh, wr, side) => {
-      const el = [(sh[0] + wr[0]) * 0.5 + side * 0.10, 0.84, 0.04];
-      R.segment([side * 0.08 + swayX, 1.085, 0.14], sh, 0.043, attire, 'bodyLimb');
-      R.ball(sh, [.043, .043, .043], attire);
-      R.segment(sh, el, 0.043, attire, 'bodyLimb');
-      R.ball(el, [.0425, .0425, .0425], attire);
-      R.segment(el, wr, 0.036, attire, 'forearm');
-      R.piece('palm', add(wr, [0, -0.006, -0.030]), [.032, .012, .036], skin);
-      // 5 articulated fingers arching onto the keys
-      for (let f = 0; f < 5; f++) {
-        const fx = wr[0] + side * (0.024 - f * 0.012);
-        const kn = [fx, wr[1] - 0.004, wr[2] - (f === 0 ? 0.022 : 0.052)];
-        const tip = [fx, tipY, kn[2] - (f === 0 ? 0.028 : 0.036)];
-        const mid = [(kn[0] + tip[0]) * 0.5, kn[1] + 0.010, (kn[2] + tip[2]) * 0.5];
-        R.segment(kn, mid, 0.0062, skin);
-        R.segment(mid, tip, 0.0052, skinLight);
-      }
-    };
-    drawArm([0.18 + swayX, 1.11, 0.12], [lhX, tipY + .036, -0.21], 1);
-    drawArm([-0.18 + swayX, 1.11, 0.12], [rhX, tipY + .036, -0.21], -1);
+    for (const A of [S.armL, S.armR]) R.segment([Math.sign(A.shoulder[0] - swayX) * 0.08 + swayX, 1.085, 0.14], A.shoulder, 0.043, attire, 'bodyLimb');
+    const key = R.base || R, meshes = pianistHands.get(key) || [window.HandMesh.create(), window.HandMesh.create()]; pianistHands.set(key, meshes);
+    [[S.armL, S.handL], [S.armR, S.handR]].forEach(([A, H], i) => {
+      window.BowHand.sleeve(R, A, H, { suit: attire, skin, shirt: female ? attire : shirt });
+      if (R.dynamicMesh) R.dynamicMesh('pianist-hand-' + i, window.HandMesh.update(meshes[i], H), skin);
+    });
   }
 
   // Concert music stand: low, nearly flat and a little to the outside, so that
@@ -231,7 +216,7 @@ window.EnsembleEngine = (() => {
       else if (pt.kind === 'saxophone' && window.SaxEngine) partPlan = window.SaxEngine.plan(pt.song);
       else if (pt.kind === 'drums' && window.DrumsEngine) partPlan = window.DrumsEngine.plan(pt.song);
       else if (pt.kind === 'bass' && window.HarpBassPercEngine) partPlan = window.HarpBassPercEngine.plan('bass', { ...pt.song, technique: pt.technique || 'arco' });
-      else if (pt.kind === 'piano') partPlan = pt.song;
+      else if (pt.kind === 'piano') partPlan = { song: pt.song, hands: grand().plan({ notes: pt.song.notes.map(n => [n[0], n[1], n[2], n[3]]) }) };
       else if (pt.kind === 'eguitar' || pt.kind === 'ebass') partPlan = window.ElectricEngine.plan(pt.kind, pt.song);
       else if (pt.kind === 'keys') partPlan = window.KeysEngine.plan(pt.song);
       return { ...pt, plan: partPlan, seatFrame: makeSeat(pt.seat) };
@@ -333,13 +318,36 @@ window.EnsembleEngine = (() => {
     return best;
   }
 
+  // Left hands travel from one grip of the atlas to the next: they leave early enough to
+  // move at the speed of an arm and settle just before the note.
+  function blend(a, b, u) {
+    if (a === b || a == null || b == null) return u < 0.5 ? a : b;
+    if (typeof a === 'number') return typeof b === 'number' ? a + (b - a) * u : a;
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length ? a.map((v, i) => blend(v, b[i], u)) : u < 0.5 ? a : b;
+    if (typeof a !== 'object' || typeof b !== 'object') return u < 0.5 ? a : b;
+    const o = {}; for (const k in a) o[k] = blend(a[k], b[k], u); return o;
+  }
+  const grips = new WeakMap();
+  function gripAt(plan, notes, t, look, wrist) { // notes: [{ t0, ... }] in time order
+    let keys = grips.get(plan);
+    if (!keys) {
+      keys = [];
+      for (const n of notes) { const g = look(n), last = keys[keys.length - 1]; if (!g || last && (last.g === g || n.t0 - last.t < 0.05)) continue; keys.push({ t: n.t0, g }); }
+      grips.set(plan, keys);
+    }
+    if (!keys.length) return look({});
+    let i = 0, hi = keys.length; while (i < hi) { const m = (i + hi) >> 1; if (keys[m].t <= t) i = m + 1; else hi = m; }
+    const a = keys[Math.max(0, i - 1)], b = keys[i]; if (!b || a === b) return a.g;
+    const gap = b.t - a.t, d = Math.hypot(...sub(wrist(a.g), wrist(b.g))), T = Math.min(gap * 0.8, 0.09 + d * 1.0), end = b.t - Math.min(0.015, gap * 0.1), x = clamp((t - end + T) / T, 0, 1);
+    return x <= 0 ? a.g : x >= 1 ? b.g : blend(a.g, b.g, x * x * x * (10 - 15 * x + 6 * x * x));
+  }
+
   function stateAt(P, t) {
     const partStates = P.parts.map((pt, index) => {
       let st = null;
       if (pt.kind === 'violin' || pt.kind === 'viola') {
         st = window.ViolinMotion.atLegacy(pt.plan, t);
-        const active = st.sounding[0];
-        const match = lookupViolinHand(active ? active.string : Math.round(st.bow.string), active ? active.finger : 1, st.debug.handDistMm || 60);
+        const match = gripAt(pt.plan, pt.plan.notes, t, n => lookupViolinHand(n.string ?? 2, n.finger || 1, n.finger ? n.distMm : 60), g => g.handL.wrist);
         if (match) { st.handL = match.handL; st.armL = match.armL; }
       } else if (pt.kind === 'cello') {
         const song = pt.song, tr = song.cello?.tracks, M = window.CelloModel, CM = window.CelloMotion;
@@ -354,12 +362,12 @@ window.EnsembleEngine = (() => {
         const wristR = add(stickFrog, add(mul(dir, -0.010), [0, 0.012, 0]));
         const shR = CM.SKELETON.SHOULDER_R;
         const elbowR = CM._ik.solveElbow(shR, wristR, [-0.55, -1, 0.15]);
-        let actStr = Math.round(sFloat), actSemi = 2, sounding = [];
+        const sounding = [];
         for (let i = 0; i < song.notes.length; i++) {
           const n = song.notes[i];
-          if (n[0] <= t && n[0] + n[1] > t) { const r = song.cello.notes[i]; actStr = r.string; actSemi = r.semitone; sounding.push(r.string); break; }
+          if (n[0] <= t && n[0] + n[1] > t) { sounding.push(song.cello.notes[i].string); break; }
         }
-        const nat = lookupCelloHand(actStr, actSemi);
+        const nat = gripAt(song, grips.has(song) ? [] : song.notes.map((n, i) => ({ t0: n[0], r: song.cello.notes[i] })), t, n => lookupCelloHand(n.r?.string ?? 1, n.r?.semitone ?? 2), g => g.leftArm.wrist);
         const sway = { lean: 0.035 + 0.012 * Math.sin(t * 0.45), turn: 0.05 * Math.sin(t * 0.23 + 1.2), breath: 0.006 * Math.sin(t * 2 * Math.PI * 0.22) };
         st = CM.withBowHand({
           leftArm: nat.leftArm, rightArm: { shoulder: shR, elbow: elbowR, wrist: wristR },
@@ -393,9 +401,7 @@ window.EnsembleEngine = (() => {
       } else if (pt.kind === 'bass' && window.HarpBassPercEngine) {
         st = window.HarpBassPercEngine.stateAt(pt.plan, t);
       } else if (pt.kind === 'piano') {
-        const active = [];
-        for (const n of pt.song.notes) if (t >= n[0] && t <= n[0] + n[1]) active.push(n[2]);
-        st = { active };
+        st = pianistAt(pt.plan, t);
       } else if (pt.kind === 'eguitar' || pt.kind === 'ebass') {
         st = window.ElectricEngine.stateAt(pt.plan, t, window.FusionStage.groove(P.stage, index, t));
       } else if (pt.kind === 'keys') {
@@ -453,7 +459,7 @@ window.EnsembleEngine = (() => {
     } else if (part.kind === 'bass' && window.HarpBassPercEngine) {
       window.HarpBassPercEngine.draw(R2, state);
     } else if (part.kind === 'piano') {
-      drawPianist(R2, state.active, t, opts);
+      drawPianist(R2, state, t, opts);
     } else if (part.kind === 'eguitar' || part.kind === 'ebass') {
       window.ElectricEngine.draw(R2, state, opts);
     } else if (part.kind === 'keys') {

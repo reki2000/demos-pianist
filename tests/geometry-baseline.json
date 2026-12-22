@@ -1,10 +1,10 @@
 {
   "dist/gl.js": {
-    "faceHash": "d906e3347ea4901a9aa953253154c30d1ae69ed1a2b3a9c1b66faed19f9e2a06",
+    "faceHash": "1c38c0ad5841a4874434b87f110d656340a8dee11e94e7f8539cb93f94535297",
     "bodyTriangles": 89272
   },
   "dist/gl.js#strings": {
-    "faceHash": "d906e3347ea4901a9aa953253154c30d1ae69ed1a2b3a9c1b66faed19f9e2a06",
+    "faceHash": "1c38c0ad5841a4874434b87f110d656340a8dee11e94e7f8539cb93f94535297",
     "bodyTriangles": 89272
   },
   "dist/instruments/violin-model.js": {
