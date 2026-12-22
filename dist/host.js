@@ -93,7 +93,7 @@ window.Host = (() => {
       try {
         const c = await audio(); if (stale()) return;
         player.volume(settings.volume, c);
-        await player.prepare(c, piece, position >= piece.duration - 0.1 ? 0 : position, settings.speed, s => { if (!stale()) { status = s; emit('status'); } });
+        await player.prepare(c, piece, position >= piece.duration - 0.1 ? 0 : position, settings.speed, s => { if (!stale() && loading) { status = s; emit('status'); } });
         if (stale()) return;
         if (position >= piece.duration - 0.1) position = 0;
         startPos = shown = position; anchor = c.currentTime + 0.08; next = lowerBound(piece.notes, position);

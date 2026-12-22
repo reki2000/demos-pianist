@@ -123,10 +123,12 @@ function renderStatus() {
   const t = T(), failed = H.failed || loadError, loading = loadingName ? 'Loading ' + loadingName + '…' : t?.loading ? t.status : '', at = t ? t.time() : 0;
   const message = failed || loading || t?.status || (program && !t?.playing && at === 0 ? '' : 'Press play to start');
   setText('status', message);
-  $('start').classList.toggle('hidden', !failed && !loading && !t?.status && !!t && (t.playing || at > 0));
+  // Gone as soon as the music starts, whatever is still loading behind it.
+  $('start').classList.toggle('hidden', !failed && !loading && !!t && (t.playing || (!t.status && at > 0)));
   $('start').classList.toggle('busy', !!loading);
   const busy = !t || !!H.failed || !!loadingName; $('play').disabled = $('startButton').disabled = busy;
   const on = !!t?.playing, wait = !!t?.loading; $('play').textContent = on ? 'Ⅱ' : wait ? '…' : '▶'; $('play').setAttribute('aria-label', on ? 'Pause' : wait ? 'Loading (press to cancel)' : 'Play');
+  $('play').title = (on ? 'Pause' : 'Play') + ' (Space)';
   document.body.classList.toggle('playing', on); wake(on);
   if (navigator.mediaSession) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 }
