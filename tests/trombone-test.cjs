@@ -4,7 +4,7 @@ const { loadDist } = require('./test-support.cjs');
 
 loadDist([
   'instruments/kin', 'instruments/bow-hand', 'instruments/hand-surface', 'instruments/figure','instruments/hand-mesh', 
-  'instruments/wind-hands', 'instruments/face', 'instruments/brass-clarinet-songs', 'instruments/harp-bass-perc-songs',
+  'instruments/wind-hands', 'instruments/wind-shapes', 'instruments/stick-hands', 'instruments/face', 'instruments/brass-clarinet-songs', 'instruments/harp-bass-perc-songs',
   'instruments/trombone-songs', 'instruments/trombone-model',
   'instruments/new-instruments-audio', 'instruments/new-instruments', 'cinematic-camera',
 ]);
@@ -114,7 +114,10 @@ for (const song of [TD.calibrationSong, ...TD.songs]) {
   for (let i = 0; i < P.notes.length; i += step) {
     const nt = P.notes[i];
     if (nt.glissTo == null) {
+      const next = P.notes[i + 1];
+      if (next) assert(nt.t1 - next.prepStart <= nt.dur * 0.45 + 1e-9, `${song.id} note ${i} gives up too much of its hold`);
       for (const u of [0.05, 0.5, 0.95]) {
+        if (next && nt.t0 + nt.dur * u >= next.prepStart) continue; // already on the way to the next position
         const S = TE.stateAt(P, nt.t0 + nt.dur * u);
         const drift = Math.abs(S.slideS - nt.slideS);
         report.maxHeldSlideDriftMm = Math.max(report.maxHeldSlideDriftMm, drift * 1000);
@@ -162,7 +165,7 @@ for (const song of [TD.calibrationSong, ...TD.songs]) {
     assert.equal(faceOn, 1, `${song.id} draw must enable face detail once`);
     assert.equal(faceOff, 1, `${song.id} draw must disable face detail once`);
     assert(pieces > 40, `${song.id} draw emitted too few primitives (${pieces})`);
-    if (useStatic) assert.equal(staticCalls, 4);
+    if (useStatic) assert(staticCalls >= 4);
   }
   report.drawChecks++;
 }

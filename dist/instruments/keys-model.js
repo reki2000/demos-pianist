@@ -2,13 +2,14 @@
 /* Standing keyboard player at a two-tier X stand (window.KeysEngine): a 73-key
  * electric piano below, a tilted 61-key synthesizer above. Seat coordinates
  * mirror X in RecitalGL, so +X is the player's left (the bass end).
+ * makeKeysEngine({ ... }) gives the same two hands for another keyboard (the stage grand).
  * Note voices (n[5]): 0 electric piano (lower), 1 lead, 2 pad (upper). */
-window.KeysEngine = (() => {
+window.makeKeysEngine = grand => {
   const WH = window.WindHands, K = window.Kin;
   const { clamp, smooth, add, sub, mul, dot, cross, unit } = K;
-  const { FINGER_LEN, THUMB_LEN, ROOT, solveFinger, solveArm } = WH;
+  const { FINGER_LEN, ROOT, solveFinger, solveArm } = WH, THUMB_LEN = [.030, .023, .018]; // the solo pianist's hand (motion.js)
 
-  const WHITE = 0.0235, BLACK = 0.0137, LENGTH = 0.140, BLACK_LENGTH = 0.090, TILT = 8 * Math.PI / 180;
+  const { WHITE = 0.0235, BLACK = 0.0137, LENGTH = 0.140, BLACK_LENGTH = 0.090, BLACK_TOP = 0.011 } = grand || {}, TILT = 8 * Math.PI / 180;
   const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
   const whiteIndex = m => Math.floor(m / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][m % 12];
   function keyboard(low, high, centreMidi, centreX, near, frame) {
@@ -17,16 +18,16 @@ window.KeysEngine = (() => {
   }
   // v: distance from the player's edge of the keys into the instrument; h: above the key tops.
   const point = (kb, x, v, h) => [x, kb.y + v * Math.sin(kb.tilt) + h * Math.cos(kb.tilt), kb.near - v * Math.cos(kb.tilt) + h * Math.sin(kb.tilt)];
-  const LOWER = keyboard(28, 100, 58, 0.00, -0.205, { y: 0.950, tilt: 0 });
-  const UPPER = keyboard(36, 96, 76, -0.03, -0.318, { y: 1.082, tilt: TILT });
+  const LOWER = grand ? keyboard(21, 108, 60, grand.middleC, grand.near, { y: grand.top, tilt: 0 }) : keyboard(28, 100, 58, 0.00, -0.205, { y: 0.950, tilt: 0 });
+  const UPPER = grand ? LOWER : keyboard(36, 96, 76, -0.03, -0.318, { y: 1.082, tilt: TILT });
   const boards = [LOWER, UPPER];
   const boardOf = voice => (voice ? UPPER : LOWER);
   const fold = (m, kb) => { while (m < kb.low) m += 12; while (m > kb.high) m -= 12; return m; };
 
   // Where a finger meets key `midi`, pressed down by `press` 0..1.
   function contact(kb, midi, press) {
-    const black = isBlack(midi), v = black ? 0.066 : 0.032, sink = 0.008 * press * (black ? 0.075 : 0.105) / (LENGTH - v + 0.001);
-    return point(kb, kb.x(midi), v, (black ? 0.011 : 0) - Math.min(0.008, sink) * 1.0);
+    const black = isBlack(midi), v = black ? LENGTH - BLACK_LENGTH + 0.016 : 0.032, sink = 0.008 * press * (black ? 0.075 : 0.105) / (LENGTH - v + 0.001);
+    return point(kb, kb.x(midi), v, (black ? BLACK_TOP : 0) - Math.min(0.008, sink) * 1.0);
   }
 
   // ---- Planner ---------------------------------------------------------------
@@ -185,6 +186,9 @@ window.KeysEngine = (() => {
     return { hand: { wrist, basis: [X, Y, Z], fingers, thumb: thumb.points, thumbInfo: thumb }, contacts: contacts.map(c => ({ ...c, side })) };
   }
 
+  // Both hands alone, for a seated player.
+  const handsAt = (P, t) => ({ handR: buildHand(1, P.hands[0], t).hand, handL: buildHand(-1, P.hands[1], t).hand });
+
   const SHOULDER_L = [0.180, 1.39, -0.015], SHOULDER_R = [-0.180, 1.39, -0.015];
   // The instrument stands on the floor: hands are solved in floor coordinates and
   // the sinking upper body is given them raised by the knee bend.
@@ -257,5 +261,6 @@ window.KeysEngine = (() => {
   function draw(R, S, opts) {
     return WH.drawPlayer(R, S, opts, { female: true, gown: [0.085, 0.030, 0.055], ebony: [.032, .034, .042], hands: drawHands, instrument: () => {} });
   }
-  return { plan, stateAt, draw, drawRig, contact, LOWER, UPPER, pressed };
-})();
+  return { THUMB_LEN, plan, stateAt, handsAt, draw, drawRig, contact, LOWER, UPPER, pressed };
+};
+window.KeysEngine = window.makeKeysEngine();

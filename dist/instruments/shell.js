@@ -99,6 +99,19 @@ function playerShot(i) {
   const at = [s.x || 0, (low ? 0.92 : 1.20) * k, s.z || 0];
   return { eye: [at[0] + f[0] * far, at[1] + (back ? 0.62 : 0.34), at[2] + f[2] * far], at, label: p.role || p.kind };
 }
+// Stays with one player but keeps changing the angle; the others may not stand in the way.
+const following = window.CinematicCamera.follow(), GIRTH = { piano: 0.95, drums: 0.75, keys: 0.6, harp: 0.5, bass: 0.6, cello: 0.5 };
+function followShot(i, t, pose) {
+  const p = song.parts[i], s = p.seat || {}, k = s.scale || 1, c = Math.cos(s.yaw || 0), n = Math.sin(s.yaw || 0), turn = v => [c * v[0] + n * v[2], v[1], c * v[2] - n * v[0]];
+  const place = q => { const v = turn(q); return [v[0] * k + (s.x || 0), v[1] * k, v[2] * k + (s.z || 0)]; };
+  const clear = (e, a) => e[1] > 0.12 && e[2] < 4 && song.parts.every((o, j) => {
+    if (j === i) return true;
+    const q = o.seat || {}, dx = a[0] - e[0], dz = a[2] - e[2], u = Math.max(0, Math.min(1, ((q.x || 0) - e[0]) * dx / (dx * dx + dz * dz || 1) + ((q.z || 0) - e[2]) * dz / (dx * dx + dz * dz || 1)));
+    return u > 0.92 || e[1] + (a[1] - e[1]) * u > 1.85 || Math.hypot(e[0] + dx * u - (q.x || 0), e[2] + dz * u - (q.z || 0)) > (GIRTH[o.kind] || 0.42);
+  });
+  const state = pose?.parts?.[i]?.state, shot = following.at(p.kind, t, window.CinematicCamera.subjects(p.kind, state), { key: song.id + ':' + i, aspect: aspect(), place, turn, clear, reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
+  return shot && { ...shot, label: (p.role || p.kind) + ' · ' + shot.label.replace(/^[^·]* · /, '') };
+}
 // How far a stage shot has to step back for every seat to stay in the picture.
 function groupFit(shot) {
   const o = sub(shot.eye, shot.at), d = Math.hypot(...o), f = o.map(v => -v / d), r = unit(cross([0, 1, 0], f)), half = 0.293 * aspect() * 0.94;
@@ -125,7 +138,11 @@ function resolveCamera(t, dt, pose) {
     eye = shot.eye.slice(); target = shot.at; up = shot.up; shotLabel = shot.label; eye[2] = Math.min(eye[2], 4.0);
   } else {
     let shot;
-    if (song.parts && (mode === 'part' || mode === 'lead')) shot = playerShot(mode === 'part' ? Math.min(C.focus ?? 0, song.parts.length - 1) : leadAt(t));
+    if (song.parts && (mode === 'part' || mode === 'lead')) {
+      const i = mode === 'part' ? Math.min(C.focus ?? 0, song.parts.length - 1) : leadAt(t); shot = followShot(i, t, pose);
+      if (shot) { eye = shot.eye; target = shot.at; shotLabel = shot.label; C.last = { eye: eye.slice(), at: target.slice(), up: shot.up }; return C.last; }
+      shot = playerShot(i);
+    }
     else { const entry = S[mode === 'pedal' ? 'detail' : mode] || S.auto[0]; shot = typeof entry === 'function' ? entry(pose) : entry; }
     // Portrait screens step back so the subject keeps its width.
     const wide = mode !== 'wide' ? 1 : isEnsemble(active) ? groupFit(shot) : Math.max(1, Math.min(1.25, 1.05 / aspect()));

@@ -5,7 +5,7 @@ const { loadDist } = require('./test-support.cjs');
 loadDist([
   'gl', 'cinematic-camera',
   'instruments/kin', 'instruments/bow-hand', 'instruments/hand-surface', 'instruments/figure','instruments/hand-mesh', 
-  'instruments/wind-hands', 'instruments/face',
+  'instruments/wind-hands', 'instruments/wind-shapes', 'instruments/stick-hands', 'instruments/face',
   'instruments/drums-songs', 'instruments/drums-model', 'instruments/drums-score',
   'instruments/new-instruments-audio', 'instruments/new-instruments',
 ]);
@@ -135,7 +135,7 @@ function makeCapturer() {
         get(t, p) {
           if (p === 'staticMesh' || p === 'mesh') {
             return (data, col, F, met) => {
-              const isHHTop = F?.O && Math.abs(F.O[0] - DE.KIT.hh.center[0]) < 0.02 && F.O[1] > 0.967;
+              const isHHTop = F?.O && Math.abs(F.O[0] - DE.KIT.hh.center[0]) < 0.02 && F.O[1] > DE.KIT.hh.center[1] - 0.002;
               bucket = isHHTop ? 'hhTop' : '';
               t[p](data, col, F, met);
               bucket = '';
@@ -313,7 +313,8 @@ for (const song of DD.songs) {
           assert(gMm > -7.2, `${song.id} ${lbl} swallows the handle (${gMm.toFixed(2)}mm)`);
         }
         assert(gaps[4] < 3 && gaps[0] < 3, `${song.id} ${lbl} fulcrum thumb/index floating (${gaps[4].toFixed(2)}, ${gaps[0].toFixed(2)}mm)`);
-        assert(gaps[1] < 3 && gaps[2] < 3, `${song.id} ${lbl} middle/ring floating (${gaps[1].toFixed(2)}, ${gaps[2].toFixed(2)}mm)`);
+        // Loose matched grip: the ring finger opens when the arm reaches out to a cymbal.
+        assert(gaps[1] < 3.5 && gaps[2] < 14, `${song.id} ${lbl} middle/ring floating (${gaps[1].toFixed(2)}, ${gaps[2].toFixed(2)}mm)`);
       }
     }
   }

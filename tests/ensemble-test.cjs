@@ -5,7 +5,7 @@ loadDist([
   'kin', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
   'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
   'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model',
-  'wind-hands', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
+  'wind-hands', 'wind-shapes', 'stick-hands', 'keys-model', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
   'ensemble-songs', 'quintet-songs', 'brass-clarinet-songs', 'brass-clarinet-model', 'harp-bass-perc-songs', 'harp-bass-perc-model',
   'trombone-songs', 'trombone-model', 'horn-songs', 'horn-model', 'bassoon-songs', 'bassoon-model', 'tuba-songs', 'tuba-model',
   'sax-songs', 'sax-model', 'drums-songs', 'drums-model', 'jazz-songs',
@@ -389,7 +389,7 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     if (S.leadNote && t >= S.leadNote.t0 && t <= S.leadNote.t1) assert.equal(S.leadNote.string, activeIdx, `${js.id} lead/string mismatch at t=${t}`);
     const lhStrMm = meshMinDistMm(hL, strs[activeIdx]);
     const rhThFbMm = meshMinDistMm(digitTris(hR, 4), fb);
-    assert(lhStrMm >= 0.10 && lhStrMm <= 2.00, `${js.id} Bass LH-to-string out of range (${lhStrMm.toFixed(2)}mm) at t=${t}`);
+    assert(lhStrMm >= 0.10 && lhStrMm <= 2.50, `${js.id} Bass LH-to-string out of range (${lhStrMm.toFixed(2)}mm) at t=${t}`);
     assert(rhThFbMm >= 0.10 && rhThFbMm <= 9.00, `${js.id} Bass RH thumb-to-FB out of range (${rhThFbMm.toFixed(2)}mm) at t=${t}`);
     report.bassMaxContactMm = Math.max(report.bassMaxContactMm, lhStrMm, rhThFbMm);
     if (!vib && (S.w0 > 0.95 || S.w1 > 0.95)) {

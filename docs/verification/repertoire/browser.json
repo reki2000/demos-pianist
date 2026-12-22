@@ -3,8 +3,8 @@
     {
       "instrument": "guitar",
       "song": "recuerdos",
-      "playedSeconds": 5.7701424182902965,
-      "peakRMS": 0.09048228481617307,
+      "playedSeconds": 5.8170375365484315,
+      "peakRMS": 0.08053144919277076,
       "seekTimes": [
         0,
         20,
@@ -20,8 +20,8 @@
     {
       "instrument": "violin",
       "song": "bach-preludio",
-      "playedSeconds": 5.735518807299165,
-      "peakRMS": 0.14130496542311255,
+      "playedSeconds": 5.725789725974851,
+      "peakRMS": 0.1274654248586047,
       "seekTimes": [
         0,
         20,

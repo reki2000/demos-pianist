@@ -134,12 +134,18 @@ window.HandMesh = (() => {
       for (let j = 0; j < 3; j++) frame(out, 12 * (5 + f * 3 + j), c[j], c[j + 1], L, s, length(5 + f * 3 + j));
       if (pads) tip(c, L, pads[f + 1], 12 * (7 + f * 3));
     }
-    // The string solvers root the thumb half way up the palm. Seat it at the wrist
-    // like everybody's and fold it again: its last bone stays where it holds.
+    // The string solvers root the thumb elsewhere in the palm. Seat it at the wrist like
+    // everybody's and fold it again to the same end: the bone in the ball of the thumb only
+    // sways a little about its joint, the two outer joints do the rest.
     const seat = at(THUMB[0]);
-    if (Math.hypot(...sub(seat, thumb[0])) > 0.015) {
-      const d = sub(thumb[2], seat), D = Math.hypot(...d), k = Math.max(1, D / 0.0688), a = 0.040 * k, b = 0.029 * k, e = mul(d, 1 / D), along = (a * a - b * b + D * D) / (2 * D), h = sub(thumb[1], seat), out = sub(h, mul(e, dot(h, e)));
-      thumb = [seat, add(add(seat, mul(e, along)), mul(unit(out), Math.sqrt(Math.max(0, a * a - along * along)))), thumb[2], thumb[3]];
+    if (Math.hypot(...sub(seat, thumb[0])) > 0.006) {
+      const world = d => add(add(mul(X, d[0]), mul(Y, d[1])), mul(Z, d[2])), end = thumb[3], rest0 = unit(world(sub(THUMB[1], THUMB[0]))), aim = unit(sub(end, seat));
+      const [la, lb, lc] = [0.0364, 0.0300, 0.0210], hint = world([0.80, 0.10, 0.45]);
+      let sway = 0.30, base; // more only when the end is out of reach
+      for (let i = 0; i < 8; i++) { base = add(seat, mul(unit(mix(rest0, aim, sway)), la)); const far = Math.hypot(...sub(end, base)) - (lb + lc) * 0.985; if (far <= 0) break; sway = Math.min(1, sway + 0.10); }
+      const d = sub(end, base), D = Math.max(0.012, Math.hypot(...d)), k = Math.max(1, D / ((lb + lc) * 0.995)), a = lb * k, b = lc * k, e = mul(d, 1 / D), along = (a * a - b * b + D * D) / (2 * D);
+      const side = unit(sub(hint, mul(e, dot(hint, e))));
+      thumb = [seat, base, add(add(base, mul(e, along)), mul(side, Math.sqrt(Math.max(0, a * a - along * along)))), end];
     }
     const ref = unit(add(add(mul(X, 0.62), mul(Y, -0.45)), mul(Z, 0.64))), T = lateral(sub(thumb[2], thumb[1]), sub(thumb[3], thumb[2]), ref);
     for (let j = 0; j < 3; j++) frame(out, 12 * (17 + j), thumb[j], thumb[j + 1], j === 2 ? T : unit(mix(ref, T, j * 0.5)), s, length(17 + j));
@@ -162,8 +168,9 @@ window.HandMesh = (() => {
   }
   function update(state, hand, deform) {
     const { count, tri, index, weight, local, lengths } = model, p = state.positions, n = state.normals, M = state.matrices, chains = hand.fingers.map(f => f.points), thumb = hand.thumb.points || hand.thumb, roots = chains.map(c => c[0]);
-    // Knuckles bulge towards the back of the hand: that fixes left or right.
-    if (Math.abs(state.curl) < 0.05) { const Z = unit(cross(sub(roots[0], roots[3]), sub(mul(roots.reduce(add), 0.25), hand.wrist))); for (const c of chains) state.curl += dot(sub(add(c[1], c[2]), add(c[0], c[3])), Z); }
+    // Knuckles bulge towards the back of the hand and the tips lie on the side of the
+    // palm (also when a finger only bends at its root): that fixes left or right.
+    if (Math.abs(state.curl) < 0.05) { const Z = unit(cross(sub(roots[0], roots[3]), sub(mul(roots.reduce(add), 0.25), hand.wrist))); for (const c of chains) state.curl += dot(add(sub(add(c[1], c[2]), add(c[0], c[3])), sub(c[0], c[3])), Z); }
     const s = state.curl < 0 ? -1 : 1;
     pose(M, hand.wrist, hand.armDir, roots, chains, thumb, s, lengths, hand.pads);
     for (let i = 0; i < count; i++) {

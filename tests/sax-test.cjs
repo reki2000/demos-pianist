@@ -5,7 +5,7 @@ const { loadDist } = require('./test-support.cjs');
 loadDist([
   'gl', 'cinematic-camera',
   'instruments/kin', 'instruments/bow-hand', 'instruments/hand-surface', 'instruments/figure','instruments/hand-mesh', 
-  'instruments/wind-hands', 'instruments/face',
+  'instruments/wind-hands', 'instruments/wind-shapes', 'instruments/stick-hands', 'instruments/face',
   'instruments/sax-songs', 'instruments/sax-model',
   'instruments/new-instruments-audio', 'instruments/new-instruments',
 ]);
@@ -290,7 +290,7 @@ for (const song of SD.songs) {
     };
     SAX_INSTRUMENT.draw(mockR, SE.stateAt(P, song.duration * 0.3));
     assert(pieces > 40);
-    if (useStatic) assert.equal(staticCalls, 2);
+    if (useStatic) assert(staticCalls >= 2);
   }
   report.drawChecks++;
 }

@@ -4,7 +4,8 @@
 window.BrassClarinetEngine = (() => {
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm } = window.WindHands;
 
-  const LIPS = [0, 1.525, -0.120];
+  const WS = window.WindShapes;
+  const LIPS = [0, 1.525, -0.112];
   function instrumentFrame(kind) {
     if (kind === 'trumpet') {
       // Extends straight forward toward audience (-Z) with slight downward angle (~8 deg)
@@ -140,50 +141,60 @@ window.BrassClarinetEngine = (() => {
     const shL = [0.180, 1.39, -0.015], shR = [-0.180, 1.39, -0.015];
     const armL = solveArm(shL, handL.wrist, [0.55, -1.0, 0.15]);
     const armR = solveArm(shR, handR.wrist, [-0.55, -1.0, 0.15]);
-    const head = { pos: [0, 1.592, -0.012], pitch: P.kind === 'trumpet' ? -0.04 : 0.14, yaw: Math.PI, roll: 0 };
+    const head = P.kind === 'trumpet' ? window.WindHands.embouchure(LIPS, false, { pitch: 0.02 }) : window.WindHands.embouchure(LIPS, true, { pitch: 0.10 }, 0.011);
     return { kind: P.kind, time: tc, frame: F, keys, expression, head, handL, handR, armL, armR };
   }
 
-  const brass = [.86, .68, .28], brassBright = [.96, .80, .38], silver = [.84, .86, .90], ebony = [.032, .034, .042];
+  const brass = [.86, .68, .28], brassBright = [.96, .80, .38], silver = [.66, .68, .72], ebony = [.032, .034, .042];
 
   const drawHands = window.WindHands.handDrawer();
 
+  const on = (l = 0, n = 0) => s => [s, l, n], ring = (s, r, w = 0.0035) => WS.turned([[s - w, r], [s - w * 0.4, r + 0.0014], [s + w * 0.4, r + 0.0014], [s + w, r]], on());
+  const pipe = (path, r, opts) => WS.tube(path, path.map(() => r), { sides: 14, ...opts });
+  /* B flat trumpet: mouthpiece, leadpipe out to the tuning slide and back into the third
+   * valve; from the first valve back towards the player, round the bell bow and out to the bell. */
+  const TRUMPET = (() => {
+    const lead = [[0.072, 0, 0], [0.36, 0, 0], ...WS.bow([0.372, 0, 0], [0.372, 0, -0.056], [1, 0, 0]), [0.30, 0, -0.056], [0.272, 0, -0.050]];
+    const bell = [[0.213, 0, -0.040], [0.195, 0.004, -0.041], [0.165, 0.010, -0.041], ...WS.bow([0.120, 0.013, -0.041], [0.120, 0.013, 0.028], [-1, 0, 0]),
+      ...Array.from({ length: 34 }, (_, i) => [0.128 + 0.367 * (1 - Math.pow(1 - (i + 1) / 34, 1.7)), 0.013, 0.028])];
+    const third = [[0.279, 0.004, -0.024], [0.300, 0.007, -0.024], ...WS.bow([0.318, 0.009, -0.016], [0.318, 0.009, -0.038], [1, 0, 0], 8), [0.300, 0.007, -0.040], [0.279, 0.004, -0.040]];
+    const casings = [0.215, 0.242, 0.269].map(s => WS.turned([[-0.056, 0.0040], [-0.055, 0.0098], [-0.049, 0.0112], [-0.044, 0.0104], [0.038, 0.0104], [0.040, 0.0114], [0.046, 0.0114], [0.049, 0.0080], [0.050, 0.0046]], n => [s, 0, n], { up: [1, 0, 0] }));
+    return {
+      mouth: WS.cup(on(), { rim: 0.0135, length: 0.084, shank: 0.0056 }),
+      brass: WS.merge(pipe(lead, 0.0060), pipe(third, 0.0048), casings, WS.tube(bell, WS.bellRadii(bell, 0.0062, 0.0615, 0.0125), { sides: 32, open: 0.16, rim: 0.0022 })),
+      fittings: WS.merge(ring(0.090, 0.0072, 0.012), ring(0.340, 0.0072, 0.010), WS.turned([[0.330, 0.0066], [0.332, 0.0078], [0.350, 0.0078], [0.352, 0.0066]], on(0, -0.056)),
+        pipe([[0.160, 0, 0.004], [0.160, 0.013, 0.024]], 0.0026), pipe([[0.335, 0, 0.004], [0.335, 0.013, 0.022]], 0.0026), pipe([[0.352, 0, -0.004], [0.352, 0, -0.052]], 0.0026)),
+    };
+  })();
   function drawTrumpet(R, S) {
-    const F = S.frame, k = S.keys;
-    // Mouthpiece + leadpipe + main tubing loop
-    R.segment(F.pt(0.00), F.pt(0.055), 0.0085, silver, 'limb', .75);
-    R.segment(F.pt(0.055), F.pt(0.365), 0.0068, brass, 'limb', .8);
-    // Lower tuning slide loop
-    R.segment(F.pt(0.115, 0, -0.058), F.pt(0.365, 0, -0.058), 0.0068, brass, 'limb', .8);
-    R.segment(F.pt(0.365, 0, 0), F.pt(0.365, 0, -0.058), 0.0068, brass, 'limb', .8);
-    R.segment(F.pt(0.115, 0, -0.058), F.pt(0.115, 0, 0.028), 0.0068, brass, 'limb', .8);
-    // Upper bell pipe & flared brass bell!
-    R.segment(F.pt(0.115, 0, 0.028), F.pt(0.415, 0, 0.028), 0.0095, brass, 'limb', .8);
-    R.segment(F.pt(0.415, 0, 0.028), F.pt(0.495, 0, 0.028), 0.024, brassBright, 'limb', .8);
-    R.oriented('sphere', F.pt(0.502, 0, 0.028), [0.012, 0.058, 0.058], brassBright, 0.92, F.U, F.N, F.F);
-    R.oriented('sphere', F.pt(0.506, 0, 0.028), [0.004, 0.048, 0.048], [.22, .16, .06], 0.3, F.U, F.N, F.F);
-    // 3 valve casings + animated pistons & pearl buttons
-    const vx = [0.215, 0.242, 0.269], vp = [k.v1, k.v2, k.v3];
-    for (let i = 0; i < 3; i++) {
-      R.segment(F.pt(vx[i], 0, -0.048), F.pt(vx[i], 0, 0.046), 0.0105, brass, 'limb', .8);
-      const top = 0.068 - vp[i] * 0.014;
-      R.segment(F.pt(vx[i], 0, 0.044), F.pt(vx[i], 0, top), 0.0042, silver, 'limb', .75);
-      R.oriented('sphere', F.pt(vx[i], 0, top + 0.002), [0.0085, 0.0025, 0.0085], vp[i] > 0.5 ? [.98, .86, .52] : [.95, .93, .88], 0.85, F.U, F.N, F.F);
-    }
+    const F = S.frame, k = S.keys, L = WS.local(F);
+    WS.draw(R, TRUMPET.mouth, silver, L, 0.92); WS.draw(R, TRUMPET.brass, brassBright, L, 0.92); WS.draw(R, TRUMPET.fittings, silver, L, 0.9);
+    [0.215, 0.242, 0.269].forEach((s, i) => {
+      const down = [k.v1, k.v2, k.v3][i], top = 0.068 - down * 0.014;
+      R.segment(F.pt(s, 0, 0.046), F.pt(s, 0, top), 0.0036, silver, 'column', .85);
+      R.oriented('sphere', F.pt(s, 0, top + 0.001), [0.0088, 0.0030, 0.0088], down > 0.5 ? [.98, .86, .52] : [.95, .93, .88], 0.7, F.U, F.N, F.F);
+    });
   }
 
+  /* Boehm clarinet: beaked mouthpiece with its cane reed underneath, barrel, two joints, bell. */
+  const CLARINET = (() => {
+    const beak = [[0, 0.0014, 0.0062], [0.004, 0.0024, 0.0070], [0.030, 0.0092, 0.0104], [0.040, 0.0108, 0.0112], [0.066, 0.0118, 0.0120], [0.078, 0.0122, 0.0122]];
+    const rods = [[0.150, 0.345, 0.0125, 0.0080], [0.150, 0.345, -0.0125, 0.0080], [0.365, 0.565, 0.0130, 0.0085], [0.365, 0.565, -0.0130, 0.0085]];
+    return {
+      mouth: WS.tube(beak.map(([s, t]) => [s, 0, t - 0.0108 + Math.max(0, t - 0.0108) * -1]), beak.map(([, t, w]) => [w, t]), { sides: 22 }),
+      reed: WS.tube([[0.001, 0, -0.0109], [0.020, 0, -0.0113], [0.040, 0, -0.0116], [0.070, 0, -0.0120]], [[0.0060, 0.0005], [0.0064, 0.0011], [0.0064, 0.0018], [0.0060, 0.0024]], { sides: 12 }),
+      ligature: WS.merge(WS.turned([[0.040, 0.0118], [0.0405, 0.0130], [0.046, 0.0130], [0.0465, 0.0120]], on()), WS.turned([[0.053, 0.0120], [0.0535, 0.0134], [0.060, 0.0134], [0.0605, 0.0120]], on())),
+      wood: WS.turned([[0.076, 0.0128], [0.078, 0.0146], [0.110, 0.0156], [0.142, 0.0146], [0.146, 0.0134], [0.352, 0.0138], [0.366, 0.0144], [0.560, 0.0150], [0.578, 0.0160], [0.600, 0.0190], [0.625, 0.0245], [0.648, 0.0325], [0.664, 0.0390], [0.670, 0.0395]], on(), { sides: 28, open: 0.095, rim: 0.0020, wall: 0.0040 }),
+      rings: WS.merge(ring(0.079, 0.0140), ring(0.141, 0.0142), ring(0.355, 0.0140), ring(0.577, 0.0158), ring(0.666, 0.0390, 0.0022)),
+      keys: WS.merge(rods.map(([a, b, l, n]) => pipe([[a, l, n], [b, l, n]], 0.0017, { sides: 8 })),
+        rods.flatMap(([a, b, l, n]) => [0, 0.33, 0.67, 1].map(u => pipe([[a + (b - a) * u, l * 0.7, n * 0.7], [a + (b - a) * u, l * 1.06, n * 1.06]], 0.0020, { sides: 8 })))),
+    };
+  })();
   function drawClarinet(R, S) {
-    const F = S.frame, K = CLARINET_KEYS, k = S.keys;
-    // Mouthpiece + ligature + barrel + upper/lower grenadilla joints + flared bell
-    R.segment(F.pt(0.00), F.pt(0.075), 0.0105, ebony, 'limb');
-    R.oriented('sphere', F.pt(0.055), [0.008, 0.0125, 0.0125], silver, 0.9, F.U, F.N, F.F);
-    R.segment(F.pt(0.075), F.pt(0.575), 0.0125, ebony, 'limb');
-    R.segment(F.pt(0.575), F.pt(0.665), 0.024, ebony, 'limb');
-    for (const [s, r] of [[0.080, 0.014], [0.145, 0.0145], [0.355, 0.0145], [0.575, 0.0165], [0.664, 0.032]]) {
-      R.oriented('sphere', F.pt(s), [0.004, r, r], silver, 0.9, F.U, F.N, F.F);
-    }
-    R.bone(F.pt(0.18, 0.014, 0.005), F.pt(0.52, 0.015, 0.005), 0.0018, silver);
-    R.bone(F.pt(0.18, -0.014, 0.005), F.pt(0.52, -0.015, 0.005), 0.0018, silver);
+    const F = S.frame, K = CLARINET_KEYS, k = S.keys, L = WS.local(F);
+    WS.draw(R, CLARINET.mouth, ebony, L, 0.35); WS.draw(R, CLARINET.reed, [.82, .68, .40], L); WS.draw(R, CLARINET.ligature, silver, L, 0.9);
+    WS.draw(R, CLARINET.wood, ebony, L, 0.25); WS.draw(R, CLARINET.rings, silver, L, 0.9); WS.draw(R, CLARINET.keys, silver, L, 0.9);
+    for (const [s, l, r] of [[0.172, 0.005, 0.0050], [0.190, -0.005, 0.0050], [0.345, -0.006, 0.0058], [0.500, 0.005, 0.0070], [0.525, -0.005, 0.0078], [0.550, 0.004, 0.0082]]) R.oriented('sphere', F.pt(s, l, 0.0155), [r, 0.0020, r], silver, 0.85, F.U, F.N, F.F);
     const regPress = k.reg || 0;
     R.bone(F.pt(0.205, 0, K.reg[2] + 0.002), F.pt(0.226, 0, -0.0154 + regPress * 0.0025), 0.0020, regPress > 0.5 ? [.96, .84, .52] : silver);
     for (const [name, spec] of Object.entries(K)) {
@@ -197,7 +208,7 @@ window.BrassClarinetEngine = (() => {
 
   function draw(R, S, opts) {
     return window.WindHands.drawPlayer(R, S, opts, {
-      female: S.kind === 'clarinet', gown: [.048, .072, .085], ebony,
+      female: S.kind === 'clarinet', gown: [.048, .072, .085], ebony, blow: S.kind === 'trumpet' ? 0.0150 : 0.0110,
       hands: drawHands, instrument: S.kind === 'trumpet' ? drawTrumpet : drawClarinet,
     });
   }

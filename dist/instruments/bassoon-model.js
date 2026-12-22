@@ -13,16 +13,17 @@ window.BassoonEngine = (() => {
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII_F, THUMB_RADII_F, ROOT, ARM_LEN, solveFinger, solveArm } = WH;
   const BD = window.BASSOON_DATA;
 
-  const LIPS = [0, 1.525, -0.120];
+  const WS = window.WindShapes;
+  const LIPS = [0, 1.525, -0.112];
   const O = [0, 1.37, -0.235];                       // top of the wing joint (bocal socket)
-  const U = unit([0, -0.975, -0.22]);                // bore direction: down the wing joint
-  const LAT = [1, 0, 0];
+  const U = unit([-0.13, -0.965, -0.22]);            // bore direction: down the wing joint to the right hip
+  const LAT = unit(sub([1, 0, 0], mul(U, U[0])));
   const N = unit(cross(LAT, U));                     // out of the tone holes, toward the audience
   const BELL_L = 0.060, BELL_N = 0.052;              // axis of column B in (l, n)
-  const WING_END = 0.62, BOOT_END = 0.80, BELL_TOP = -0.125;
+  const WING_END = 0.62, BOOT_END = 0.80, BELL_TOP = -0.43; // the bell rises past the head
 
   const rWing = s => 0.0135 + 0.0150 * clamp(s / WING_END, 0, 1);
-  const rLong = s => (s > 0.04 ? 0.0175 + 0.0045 * clamp((s - 0.04) / 0.76, 0, 1) : 0.0175 + 0.0185 * Math.pow(clamp((0.04 - s) / (0.04 - BELL_TOP), 0, 1), 1.6));
+  const rLong = s => (s > -0.10 ? 0.0170 + 0.0060 * clamp((s + 0.10) / 0.90, 0, 1) : 0.0170 + 0.0090 * Math.pow(clamp((-0.10 - s) / 0.30, 0, 1), 1.2));
 
   function instrumentFrame() {
     return { kind: 'bassoon', O, U, F: LAT, N, pt: (s, l = 0, n = 0) => add(O, add(mul(U, s), add(mul(LAT, l), mul(N, n)))) };
@@ -207,7 +208,7 @@ window.BassoonEngine = (() => {
     const shL = [0.180, 1.39, -0.015], shR = [-0.180, 1.39, -0.015];
     const armL = solveArm(shL, handL.wrist, [0.55, -1.0, 0.10]);
     const armR = solveArm(shR, handR.wrist, [-0.55, -1.0, 0.10]);
-    const head = { pos: [0, 1.595, -0.020], pitch: 0.14, yaw: Math.PI, roll: expr.roll * 0.3 };
+    const head = WH.embouchure(geom.bocalTip, true, { pitch: 0.08, yaw: Math.PI, roll: expr.roll * 0.3 }, 0.007);
     const mid = mul(add(handL.palmPos, handR.palmPos), 0.5);
     return {
       kind: 'bassoon', time: tc, frame: F, expression: expr, keys,
@@ -223,60 +224,40 @@ window.BassoonEngine = (() => {
 
   // ---- Drawing ----
   const wood = [0.40, 0.19, 0.085], woodDark = [0.30, 0.135, 0.055], maple = [0.62, 0.38, 0.17];
-  const silver = [0.86, 0.88, 0.92], silverBright = [0.94, 0.95, 0.98], ivory = [0.94, 0.92, 0.84], cane = [0.80, 0.64, 0.36], ebony = [0.036, 0.036, 0.042];
+  const silver = [0.66, 0.68, 0.72], silverBright = [0.70, 0.72, 0.76], ivory = [0.94, 0.92, 0.84], cane = [0.80, 0.64, 0.36], ebony = [0.036, 0.036, 0.042];
   const drawHands = WH.handDrawer();
 
-  function bocalPoints(F, g) {
-    // S-shaped cubic Bezier from the wing-joint socket up to the reed tip at the lips.
-    const p0 = g.bocalSocket, p3 = g.bocalTip;
-    const p1 = add(p0, mul(F.U, -0.08));
-    const p2 = sub(p3, mul(unit([0, 0.06, 1]), 0.07));
-    const out = [];
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14, v = 1 - u;
-      const a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
-      out.push([0, 1, 2].map(k => a * p0[k] + b * p1[k] + c * p2[k] + d * p3[k]));
-    }
-    return out;
-  }
+  /* Reed, S-shaped bocal, wing joint, boot with its two bores, long joint and bell. */
+  const BASSOON = (() => {
+    const col = (l, n) => s => [s, l, n], ring = (s, r, l = 0, n = 0, w = 0.004) => WS.turned([[s - w, r], [s - w * 0.5, r + 0.0016], [s + w * 0.5, r + 0.0016], [s + w, r]], col(l, n));
+    const tip = REED_TIP, away = unit([dot([0, -0.10, -1], U), dot([0, -0.10, -1], LAT), dot([0, -0.10, -1], N)]), on = d => add(tip, mul(away, d));
+    const bocal = WS.curve([on(0.050), on(0.075), add(on(0.112), [0.008, 0, 0]), [-0.085, 0.004, 0.012], [-0.045, 0, 0], [0.008, 0, 0]], 8);
+    const long = Array.from({ length: 28 }, (_, i) => 0.62 + (-0.10 - 0.62) * i / 27), bell = Array.from({ length: 20 }, (_, i) => -0.10 + (BELL_TOP + 0.10) * (i + 1) / 20);
+    const mid = [BELL_L / 2, BELL_N / 2], wide = Math.hypot(...mid), bootUp = [0, BELL_L, BELL_N];
+    const boot = [[0.585, 0.88], [0.590, 0.97], [0.600, 1], [0.770, 1], [0.776, 0.97]];
+    return {
+      reed: WS.tube([on(0), on(0.006), on(0.018), on(0.030)], [[0.0068, 0.0010], [0.0072, 0.0020], [0.0050, 0.0034], [0.0034, 0.0034]], { sides: 16, up: [0, 0, 1] }),
+      wire: WS.merge(WS.tube([on(0.020), on(0.022)], [0.0046, 0.0046], { sides: 12 }), WS.tube([on(0.027), on(0.029)], [0.0040, 0.0040], { sides: 12 })),
+      binding: WS.tube([on(0.029), on(0.034), on(0.046), on(0.052)], [0.0034, 0.0046, 0.0044, 0.0026], { sides: 14 }),
+      bocal: WS.tube(bocal, bocal.map((_, i) => 0.0025 + 0.0022 * i / (bocal.length - 1)), { sides: 12 }),
+      wing: WS.turned([[0.000, 0.0110], [0.002, 0.0150], [0.012, 0.0152], [0.030, rWing(0.03)], [0.30, rWing(0.30)], [0.60, rWing(0.60)]], col(0, 0), { sides: 24 }),
+      long: WS.turned(long.map(s => [s, rLong(s)]), col(BELL_L, BELL_N), { sides: 24 }),
+      bell: WS.turned(bell.map(s => [s, rLong(s)]), col(BELL_L, BELL_N), { sides: 28, open: 0.10, rim: 0.0018, wall: 0.0060 }),
+      ivory: WS.turned([[BELL_TOP + 0.030, 0.0262], [BELL_TOP + 0.028, 0.0282], [BELL_TOP + 0.006, 0.0286], [BELL_TOP + 0.003, 0.0268]], col(BELL_L, BELL_N), { sides: 28, cap: false }),
+      boot: WS.tube(boot.map(([s]) => [s, ...mid]), boot.map(([, k]) => [0.0300 * k, (wide + 0.0285) * k]), { sides: 36, up: bootUp }),
+      cap: WS.tube([[0.774, ...mid], [0.776, ...mid], [0.796, ...mid], [0.800, ...mid]], [[0.0290, wide + 0.0275], [0.0312, wide + 0.0298], [0.0312, wide + 0.0298], [0.0280, wide + 0.0265]], { sides: 36, up: bootUp }),
+      rings: WS.merge(ring(0.004, 0.0150), ring(0.575, rWing(0.575)), ring(0.575, rLong(0.575), BELL_L, BELL_N), ring(-0.098, 0.0175, BELL_L, BELL_N), ring(0.24, rLong(0.24), BELL_L, BELL_N, 0.0025),
+        WS.tube([[0.593, ...mid], [0.594, ...mid], [0.600, ...mid], [0.601, ...mid]], [[0.0298, wide + 0.0283], [0.0312, wide + 0.0297], [0.0312, wide + 0.0297], [0.0298, wide + 0.0283]], { sides: 36, up: bootUp })),
+    };
+  })();
 
   function drawBassoon(R, S) {
-    const F = S.frame, g = S.geom, k = S.keys, pt = F.pt;
+    const F = S.frame, k = S.keys, pt = F.pt, L = WS.local(F);
     const ax = [F.U, F.N, F.F];
-    // Double reed and S-shaped bocal
-    const bp = bocalPoints(F, g);
-    for (let i = 0; i < bp.length - 1; i++) {
-      const reed = i >= 11;
-      R.segment(bp[i], bp[i + 1], reed ? 0.0042 : 0.0048 - i * 0.00004, reed ? cane : silver, 'limb', reed ? 0 : 0.9);
-    }
-    R.oriented('sphere', bp[14], [0.0012, 0.0062, 0.0030], cane, 0, unit(sub(bp[14], bp[13])), [0, 1, 0], [1, 0, 0]);
-    R.oriented('sphere', pt(-0.001), [0.0045, 0.0085, 0.0085], silverBright, 0.9, ...ax);   // socket ferrule at wing top
-    R.oriented('sphere', bp[10], [0.0026, 0.0060, 0.0060], [0.12, 0.10, 0.08], 0, unit(sub(bp[11], bp[9])), [0, 1, 0], [1, 0, 0]);   // wire binding
-
-    // Column A: wing joint (maple, then darker mahogany boot) with silver tenon rings
-    const stops = [0, 0.14, 0.28, 0.42, WING_END];
-    for (let i = 0; i < stops.length - 1; i++) R.segment(pt(stops[i]), pt(stops[i + 1]), (rWing(stops[i]) + rWing(stops[i + 1])) / 2, i < 2 ? maple : wood, 'limb');
-    R.segment(pt(WING_END), pt(BOOT_END - 0.02), 0.036, woodDark, 'limb');
-    for (const s of [0.002, 0.139, WING_END - 0.006]) R.oriented('sphere', pt(s), [0.003, rWing(s) + 0.0025, rWing(s) + 0.0025], silverBright, 0.9, ...ax);
-
-    // Boot: U-shaped fold, rounded ends and metal cap
-    const a0 = pt(BOOT_END - 0.04, 0, 0), b0 = pt(BOOT_END - 0.04, BELL_L, BELL_N);
-    R.segment(a0, b0, 0.034, woodDark, 'limb');
-    R.ball(a0, [0.036, 0.036, 0.036], woodDark, 0);
-    R.ball(b0, [0.030, 0.030, 0.030], woodDark, 0);
-    R.oriented('sphere', pt(BOOT_END - 0.004, 0, 0), [0.006, 0.034, 0.034], silver, 0.85, ...ax);
-    R.oriented('sphere', pt(BOOT_END - 0.01, BELL_L, BELL_N), [0.005, 0.028, 0.028], silver, 0.85, ...ax);
-    R.bone(pt(BOOT_END + 0.002, 0.0, 0.0), pt(BOOT_END + 0.002, BELL_L, BELL_N), 0.0035, silver);   // U-bar of the boot cap
-
-    // Column B: long joint rising to the bell, with ivory bell ring
-    const longStops = [BOOT_END - 0.04, 0.58, 0.40, 0.22, 0.04];
-    for (let i = 0; i < longStops.length - 1; i++) R.segment(pt(longStops[i], BELL_L, BELL_N), pt(longStops[i + 1], BELL_L, BELL_N), (rLong(longStops[i]) + rLong(longStops[i + 1])) / 2, wood, 'limb');
-    const bellStops = [0.04, 0.0, -0.04, -0.08, -0.11];
-    for (let i = 0; i < bellStops.length - 1; i++) R.segment(pt(bellStops[i], BELL_L, BELL_N), pt(bellStops[i + 1], BELL_L, BELL_N), (rLong(bellStops[i]) + rLong(bellStops[i + 1])) / 2, woodDark, 'limb');
-    R.oriented('sphere', pt(BELL_TOP + 0.004, BELL_L, BELL_N), [0.008, rLong(BELL_TOP) + 0.003, rLong(BELL_TOP) + 0.003], ivory, 0.15, ...ax);
-    R.oriented('sphere', pt(BELL_TOP + 0.002, BELL_L, BELL_N), [0.003, rLong(BELL_TOP) - 0.004, rLong(BELL_TOP) - 0.004], [0.03, 0.02, 0.015], 0, ...ax);
-    R.oriented('sphere', pt(0.030, BELL_L, BELL_N), [0.004, rLong(0.03) + 0.002, rLong(0.03) + 0.002], silverBright, 0.9, ...ax);
-    R.oriented('sphere', pt(0.40, BELL_L, BELL_N), [0.004, rLong(0.40) + 0.002, rLong(0.40) + 0.002], silverBright, 0.9, ...ax);
+    WS.draw(R, BASSOON.reed, cane, L); WS.draw(R, BASSOON.wire, [.72, .55, .25], L, 0.8); WS.draw(R, BASSOON.binding, [.48, .08, .08], L);
+    WS.draw(R, BASSOON.bocal, silver, L, 0.9);
+    WS.draw(R, BASSOON.wing, wood, L, 0.15); WS.draw(R, BASSOON.long, wood, L, 0.15); WS.draw(R, BASSOON.boot, woodDark, L, 0.15); WS.draw(R, BASSOON.bell, woodDark, L, 0.15);
+    WS.draw(R, BASSOON.ivory, ivory, L, 0.15); WS.draw(R, BASSOON.cap, silver, L, 0.9); WS.draw(R, BASSOON.rings, silverBright, L, 0.9);
 
     // Keywork: key rods and posts along both columns, decorative key cups on the long joint
     for (const side of [-0.018, 0.018]) {
@@ -323,7 +304,7 @@ window.BassoonEngine = (() => {
   function draw(R, S, opts) {
     return WH.drawPlayer(R, S, opts, {
       female: true, gown: [0.075, 0.030, 0.082], ebony,
-      necklace: true, roll: true, ears: true, hands: drawHands, instrument: drawBassoon,
+      necklace: true, roll: true, ears: true, blow: 0.0080, hands: drawHands, instrument: drawBassoon,
     });
   }
 

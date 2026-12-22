@@ -5,7 +5,7 @@ const { loadDist } = require('./test-support.cjs');
 loadDist([
   'gl', 'cinematic-camera',
   'instruments/kin', 'instruments/bow-hand', 'instruments/hand-surface', 'instruments/figure','instruments/hand-mesh', 
-  'instruments/wind-hands', 'instruments/face', 'instruments/bassoon-songs', 'instruments/bassoon-model',
+  'instruments/wind-hands', 'instruments/wind-shapes', 'instruments/stick-hands', 'instruments/face', 'instruments/bassoon-songs', 'instruments/bassoon-model',
   'instruments/new-instruments-audio',
 ]);
 

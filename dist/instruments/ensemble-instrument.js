@@ -20,6 +20,7 @@
   // The fusion band: keyboard notes pick their voice from audioNotes[..][5].
   window.FUSION_INSTRUMENT = {
     ...makeEnsembleInstrument('fusion', 'Fusion Band'),
+    get songs() { return window.ENSEMBLE_SONGS.fusion; }, // spreading froze it before the songs were loaded
     createVoice(ctx, { volume, destination } = {}) {
       const v = window.FusionAudio.create(ctx, destination, { volume });
       // Saxophone and drums (only heard here if their recordings fail) use the ensemble synth.

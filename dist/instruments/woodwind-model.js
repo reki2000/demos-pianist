@@ -8,7 +8,8 @@
 window.WoodwindEngine = (() => {
   const { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm } = window.WindHands;
 
-  const LIPS = [0, 1.525, -0.120];
+  const WS = window.WindShapes;
+  const LIPS = [0, 1.525, -0.112];
   function instrumentFrame(kind) {
     if (kind === 'flute') {
       // Extends horizontally to player's anatomical right (planning -X), slight natural droop.
@@ -276,9 +277,10 @@ window.WoodwindEngine = (() => {
     const armR = solveArm(shR, handR.wrist, hintR);
 
     // Head pose (balanced adult head, embouchure aligned to lips)
+    // The lips stay on the lip plate or around the reed, whatever the head does.
     const head = P.kind === 'flute'
-      ? { pos: [0.008, 1.595, -0.020], pitch: 0.08 + expr.accent * 0.04, yaw: Math.PI + 0.16, roll: -0.09 + expr.roll * 0.35 }
-      : { pos: [0.000, 1.595, -0.020], pitch: 0.16 + expr.accent * 0.05 - expr.pitch * 0.04, yaw: Math.PI, roll: expr.roll * 0.35 };
+      ? window.WindHands.embouchure(add(F.O, [0, 0.0085, 0.0105]), true, { pitch: 0.08 + expr.accent * 0.04, yaw: Math.PI + 0.16, roll: -0.09 + expr.roll * 0.35 })
+      : window.WindHands.embouchure(F.O, false, { pitch: 0.12 + expr.accent * 0.05 - expr.pitch * 0.04, yaw: Math.PI, roll: expr.roll * 0.35 }, 0.006);
 
     return {
       kind: P.kind, time: t, frame: F, expression: expr, keys,
@@ -289,20 +291,35 @@ window.WoodwindEngine = (() => {
   }
 
   // ---- Drawing ----
-  const silver = [.86, .88, .92], silverBright = [.93, .94, .97], ebony = [.038, .038, .045],
+  const silver = [.64, .66, .70], silverBright = [.70, .72, .76], ebony = [.038, .038, .045],
     cane = [.78, .64, .38], cork = [.52, .36, .20];
 
+  const at = (l = 0, n = 0) => s => [s, l, n], ring = (s, r, w = 0.0035) => WS.turned([[s - w, r], [s - w * 0.4, r + 0.0014], [s + w * 0.4, r + 0.0014], [s + w, r]], at());
+  // Rods with posts along the bore: [from, to, lateral, normal]
+  const rods = list => WS.merge(list.map(([a, b, l, n, r = 0.0017]) => WS.tube([[a, l, n], [b, l, n]], [r, r], { sides: 8 })),
+    list.flatMap(([a, b, l, n]) => [0, 0.33, 0.67, 1].map(u => a + (b - a) * u).map(s => WS.tube([[s, l * 0.55, n * 0.55], [s, l * 1.06, n * 1.06]], [0.0022, 0.0018], { sides: 8 }))));
+  const FLUTE = {
+    tube: WS.merge(WS.turned([[-0.166, 0.004], [-0.165, 0.0085], [-0.160, 0.0100], [-0.150, 0.0100], [-0.149, 0.0091], [0.06, 0.0095], [0.150, 0.0097], [0.505, 0.0097], [0.517, 0.0097]], at(), { open: 0.05, rim: 0.0012, wall: 0.0012 }),
+      ring(0.110, 0.0098, 0.010), ring(0.440, 0.0099), ring(0.512, 0.0099)),
+    keys: rods([[0.165, 0.425, 0.0095, 0.0088], [0.435, 0.500, 0.0095, 0.0088], [0.185, 0.300, -0.0110, 0.0060]]),
+  };
+  const OBOE = {
+    // The reed: two flat blades of cane bound to a staple in the cork.
+    reed: WS.tube([[0, 0, 0], [0.004, 0, 0], [0.016, 0, 0], [0.026, 0, 0]], [[0.0034, 0.0007], [0.0036, 0.0013], [0.0032, 0.0022], [0.0024, 0.0024]], { sides: 14 }),
+    thread: WS.turned([[0.022, 0.0022], [0.024, 0.0028], [0.042, 0.0030], [0.044, 0.0024]], at()),
+    cork: WS.turned([[0.043, 0.0030], [0.045, 0.0037], [0.070, 0.0044]], at()),
+    wood: WS.turned([[0.066, 0.0050], [0.067, 0.0092], [0.072, 0.0098], [0.082, 0.0094], [0.086, 0.0080], [0.285, 0.0098], [0.300, 0.0112], [0.515, 0.0128], [0.530, 0.0135], [0.560, 0.0175], [0.590, 0.0215], [0.612, 0.0226], [0.622, 0.0210]], at(), { open: 0.07, rim: 0.0020, wall: 0.0045 }),
+    rings: WS.merge(ring(0.068, 0.0085), ring(0.290, 0.0104), ring(0.516, 0.0130), ring(0.575, 0.0198, 0.0025)),
+    keys: rods([[0.110, 0.285, 0.0105, 0.0070], [0.110, 0.285, -0.0105, 0.0070], [0.300, 0.500, 0.0125, 0.0080], [0.300, 0.500, -0.0125, 0.0080]]),
+  };
+
   function drawFlute(R, S) {
-    const F = S.frame, K = FLUTE_KEYS, k = S.keys;
-    // Main silver tube: crown -> headjoint -> body -> footjoint
-    R.segment(F.pt(-0.155), F.pt(0.515), 0.0095, silver, 'limb');
-    R.ball(F.pt(-0.160), [0.010, 0.010, 0.010], silverBright, 0.9);
-    // Embouchure lip plate & tone hole
-    R.oriented('box', F.pt(0, 0, 0.010), [0.032, 0.004, 0.018], silverBright, 0.9, F.U, F.N, F.F);
-    R.oriented('sphere', F.pt(0, 0, 0.0122), [0.006, 0.001, 0.0045], [0.02, 0.02, 0.025], 0, F.U, F.N, F.F);
-    // Key rod along audience side
-    R.bone(F.pt(0.165, 0.011, 0.006), F.pt(0.475, 0.011, 0.006), 0.0018, silverBright);
-    // Animated key cups
+    const F = S.frame, K = FLUTE_KEYS, k = S.keys, L = WS.local(F);
+    WS.draw(R, FLUTE.tube, silver, L, 0.9); WS.draw(R, FLUTE.keys, silverBright, L, 0.9);
+    // Lip plate curved around the head joint, with the blow hole in the middle
+    R.oriented('sphere', F.pt(0, 0, 0.0040), [0.0170, 0.0082, 0.0125], silverBright, 0.9, F.U, F.N, F.F);
+    R.oriented('sphere', F.pt(0, 0.0015, 0.0116), [0.0062, 0.0012, 0.0048], [0.02, 0.02, 0.025], 0, F.U, F.N, F.F);
+    for (const s of [0.170, 0.315, 0.483]) R.oriented('sphere', F.pt(s, 0, 0.0125), [0.0080, 0.0022, 0.0080], silverBright, 0.85, F.U, F.N, F.F);
     for (const [name, spec] of Object.entries(K)) {
       if (name === 'rth') continue;
       const press = k[name] || 0;
@@ -313,22 +330,10 @@ window.WoodwindEngine = (() => {
   }
 
   function drawOboe(R, S) {
-    const F = S.frame, K = OBOE_KEYS, k = S.keys;
-    // Double reed + metal staple + cork
-    R.segment(F.pt(0.000), F.pt(0.045), 0.0032, cane, 'limb');
-    R.segment(F.pt(0.045), F.pt(0.072), 0.0038, cork, 'limb');
-    // Conical grenadilla wood bore (upper joint, lower joint, bell)
-    R.segment(F.pt(0.072), F.pt(0.285), 0.0095, ebony, 'limb');
-    R.segment(F.pt(0.285), F.pt(0.515), 0.0125, ebony, 'limb');
-    R.segment(F.pt(0.515), F.pt(0.615), 0.0175, ebony, 'limb');
-    // Silver joint rings + bell ring
-    for (const [s, r] of [[0.074, 0.0085], [0.285, 0.0115], [0.515, 0.0145], [0.614, 0.0205]]) {
-      R.oriented('sphere', F.pt(s), [0.004, r, r], silverBright, 0.9, F.U, F.N, F.F);
-    }
-    // Silver side key rods
-    R.bone(F.pt(0.165, 0.012, 0.004), F.pt(0.495, 0.014, 0.004), 0.0016, silverBright);
-    R.bone(F.pt(0.165, -0.012, 0.004), F.pt(0.495, -0.014, 0.004), 0.0016, silverBright);
-    // Animated key cups
+    const F = S.frame, K = OBOE_KEYS, k = S.keys, L = WS.local(F);
+    WS.draw(R, OBOE.reed, cane, L); WS.draw(R, OBOE.thread, [.46, .10, .09], L); WS.draw(R, OBOE.cork, cork, L);
+    WS.draw(R, OBOE.wood, ebony, L, 0.25); WS.draw(R, OBOE.rings, silverBright, L, 0.9); WS.draw(R, OBOE.keys, silverBright, L, 0.9);
+    for (const [s, l] of [[0.140, 0.006], [0.165, -0.006], [0.185, 0.005], [0.325, 0.005], [0.345, -0.005], [0.495, 0.004], [0.545, 0]]) R.oriented('sphere', F.pt(s, l, 0.0125 + (s > 0.29 ? 0.002 : 0) + (s > 0.54 ? 0.003 : 0)), [0.0062, 0.0020, 0.0062], silverBright, 0.85, F.U, F.N, F.F);
     for (const [name, spec] of Object.entries(K)) {
       if (name === 'rth') continue;
       const press = k[name] || 0;
@@ -343,7 +348,7 @@ window.WoodwindEngine = (() => {
   function draw(R, S, opts) {
     return window.WindHands.drawPlayer(R, S, opts, {
       female: S.kind === 'flute', gown: S.kind === 'flute' ? [.052, .058, .105] : [.115, .042, .058], ebony,
-      necklace: true, roll: true, ears: true, hands: drawHands, instrument: S.kind === 'flute' ? drawFlute : drawOboe,
+      necklace: true, roll: true, ears: true, blow: S.kind === 'flute' ? 0 : 0.0050, hands: drawHands, instrument: S.kind === 'flute' ? drawFlute : drawOboe,
     });
   }
 

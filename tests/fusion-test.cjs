@@ -3,7 +3,7 @@
 // bones, hand speed and standing feet over every song.
 const assert=require('node:assert/strict');
 const{loadDist}=require('./test-support.cjs');
-loadDist(['kin','figure','face','hand-mesh','bow-hand','wind-hands','electric-model','keys-model','fusion-songs'],'instruments');
+loadDist(['kin','figure','face','hand-mesh','bow-hand','wind-hands','wind-shapes','stick-hands','electric-model','keys-model','fusion-songs'],'instruments');
 const E=window.ElectricEngine,Keys=window.KeysEngine,Stage=window.FusionStage,WH=window.WindHands;
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const finite=(o,path='state',seen=new Set())=>{
@@ -14,7 +14,7 @@ const finite=(o,path='state',seen=new Set())=>{
 function bones(S,label){
  for(const[hand,arm]of[[S.handL,S.armL],[S.handR,S.armR]]){
   hand.fingers.forEach((f,i)=>{for(let j=0;j<3;j++)assert.ok(Math.abs(dist(f.points[j],f.points[j+1])-WH.FINGER_LEN[i][j])<1e-6,label+' finger bone');});
-  for(let j=0;j<3;j++)assert.ok(Math.abs(dist(hand.thumb[j],hand.thumb[j+1])-WH.THUMB_LEN[j])<1e-6,label+' thumb bone');
+  for(let j=0;j<3;j++)assert.ok(Math.abs(dist(hand.thumb[j],hand.thumb[j+1])-(label.includes(' keys')?KeysEngine:WH).THUMB_LEN[j])<1e-6,label+' thumb bone');
   assert.ok(Math.abs(dist(arm.shoulder,arm.elbow)-WH.ARM_LEN[0])<1e-6,label+' upper arm');
   assert.ok(Math.abs(dist(arm.elbow,arm.wrist)-WH.ARM_LEN[1])<2e-3,label+' forearm '+dist(arm.elbow,arm.wrist).toFixed(4));
   assert.ok(dist(arm.wrist,hand.wrist)<1e-9,label+' wrist');

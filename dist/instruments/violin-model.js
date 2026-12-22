@@ -240,7 +240,7 @@ function drawUpperBody(R,S,P2,up,opts){
   // Neck + head, tilted down toward the violin, chin over the chin rest.
   const H = S.head;
   const hs = S.headSway || up;
-  window.Figure.neck(R, [0.012 + hs[0], 1.425 + hs[1], -0.004 + hs[2]], H.pos, { female, attire, shirt, skin });
+  window.Figure.neck(R, [0.012 + hs[0], 1.425 + hs[1], 0.034 + hs[2]], H, { female, attire, shirt, skin });
   const VHS = female ? [.069, .099, .083] : [.076, .107, .090], VFS = [VHS[0] / .112, VHS[1] / .148, VHS[2] / .128];
   // Head-local point, rotated like R.piece (pitch, yaw, then roll), so the chin stays on the rest.
   const hp = p => {

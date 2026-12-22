@@ -92,16 +92,16 @@ window.DrumsEngine = (() => {
     },
     hh: {
       stand: [0.360, 0, -0.360],
-      center: [0.360, 0.965, -0.360],
+      center: [0.360, 0.885, -0.360],
       r: 0.178,
       bellR: 0.048,
       bellH: 0.014,
       bowDrop: 0.010,
-      yBottom: 0.965,
-      yTopClosed: 0.969,
+      yBottom: 0.885,
+      yTopClosed: 0.889,
       liftRange: 0.024,
       strikeLocal: [-0.060, -0.020],
-      strike: cymbalStrikePoint([0.360, 0.969, -0.360], 0, 0, 0.178, 0.048, 0.014, 0.010, -0.060, -0.020),
+      strike: cymbalStrikePoint([0.360, 0.889, -0.360], 0, 0, 0.178, 0.048, 0.014, 0.010, -0.060, -0.020),
       normal: [0, 1, 0],
       pedalToe: [0.355, 0.015, -0.320],
       pedalHeel: [0.285, 0.015, -0.175],
@@ -136,27 +136,27 @@ window.DrumsEngine = (() => {
     },
     ride: {
       stand: [-0.520, 0, -0.680],
-      center: [-0.320, 1.040, -0.560],
+      center: [-0.320, 0.985, -0.560],
       r: 0.254,
       bellR: 0.068,
       bellH: 0.025,
       bowDrop: 0.022,
       tiltX: 0.28,
       tiltZ: -0.06,
-      strike: cymbalStrikePoint([-0.320, 1.040, -0.560], 0.28, -0.06, 0.254, 0.068, 0.025, 0.022, 0.075, 0.075),
-      bellStrike: cymbalStrikePoint([-0.320, 1.040, -0.560], 0.28, -0.06, 0.254, 0.068, 0.025, 0.022, 0.010, 0.018),
+      strike: cymbalStrikePoint([-0.320, 0.985, -0.560], 0.28, -0.06, 0.254, 0.068, 0.025, 0.022, 0.075, 0.075),
+      bellStrike: cymbalStrikePoint([-0.320, 0.985, -0.560], 0.28, -0.06, 0.254, 0.068, 0.025, 0.022, 0.010, 0.018),
       normal: [0.058, 0.960, 0.275],
     },
     crash: {
       stand: [0.520, 0, -0.680],
-      center: [0.400, 1.210, -0.540],
+      center: [0.400, 1.120, -0.540],
       r: 0.203,
       bellR: 0.055,
       bellH: 0.020,
       bowDrop: 0.017,
       tiltX: 0.31,
       tiltZ: 0.08,
-      strike: cymbalStrikePoint([0.400, 1.210, -0.540], 0.31, 0.08, 0.203, 0.055, 0.020, 0.017, -0.075, 0.075),
+      strike: cymbalStrikePoint([0.400, 1.120, -0.540], 0.31, 0.08, 0.203, 0.055, 0.020, 0.017, -0.075, 0.075),
       normal: [-0.076, 0.950, 0.303],
     },
   };
@@ -338,8 +338,14 @@ window.DrumsEngine = (() => {
       else if (nt.midi === 42 || nt.midi === 44) hhEvents.push({ t: nt.t, open: 0 });
     }
 
-    // Track adjacent hand context on RH/LH so crossover collision guard stays stateless
-    return { kind: 'drums', song, notes, tracks, byTarget, hhEvents, duration: song.duration };
+    // The hands share the strokes so that nobody has to fly across the kit; the feet keep theirs.
+    const P = { hhEvents }, hits = notes.filter(n => n.limb === 'RH' || n.limb === 'LH').sort((a, b) => a.t - b.t);
+    const at = (n, limb) => targetPoint(n.target, limb, n.target === 'hh' ? hhOpennessAt(P, n.t) : 0);
+    const who = window.StickHands.assign(hits.map(n => ({ t: n.t, hand: n.limb, at: limb => at(n, limb) })), REST);
+    hits.forEach((n, i) => { n.limb = who[i]; });
+    tracks.RH = hits.filter(n => n.limb === 'RH'); tracks.LH = hits.filter(n => n.limb === 'LH');
+    const strokes = Object.fromEntries(['RH', 'LH'].map(limb => [limb, window.StickHands.playable(tracks[limb].map(n => ({ t: n.t, p: at(n, limb), v: (n.v || 88) / 127, target: n.target })), 2.8)]));
+    return { kind: 'drums', song, notes, tracks, strokes, byTarget, hhEvents, duration: song.duration };
   }
 
   // Stateless Hi-Hat openness 0 (closed) .. 1 (open): completes pedal travel cleanly at event onset t
@@ -382,237 +388,16 @@ window.DrumsEngine = (() => {
 
   // Stateless continuous 5-phase stick strike trajectory returning
   // { tip, contactDist, prevTarget, nextTarget, blend, target }.
-  function stickTipAt(P, limb, t) {
-    const tr = P.tracks[limb];
-    const restTarget = limb === 'RH' ? 'ride' : 'snare';
-    const restBase = limb === 'RH' ? add(KIT.ride.strike, [0, 0, 0.035]) : add(KIT.snare.strikeLH, [0, 0, 0.025]);
-    if (!tr.length) {
-      return {
-        tip: add(restBase, [0, 0.095, 0]), contactDist: 0.095,
-        prevTarget: restTarget, nextTarget: restTarget, blend: 0, target: restTarget,
-      };
-    }
-
-    const idx = lowerBound(tr, t + 1e-7) - 1;
-    const prev = idx >= 0 ? tr[idx] : null;
-    const next = idx + 1 < tr.length ? tr[idx + 1] : null;
-
-    const eventPos = ev => targetPoint(ev.target, limb, ev.target === 'hh' ? hhOpennessAt(P, ev.t) : 0);
-    const prevPos = prev ? eventPos(prev) : restBase;
-    const nextPos = next ? eventPos(next) : restBase;
-
-    const oppHHAmt = limb === 'LH' ? targetActivity(P, 'hh', t, 0.85) : 0;
-    const oppSnareAmt = limb === 'RH' ? Math.max(targetActivity(P, 'snare', t, 0.85), targetActivity(P, 'crash', t, 0.85)) : 0;
-    const maxBack = slerp(0.115, 0.056, oppHHAmt);
-
-    if (!prev && next) {
-      const dt = next.t - t;
-      const lead = 0.22;
-      if (dt >= lead) {
-        return {
-          tip: add(nextPos, [0, 0.085, 0.020]), contactDist: 0.085,
-          prevTarget: next.target, nextTarget: next.target, blend: 1, target: next.target,
-        };
-      }
-      const u = 1 - dt / lead;
-      const v1 = clamp((next.v || 88) / 127, 0.3, 1);
-      const cock = Math.max(0.085, Math.min(maxBack, 0.060 + 0.048 * v1));
-      const lift = u < 0.45
-        ? slerp(0.085, cock, smooth(u / 0.45))
-        : cock * (1 - Math.pow((u - 0.45) / 0.55, 2));
-      const tip = add(add(nextPos, [0, 0, 0.020 * (1 - smooth(u))]), [0, lift, 0]);
-      return {
-        tip, contactDist: lift,
-        prevTarget: next.target, nextTarget: next.target, blend: 1, target: next.target,
-      };
-    }
-
-    if (prev && !next) {
-      const tau = t - prev.t;
-      const v0 = clamp((prev.v || 88) / 127, 0.3, 1);
-      const hReb = Math.min(maxBack, 0.045 + 0.038 * v0);
-      if (tau < 0.055) {
-        const u = tau / 0.055;
-        const h = hReb * Math.sin(u * Math.PI * 0.5);
-        return {
-          tip: add(prevPos, [0, h, 0]), contactDist: h,
-          prevTarget: prev.target, nextTarget: restTarget, blend: 0, target: prev.target,
-        };
-      }
-      const settleU = smooth(clamp((tau - 0.055) / 0.35, 0, 1));
-      const h = slerp(hReb, 0.095, settleU);
-      const p = K.lerp(prevPos, restBase, settleU);
-      return {
-        tip: add(p, [0, h, 0]), contactDist: h,
-        prevTarget: prev.target, nextTarget: restTarget, blend: settleU, target: settleU < 0.5 ? prev.target : restTarget,
-      };
-    }
-
-    const dt = Math.max(1e-4, next.t - prev.t);
-    const tau = clamp(t - prev.t, 0, dt);
-    const v0 = clamp((prev.v || 88) / 127, 0.3, 1);
-    const v1 = clamp((next.v || 88) / 127, 0.3, 1);
-    const u = tau / dt;
-    const blend = smooth(clamp((u - 0.15) / 0.70, 0, 1));
-
-    // Long rest between strokes: continuous piecewise-smooth rebound -> idle hover -> prep
-    if (dt > 0.65) {
-      const hhEnd = Math.max(prev.target === 'hh' ? 1 : 0, next.target === 'hh' ? 1 : 0);
-      const idleH = Math.min(maxBack, slerp(0.082, 0.112, limb === 'RH' ? hhEnd : 0));
-      const hReb = Math.min(maxBack, 0.045 + 0.035 * v0);
-      const hPrep = Math.max(idleH, Math.min(maxBack, 0.062 + 0.048 * v1));
-      const rebEnd = 0.06, prepStart = dt - 0.14;
-      let lift;
-      if (tau <= rebEnd) {
-        lift = hReb * Math.sin((tau / rebEnd) * Math.PI * 0.5);
-      } else if (tau <= prepStart) {
-        const fMid = clamp((tau - rebEnd) / Math.max(1e-4, (prepStart - rebEnd) * 0.35), 0, 1);
-        lift = slerp(hReb, idleH, smooth(fMid));
-      } else {
-        const fP = (tau - prepStart) / 0.14;
-        lift = fP < 0.45
-          ? slerp(idleH, hPrep, smooth(fP / 0.45))
-          : hPrep * (1 - Math.pow((fP - 0.45) / 0.55, 2));
-      }
-      const fTrav = clamp((tau - rebEnd) / Math.max(1e-4, prepStart - rebEnd), 0, 1);
-      const uXZ = smooth(fTrav);
-      const uY = prevPos[1] - nextPos[1] > 0.15 ? smooth(clamp(fTrav / 0.45, 0, 1)) : uXZ;
-      const px = K.lerp(prevPos, nextPos, uXZ);
-      return {
-        tip: [px[0], slerp(prevPos[1], nextPos[1], uY) + lift, px[2]], contactDist: lift,
-        prevTarget: prev.target, nextTarget: next.target, blend, target: u < 0.5 ? prev.target : next.target,
-      };
-    }
-
-    // Active rhythmic stroke phases: u in [0..1] across [prev.t .. next.t]
-    const uReb = clamp(0.055 / dt, 0.12, 0.34);
-    const uPrep = Math.max(uReb + 0.08, 1 - clamp(0.075 / dt, 0.22, 0.42));
-    const hReb = Math.min(maxBack, (0.042 + 0.036 * v0) * clamp(dt / 0.22, 0.45, 1));
-    const hPrep = Math.min(maxBack, (0.058 + 0.052 * v1) * clamp(dt / 0.24, 0.48, 1));
-    const crossBoost = (limb === 'RH' ? 0.038 * oppSnareAmt * ((prev.target === 'hh' || next.target === 'hh') ? 1 : 0) : 0);
-    const travDist = Math.hypot(...sub(nextPos, prevPos));
-    const midLift = Math.max(hReb, hPrep) + Math.min(0.045, travDist * 0.08) + crossBoost;
-
-    let lift;
-    if (u <= uReb) {
-      lift = hReb * Math.sin((u / uReb) * Math.PI * 0.5);
-    } else if (u <= uPrep) {
-      const f = (u - uReb) / Math.max(1e-4, uPrep - uReb);
-      const baseH = hReb + (hPrep - hReb) * smooth(f);
-      lift = baseH + Math.max(0, midLift - baseH) * Math.sin(f * Math.PI);
-    } else {
-      const f = (u - uPrep) / Math.max(1e-4, 1 - uPrep);
-      lift = hPrep * (1 - f * f);
-    }
-
-    const travelU = smooth(clamp((u - uReb * 0.35) / Math.max(1e-4, uPrep - uReb * 0.35), 0, 1));
-    const base = K.lerp(prevPos, nextPos, travelU);
-    return {
-      tip: add(base, [0, lift, 0]),
-      contactDist: lift,
-      prevTarget: prev.target,
-      nextTarget: next.target,
-      blend,
-      target: u < 0.5 ? prev.target : next.target,
-    };
-  }
-
-  function buttOffsetFor(isRight, target) {
-    if (!isRight) {
-      if (target === 'crash') return [0.035, 0.015, 0.400];
-      if (target === 'tomH') return [0.055, 0.055, 0.394];
-      return [0.055, 0.115, 0.382];
-    }
-    if (target === 'hh') return [-0.145, 0.035, 0.374];
-    if (target === 'ride' || target === 'rideBell') return [-0.045, 0.005, 0.402];
-    if (target === 'tomF') return [-0.025, 0.065, 0.398];
-    return [-0.055, 0.085, 0.392];
-  }
-
-  // ---- Matched-Grip Hand + Stick + 2-Link Arm IK ----
-  function buildStickAndHand(isRight, tipData, crossLift = 0, snareCap = 0) {
-    const sh = isRight ? KIT.body.shR : KIT.body.shL;
-    let buttOffset = K.lerp(buttOffsetFor(isRight, tipData.prevTarget), buttOffsetFor(isRight, tipData.nextTarget), tipData.blend);
-    if (isRight) {
-      const hhBlend = slerp(tipData.prevTarget === 'hh' ? 1 : 0, tipData.nextTarget === 'hh' ? 1 : 0, tipData.blend);
-      buttOffset = add(buttOffset, [0, 0.036 * crossLift * hhBlend, 0]);
-    } else {
-      const snBlend = slerp(tipData.prevTarget === 'snare' ? 1 : 0, tipData.nextTarget === 'snare' ? 1 : 0, tipData.blend);
-      buttOffset = add(buttOffset, mul([0.015, -0.026, 0.004], snareCap * snBlend));
-    }
-
-    const stickDir = unit(sub([0, 0, 0], buttOffset)); // normalized from butt -> tip
-    const tipPos = tipData.tip;
-    const buttPos = sub(tipPos, mul(stickDir, STICK_LEN));
-    const gripFulcrum = sub(tipPos, mul(stickDir, GRIP_DIST_FROM_TIP));
-
-    // Matched-grip basis:
-    // +Y = forward along stick shaft (wrist -> knuckles)
-    // +X = radial (thumb/index side pointing inward toward center & slightly upward)
-    // +Z = dorsal back-of-hand (UP and slightly outward)
-    // Parity rule for WindHands.handDrawer / HandSurface:
-    //   LH (isRight=false): det([X, Y, Z]) === -1 -> Z = -unit(cross(X, Y))
-    //   RH (isRight=true):  det([X, Y, Z]) === +1 -> Z = +unit(cross(X, Y))
-    // Align Y directly with stickDir so stick shaft never tilts up into wrist/forearm rings
-    const Y = unit(stickDir);
-    const inwardSign = isRight ? 1 : -1;
-    const rollOut = 0.42; // ~24 deg natural American/French matched-grip pronation
-    const radHint = unit([inwardSign * Math.cos(rollOut), Math.sin(rollOut), 0]);
-    let X = sub(radHint, mul(Y, dot(radHint, Y)));
-    X = unit(X);
-    let Z = unit(cross(X, Y));
-    if (!isRight && dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
-    if (isRight && dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
-    if (Z[1] < 0) Z = mul(Z, -1);
-    if (!isRight && dot(cross(X, Y), Z) > 0) X = mul(X, -1);
-    if (isRight && dot(cross(X, Y), Z) < 0) X = mul(X, -1);
-
-    // Seat stick tightly inside the palm/thumb-index web at local [sx=0.002, sy=0.068, sz=-0.0282]
-    // so palmPos = gripFulcrum - 0.002*X - 0.033*Y + 0.0282*Z (zero dorsal cushion pop).
-    const sx = 0.002, sy = 0.068, sz = -0.0282;
-    const palmPos = add(add(gripFulcrum, mul(Z, -sz)), add(mul(Y, 0.035 - sy), mul(X, -sx)));
-    const wrist = sub(palmPos, mul(Y, 0.035));
-    const hhAmt = isRight ? slerp(tipData.prevTarget === 'hh' ? 1 : 0, tipData.nextTarget === 'hh' ? 1 : 0, tipData.blend) : 0;
-    const elBase = clamp((tipPos[1] - 0.85) * 0.7 - 0.24, -0.35, -0.05);
-    const elElev = slerp(elBase, -0.48, hhAmt);
-    const armHint = isRight ? [-0.90, elElev, 0.14] : [0.90, elElev, 0.14];
-    const arm = solveArm(sh, wrist, armHint, ARM_LEN, 0.05, 0.002);
-    const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-
-    // Tight cylinder-derived wrap: Thumb pad + Index/Middle/Ring/Pinky wrap cleanly around handle (0 hits)
-    const fingerSpecs = [
-      { rx:  0.0188, ry: 0.082, rz: -0.0326, hy: 0.48, hz: 0.88 },
-      { rx:  0.0025, ry: 0.118, rz: -0.0205, hy: 0.56, hz: 0.83 },
-      { rx: -0.0108, ry: 0.102, rz: -0.0420, hy: 0.36, hz: 0.93 },
-      { rx: -0.0270, ry: 0.086, rz: -0.0335, hy: 0.62, hz: 0.78 },
-    ];
-    const fingers = fingerSpecs.map((sp, i) => {
-      const targetPt = hpt([sp.rx, sp.ry, sp.rz]);
-      const fgHint = unit(add(mul(Y, sp.hy), mul(Z, sp.hz)));
-      const res = solveFinger(hpt(ROOT[i]), targetPt, FINGER_LEN[i], fgHint, 22);
-      return { points: res.points, angles: res.angles, error: res.error, target: targetPt, radii: WH.FINGER_RADII[i] };
-    });
-
-    const thumbTarget = hpt([sx + 0.0138 * 0.62, 0.056, sz + 0.0138 * 0.78]);
-    const thumbHint = unit(add(mul(X, 0.65), add(mul(Y, 0.10), mul(Z, 0.75))));
-    const thumbRes = solveFinger(hpt(ROOT[4]), thumbTarget, THUMB_LEN, thumbHint, 22);
-
-    const hand = {
-      model: 'drums',
-      wrist,
-      palmPos,
-      basis: [X, Y, Z],
-      fingers,
-      thumb: thumbRes.points,
-      thumbInfo: thumbRes,
-      thumbTarget,
-    };
-
-    return {
-      hand,
-      arm,
-      stick: { butt: buttPos, tip: tipPos, grip: gripFulcrum, dir: stickDir },
-    };
+  const REST = { RH: add(KIT.snare.strikeRH, [-0.06, 0, 0.03]), LH: add(KIT.snare.strikeLH, [0.03, 0, 0.03]) };
+  function strokeAt(P, limb, t) { return window.StickHands.path(P.strokes[limb], t, REST[limb], 0.12); }
+  function buildStickAndHand(isRight, q) {
+    const s = isRight ? -1 : 1, shoulder = isRight ? KIT.body.shR : KIT.body.shL;
+    // The elbow hangs beside the ribs and comes forward and out only as far as the target asks.
+    const far = clamp((-q.p[2] - 0.40) / 0.25, 0, 1), high = clamp((q.p[1] - 0.80) / 0.35, 0, 1);
+    const elbow = add(shoulder, [s * (0.075 + 0.05 * high), -0.255 + 0.05 * high, 0.080 - 0.13 * far]);
+    // Flat on the drums; for high cymbals the hand stays below them and the stick points up.
+    const slope = 0.17 - 0.45 * clamp((q.p[1] - 0.92) / 0.22, 0, 1);
+    return window.StickHands.hold(isRight, q.p, q.lift, shoulder, elbow, { reach: STICK_LEN - 0.130, length: STICK_LEN, radius: 0.0072, slope, armLength: ARM_LEN });
   }
 
   // ---- Pedals, Shoes & 2-Link Leg IK ----
@@ -669,12 +454,8 @@ window.DrumsEngine = (() => {
   function stateAt(P, t) {
     const tc = Number.isFinite(t) ? t : 0;
     const openness = hhOpennessAt(P, tc);
-    const tipR = stickTipAt(P, 'RH', tc);
-    const tipL = stickTipAt(P, 'LH', tc);
-
-    const rhCrossing = targetActivity(P, 'hh', tc, 0.85) * Math.max(targetActivity(P, 'snare', tc, 0.85), targetActivity(P, 'crash', tc, 0.85));
-    const rBuilt = buildStickAndHand(true, tipR, rhCrossing, 0);
-    const lBuilt = buildStickAndHand(false, tipL, 0, rhCrossing);
+    const rBuilt = buildStickAndHand(true, strokeAt(P, 'RH', tc));
+    const lBuilt = buildStickAndHand(false, strokeAt(P, 'LH', tc));
 
     const ped = pedalAnglesAt(P, tc, openness);
     const footR = footPoseFromPedal(KIT.kick.pedalToe, KIT.kick.pedalHeel, ped.rfBoardAngle);
@@ -842,7 +623,7 @@ window.DrumsEngine = (() => {
 
     // 5. Hi-Hat stand, pedal & paired bronze cymbals
     drawTripod(R, KIT.hh.stand[0], KIT.hh.stand[2], 0.96, 0.20);
-    R.segment([KIT.hh.stand[0], 0.96, KIT.hh.stand[2]], [KIT.hh.stand[0], 1.045, KIT.hh.stand[2]], 0.003, chrome, 'limb', 0.92);
+    R.segment([KIT.hh.stand[0], 0.88, KIT.hh.stand[2]], [KIT.hh.stand[0], 0.965, KIT.hh.stand[2]], 0.003, chrome, 'limb', 0.92);
     drawPedalUnit(R, KIT.hh.pedalToe, KIT.hh.pedalHeel, ped.lfBoardAngle);
     const hhBot = makeTiltFrame([KIT.hh.center[0], KIT.hh.yBottom, KIT.hh.center[2]], 0, 0);
     const hhTopBase = makeTiltFrame([KIT.hh.center[0], KIT.hh.yTopClosed + S.openness * KIT.hh.liftRange, KIT.hh.center[2]], 0.015 * S.openness, 0);
@@ -905,8 +686,7 @@ window.DrumsEngine = (() => {
     // Shoulders, clavicles, neck & collar
     R.segment([0.08 * ct, 1.05, 0.045], S.armL.shoulder, 0.045, suit, 'bodyLimb');
     R.segment([-0.08 * ct, 1.05, 0.045], S.armR.shoulder, 0.045, suit, 'bodyLimb');
-    const neckBase = [0, 1.12, 0.035], neckTop = [S.head.pos[0], S.head.pos[1] - 0.045, S.head.pos[2]];
-    window.Figure.neck(R, neckBase, neckTop, { attire: suit, shirt, skin });
+    window.Figure.neck(R, [0, 1.12, 0.066], S.head, { attire: suit, shirt, skin });
 
     WH.drawHead(R, S.head, female, hairCol, { brows: true, ears: true });
     WH.drawArm(R, S.armL, S.handL, { suit, skin, shirt });
@@ -1075,7 +855,7 @@ window.DrumsEngine = (() => {
     shot('Jazz Kit · concert front', 7, [0, 0.72, -0.35], [0.45, 0.46, -2.65], 'kit', 1.60, 1.40),
     shot('Matched grip · both hands & sticks', 6, [0.02, 0.90, -0.28], [0.22, 0.42, -0.92], 'hands', 0.76, 0.56, 0.22, 0.08),
     shot('Crossover · hi-hat & snare', 6, [0.25, 0.88, -0.30], [0.68, 0.36, -0.82], 'hihat', 0.68, 0.58, 0.24, 0.10),
-    shot('20″ Ride cymbal · bead & bell', 6, [-0.30, 1.04, -0.46], [-0.82, 0.34, -0.78], 'ride', 0.72, 0.58, -0.22, 0.10),
+    shot('20″ Ride cymbal · bead & bell', 6, [-0.30, 0.985, -0.46], [-0.82, 0.34, -0.78], 'ride', 0.72, 0.58, -0.22, 0.10),
     shot('Left hand · coated snare & high tom', 5, [0.15, 0.80, -0.34], [0.58, 0.44, -0.86], 'snare', 0.62, 0.52, 0.20, 0.08),
     shot('Pedals · kick beater & hi-hat foot', 6, [0.06, 0.14, -0.28], [-0.85, 0.22, -0.95], 'pedals', 0.78, 0.52, 0.20, 0.08),
     shot('Drummer · right three-quarter', 6, [-0.05, 0.88, -0.24], [-1.75, 0.44, -1.35], null, 1.35, 1.25, 0.24, 0.10),

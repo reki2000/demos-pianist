@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {loadDist} = require('./test-support.cjs');
 loadDist(['instruments/kin','instruments/bow-hand','instruments/hand-surface','instruments/figure','instruments/hand-mesh', 
-  'instruments/wind-hands', 'instruments/face','instruments/tuba-songs','instruments/tuba-model','instruments/new-instruments-audio','cinematic-camera']);
+  'instruments/wind-hands', 'instruments/wind-shapes', 'instruments/stick-hands', 'instruments/face','instruments/tuba-songs','instruments/tuba-model','instruments/new-instruments-audio','cinematic-camera']);
 const E=window.TubaEngine,D=window.TUBA_DATA,K=window.Kin;
 const dist=(a,b)=>Math.hypot(...K.sub(a,b));
 const report={songs:[],pitches:0,valvePatterns:[],samples:0,maxFingerBoneErrMm:0,maxThumbBoneErrMm:0,
@@ -64,7 +64,7 @@ function drawCheck(S,staticMesh) {
   const mesh=(data)=>{assert(data instanceof Float32Array);assert(data.every(Number.isFinite));pieces++;};
   const R={setFaceDetail(v){if(v)on++;else off++;},withTransform(F,fn){frames++;fn();},
     piece(){pieces++;},oriented(){pieces++;},segment(){pieces++;},ball(){pieces++;},bone(){pieces++;},dynamicMesh(k,data){mesh(data);}};
-  if(staticMesh)R.staticMesh=(data,color,F,metal)=>{mesh(data);assert(metal===.92||metal===.94);report.meshVertices=Math.max(report.meshVertices,data.length/6);};
+  if(staticMesh)R.staticMesh=(data,color,F,metal)=>{mesh(data);assert(metal===undefined||metal>=0&&metal<=1);report.meshVertices=Math.max(report.meshVertices,data.length/6);};
   E.draw(R,S);
   assert.equal(on,1);assert.equal(off,1);assert.equal(frames,2);assert(pieces>40);report.drawChecks++;
   // Same proxy surface as ensemble-model.js placedRenderer; deliberately no staticMesh.

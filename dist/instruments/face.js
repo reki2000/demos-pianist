@@ -7,6 +7,7 @@
  *   f.size      half extents of the head in scene units; heads below adult size are enlarged
  *   f.rot       [pitch, yaw, roll] of the head
  *   f.skin, f.hair   colours; f.female: side hair, bun and pearl earrings
+ *   f.blow      half width of a mouthpiece between the lips (authoring units)
  *   f.effort    0..1 raises the brows; f.mouth false hides the lips; f.ears false the ears
  *   f.anchor    authoring point that stays put when the head is enlarged (default: the lips)
  * withCast(R, i, render, female) gives everything drawn by render the skin tone
@@ -37,7 +38,11 @@ window.PerformerFace = (() => {
       R.segment(point([ex - 0.020, brow, 0.118]), point([ex + 0.018, brow + 0.003, 0.118]), 0.0024 * thick, f.hair);
       if (f.ears !== false) put('joint', [x * 0.109, -0.008, -0.008], [0.012, 0.030, 0.022], f.skin.map((v, i) => v * [0.925, 0.89, 0.86][i]));
     }
-    if (f.mouth !== false) R.segment(point([-0.019, -0.074, 0.113]), point([0.019, -0.074 + effort * 0.003, 0.113]), 0.0034 * thick, female ? [0.74, 0.34, 0.36] : [0.62, 0.38, 0.33]);
+    const lip = female ? [0.74, 0.34, 0.36] : [0.62, 0.38, 0.33];
+    if (f.blow) { // lips closed around a mouthpiece of that radius, cheeks and corners drawn in
+      put('sphere', [0, -0.074, 0.1085], [f.blow + 0.009, f.blow * 0.45 + 0.0075, 0.0095], lip);
+      for (const x of [-1, 1]) R.segment(point([x * (f.blow + 0.006), -0.074, 0.113]), point([x * (f.blow + 0.017), -0.077, 0.107]), 0.0028 * thick, lip);
+    } else if (f.mouth !== false) R.segment(point([-0.019, -0.074, 0.113]), point([0.019, -0.074 + effort * 0.003, 0.113]), 0.0034 * thick, lip);
     R.setFaceDetail?.(false);
   }
   const SKINS = [[0.80, 0.62, 0.50], [0.86, 0.69, 0.57], [0.70, 0.50, 0.37], [0.77, 0.58, 0.44], [0.50, 0.34, 0.25], [0.83, 0.65, 0.51]];
