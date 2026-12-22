@@ -17,8 +17,8 @@ Verification:
 ![Mobile Free Camera](mobile.png)
 
 ```sh
-node camera-gestures-test.cjs
-node verify.cjs
-NODE_PATH=/path/to/playwright/node_modules node camera-gestures-browser-test.cjs
-python pack-v8.py
+node tests/camera-gestures-test.cjs
+node tests/verify.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/camera-gestures-browser-test.cjs
+python tools/pack-v8.py
 ```

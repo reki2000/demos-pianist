@@ -31,22 +31,22 @@
   ],
   "invalidLinks": [
     {
-      "query": "?instrument=missing&song=missing",
+      "query": "instrument=missing&song=missing",
       "instrument": "piano",
       "song": "hero"
     },
     {
-      "query": "?instrument=__proto__&song=constructor",
+      "query": "instrument=__proto__&song=constructor",
       "instrument": "piano",
       "song": "hero"
     },
     {
-      "query": "?instrument=violin&song=missing",
+      "query": "instrument=violin&song=missing",
       "instrument": "violin",
       "song": "air"
     },
     {
-      "query": "?instrument=cello&song=air",
+      "query": "instrument=cello&song=air",
       "instrument": "cello",
       "song": "prelude"
     }

@@ -57,8 +57,7 @@ function frame(sway = [0, 0, 0]) {
 }
 
 const skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.045, .047, .058],
-  satin = [.075, .075, .085], shirt = [.84, .83, .80], hairC = [.07, .055, .048],
-  lash = [.20, .12, .10], ebony = [.025, .029, .035],
+  satin = [.075, .075, .085], shirt = [.84, .83, .80], hairC = [.07, .055, .048], ebony = [.025, .029, .035],
   varnish = [.50, .19, .055], varnishDark = [.34, .115, .035], maple = [.72, .55, .33],
   fbWood = [.05, .04, .035], steel = [.72, .73, .76], steelHot = [.98, .85, .55],
   bowWood = [.23, .12, .06], bowHair = [.92, .90, .82];
@@ -90,38 +89,57 @@ function bodyTop(u,v) {
   const t=Math.max(0,Math.min(1,(u+.161)/.356));
   return -.0155+.0155*Math.sin(Math.PI*t)**.8 * Math.sqrt(Math.max(0,1-(v/bodyWidth(u))**2));
 }
-// Shared-ring surface and area-weighted normals, following the final cello.
-// Coordinates remain local; renderer uploads once and transforms the rigid mesh.
+// The body mesh: local coordinates [u, v, w], uploaded once and placed by the frame.
 const BODY_MESH = (() => {
-  const stations=[...new Set([...Array.from({length:41},(_,i)=>-.161+.356*i/40),...OUTLINE.map(p=>p[0])])].sort((a,b)=>a-b);
-  const vertices=[], normals=[], faces=[], samples=[], across=12;
-  for(let j=0;j<=across;j++) samples.push(['top',j/across]);
-  samples.push(['side',1/3],['side',2/3]);
-  for(let j=across;j>=0;j--) samples.push(['back',j/across]);
-  samples.push(['left',2/3],['left',1/3]);
-  const sides=samples.length;
-  for(const u of stations) for(const [kind,s] of samples) {
-    const v=bodyWidth(u)*(kind==='side'?1:kind==='left'?-1:2*s-1);
-    const arch=(bodyTop(u,v)+.0155)/.0155;
-    const w=kind==='top'?-.0155+.0155*arch:kind==='back'?-.0455-.0145*arch:-.0155-.030*s;
-    vertices.push([u,v,w]); normals.push([0,0,0]);
+  const lowT = -.161, highT = .195, widthOf = bodyWidth;
+  const level = side => (side > 0 ? -.0155 : -.0455);
+  const rise = (u, s, side) => (side > 0 ? .0155 : .0145) * (Math.max(0, bodyTop(u, s * bodyWidth(u)) + .0155) / .0155);
+  // Plates are sampled from the planning surface itself, with normals from its
+  // derivatives; a rounded lip turns each edge into the ribs (inset 0.9 mm), so
+  // no normal is shared across a corner.
+  const rings = [...new Set([...Array.from({ length: 48 }, (_, i) => -.161 + .356 * (0.5 * i / 47 + 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * i / 47)))), ...OUTLINE.map(p => p[0])].map(x => +x.toFixed(6)))].sort((a, b) => a - b);
+  const spread = (j, n) => Math.sin((j / n - 0.5) * Math.PI) * 1 + (2 * j / n - 1) * (1 - 1); // -1..1, denser at the edges
+  const flat = [], put = (p, n) => flat.push({ p, n });
+  const strip = (cols, at) => { // at(station, column 0..cols) -> { p, n }
+    for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < cols; j++) {
+      const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+      for (const q of [a, b, c, a, c, d]) put(q.p, q.n);
+    }
+  };
+  const memo = fn => { const seen = new Map(); return (i, j) => { const key = i * 64 + j; let q = seen.get(key); if (!q) seen.set(key, q = fn(i, j)); return q; }; };
+  const plate = (cols, side) => memo((i, j) => { // side +1 top, -1 back
+    const t = rings[i], s = spread(j, cols), e = 1e-4;
+    const at = (t, s) => [t, widthOf(t) * s, level(side) + side * rise(t, s, side)];
+    const tc = Math.max(lowT + 2e-3, Math.min(highT - 2e-3, t)), sc = Math.max(-0.985, Math.min(0.985, s));
+    const du = sub(at(tc + e, sc), at(tc - e, sc)), dv = sub(at(tc, sc + e), at(tc, sc - e));
+    let n = norm(cross(du, dv)); if (n[2] * side < 0) n = mul(n, -1);
+    return { p: at(t, s), n };
+  });
+  strip(14, plate(14, 1));
+  strip(10, plate(10, -1));
+  for (const x of [-1, 1]) {
+    // Outline slope, for normals that follow the bouts.
+    const out = i => { const t = rings[i], a = Math.max(lowT, t - 1e-3), b = Math.min(highT, t + 1e-3); return norm([-(widthOf(b) - widthOf(a)) / (b - a), x, 0]); };
+    const edge = (i, dw, inset, tilt) => { const t = rings[i], o = out(i); return { p: [t, x * (widthOf(t) - inset), dw], n: norm([o[0], o[1], tilt]) }; };
+    const top = i => level(1), under = i => level(-1);
+    const lip = [i => edge(i, top(i), 0, 1.6), i => edge(i, top(i) - 0.0009, 0, 0), i => edge(i, top(i) - 0.0020, 0.0009, -0.5)];
+    const heel = [i => edge(i, under(i) + 0.0020, 0.0009, 0.5), i => edge(i, under(i) + 0.0009, 0, 0), i => edge(i, under(i), 0, -1.6)];
+    const chain = [...lip, ...heel];
+    strip(chain.length - 1, (i, j) => (j === 2 || j === 3 ? { ...chain[j](i), n: out(i) } : chain[j](i)));
   }
-  const triangle=(a,b,c)=>{const n=cross(sub(vertices[b],vertices[a]),sub(vertices[c],vertices[a]));faces.push([a,b,c]);for(const k of [a,b,c]) normals[k]=add(normals[k],n);};
-  for(let i=0;i<stations.length-1;i++) for(let j=0;j<sides;j++) {
-    const a=i*sides+j,b=i*sides+(j+1)%sides,c=b+sides,d=a+sides;
-    triangle(a,c,b);triangle(a,d,c);
-  }
-  const data=[];
-  for(const face of faces) for(const k of face) data.push(...vertices[k],...norm(normals[k]));
-  for(const i of [0,stations.length-1]) {
-    const first=i*sides, centre=[stations[i],0,-.0305], n=[i===0?-1:1,0,0];
-    for(let j=0;j<sides;j++) for(const p of [centre,vertices[first+j],vertices[first+(j+1)%sides]]) data.push(...p,...n);
+  const data = [];
+  for (const { p, n } of flat) data.push(...p, ...n);
+  for (const i of [0, rings.length - 1]) { // flat end blocks
+    const u = rings[i], w = widthOf(u), n = [i ? 1 : -1, 0, 0], centre = [u, 0, -.0305];
+    const loop = [...Array.from({ length: 15 }, (_, j) => [u, w * spread(j, 14), -.0155 + rise(u, spread(j, 14), 1)]),
+      ...Array.from({ length: 11 }, (_, j) => [u, w * spread(10 - j, 10), -.0455 - rise(u, spread(10 - j, 10), -1)])];
+    for (let j = 0; j < loop.length; j++) for (const q of [centre, loop[j], loop[(j + 1) % loop.length]]) data.push(...q, ...n);
   }
   return new Float32Array(data);
 })();
 function drawViolin(R, F, activeStrings) {
   const { point } = F;
-  if (R.mesh) R.mesh(BODY_MESH, varnish, F);
+  if (R.mesh) R.mesh(BODY_MESH, varnish, F, 0.28);
   else R.oriented('box',point(.017,0,-.0305),[.356,.030,.1083],varnish,0,F.U,F.W,F.V); // diagnostic only
   // 75 mm projected f-hole paths follow the arch (dark inlay, not cutouts).
   for (const s of [-1, 1]) {
@@ -146,9 +164,10 @@ function drawViolin(R, F, activeStrings) {
   // Nut, pegbox, scroll, pegs.
   R.oriented('box', point(0.330, 0, wFB(0.328) + 0.002), [0.003, 0.003, 0.013], maple, 0, F.U, F.W, F.V);
   R.oriented('box', point(0.368, 0, wFB(0.328) - 0.004), [0.036, 0.009, 0.011], fbWood, 0, F.U, F.W, F.V);
-  R.ball(point(0.412, 0, wFB(0.328) - 0.002), [0.017, 0.016, 0.014], varnishDark);
-  R.ball(point(0.438, 0, wFB(0.328) - 0.001), [0.0125, 0.012, 0.011], varnishDark);
-  R.ball(point(0.458, 0, wFB(0.328)), [0.008, 0.008, 0.007], varnishDark);
+  // Scroll: a round volute with its eye standing proud of each cheek.
+  const disc = (u, dw, radius, half) => R.segment(point(u, -half, wFB(0.328) + dw), point(u, half, wFB(0.328) + dw), radius, varnishDark, 'column');
+  R.segment(point(0.386, 0, wFB(0.328) - 0.006), point(0.408, 0, wFB(0.328) - 0.001), 0.0070, varnishDark, 'bodyLimb');
+  disc(0.410, -0.003, 0.0140, 0.0065); disc(0.411, -0.002, 0.0090, 0.0085); disc(0.412, -0.001, 0.0045, 0.0105);
   for (let i = 0; i < 4; i++) {
     const p = point(0.345 + i * 0.016, 0, wFB(0.328) - 0.004), s = i % 2 ? 1 : -1;
     R.bone(add(p, mul(F.V, s * 0.004)), add(p, mul(F.V, s * 0.026)), 0.0035, ebony);
@@ -189,17 +208,12 @@ function drawPerformer(R, S, opts) {
   const female = !!opts?.female;
   const gown = opts?.gown || [.125, .040, .058];
   if (female) {
-    R.piece('torso', P([0, 0.52, 0.006]), [.225, .44, .185], gown);
-    R.piece('torso', P([0, 0.16, 0.004]), [.275, .14, .225], gown);
-    for (const s of [-1, 1]) R.piece('shoe', P([s * 0.095, 0.032, -0.068]), [.046, .032, .126], ebony, 0, Math.PI, 0);
+    // One long skirt from the floor to the waist, under the swaying bodice.
+    R.piece('skirt', P([0, 0.515, 0.008]), [.235, .515, .185], gown);
+    for (const s of [-1, 1]) R.piece('shoe', P([s * 0.085, 0.032, -0.105]), [.046, .032, .120], ebony, 0, Math.PI, 0);
   } else {
     // Legs and shoes (standing — realistic ~7.8-head adult proportions).
-    for (const s of [-1, 1]) {
-      const hip = P([s * 0.088, 0.94, 0]), knee = P([s * 0.095, 0.49, -0.012]), ankle = P([s * 0.100, 0.068, 0.008]);
-      R.segment(hip, knee, 0.056, suit); R.segment(knee, ankle, 0.041, suit);
-      R.piece('joint', knee, [.046, .046, .046], suit);
-      R.piece('shoe', P([s * 0.100, 0.034, -0.068]), [.050, .036, .132], ebony, 0, Math.PI, 0);
-    }
+    window.Figure.standing(R, P, suit, ebony);
   }
   if(S.expression&&R.withTransform)return R.withTransform(S.expression.frame,()=>drawUpperBody(R,S,P2,up,opts));
   return drawUpperBody(R,S,P2,up,opts);
@@ -211,11 +225,11 @@ function drawUpperBody(R,S,P2,up,opts){
   const pearl = [.94, .90, .82];
   // Torso: realistic proportions + clavicle/shoulder bridges so shoulders never detach.
   const root = P2([0, 1.19, 0.012]);
-  R.piece('torso', P2([0, 0.95, 0.010]), [female ? .148 : .164, .105, female ? .108 : .116], attire);
+  R.piece('torso', P2([0, 0.95, 0.010]), [female ? .128 : .138, .105, female ? .096 : .102], attire);
   R.piece('jacket', root, [(female ? .174 : .198) * (1 + S.breath * 0.01), .272, (female ? .116 : .130) * (1 + S.breath * 0.01)], attire, S.lean, S.torsoYaw, S.torsoRoll);
   // Clavicle-to-shoulder bridges seamlessly connect torso to both shoulder sockets at any bow reach
-  R.segment(P2([ 0.085, 1.385, 0.002]), S.armL.shoulder, female ? 0.042 : 0.047, attire);
-  R.segment(P2([-0.085, 1.385, 0.002]), S.armR.shoulder, female ? 0.042 : 0.047, attire);
+  R.segment(P2([ 0.085, 1.375, 0.002]), S.armL.shoulder, 0.045, attire, 'bodyLimb');
+  R.segment(P2([-0.085, 1.375, 0.002]), S.armR.shoulder, 0.045, attire, 'bodyLimb');
   if (!female) R.piece('palm', P2([0, 1.315, -0.118]), [.038, .10, .012], satin, S.lean + 0.06, S.torsoYaw, S.torsoRoll);
   else {
     for (let i = -3; i <= 3; i++) {
@@ -226,36 +240,17 @@ function drawUpperBody(R,S,P2,up,opts){
   // Neck + head, tilted down toward the violin, chin over the chin rest.
   const H = S.head;
   const hs = S.headSway || up;
-  R.segment([0.012 + hs[0], 1.425 + hs[1], -0.01 + hs[2]], H.pos, female ? 0.030 : 0.037, skin);
+  window.Figure.neck(R, [0.012 + hs[0], 1.425 + hs[1], -0.004 + hs[2]], H.pos, { female, attire, shirt, skin });
   const VHS = female ? [.069, .099, .083] : [.076, .107, .090], VFS = [VHS[0] / .112, VHS[1] / .148, VHS[2] / .128];
-  const vs = p => [p[0] * VFS[0], p[1] * VFS[1], p[2] * VFS[2]];
-  R.setFaceDetail?.(true);
-R.piece('head', H.pos, VHS, skinLight, H.pitch, H.yaw, H.roll);
-  const hp = (p) => { // head-local point, same rotation convention as the pianist
-    const q = vs(p);
-    const cr = Math.cos(H.roll), sr = Math.sin(H.roll), px = q[0] * cr - q[1] * sr, py = q[0] * sr + q[1] * cr;
-    const c = Math.cos(H.pitch), s = Math.sin(H.pitch), cy = Math.cos(H.yaw), sy = Math.sin(H.yaw);
-    const y = py * c - q[2] * s, z = py * s + q[2] * c;
-    return [H.pos[0] + px * cy + z * sy, H.pos[1] + y, H.pos[2] + z * cy - px * sy];
+  // Head-local point, rotated like R.piece (pitch, yaw, then roll), so the chin stays on the rest.
+  const hp = p => {
+    const x = p[0] * VFS[0], y = p[1] * VFS[1], z = p[2] * VFS[2];
+    const c = Math.cos(H.pitch), s = Math.sin(H.pitch), cy = Math.cos(H.yaw), sy = Math.sin(H.yaw), cr = Math.cos(H.roll), sr = Math.sin(H.roll);
+    const y1 = y * c - z * s, z1 = y * s + z * c, x2 = x * cy + z1 * sy, z2 = z1 * cy - x * sy;
+    return [H.pos[0] + x2 * cr - y1 * sr, H.pos[1] + x2 * sr + y1 * cr, H.pos[2] + z2];
   };
-  R.piece('hair', hp([0, 0.004, 0]), vs([.117, .148, .133]), hairCol, H.pitch, H.yaw, H.roll);
-  if (female) {
-    R.ball(hp([0, -0.022, -0.135]), vs([.054, .052, .048]), hairCol);
-    for (const x of [-1, 1]) {
-      R.segment(hp([x * 0.098, 0.025, -0.020]), hp([x * 0.096, -0.135, -0.025]), 0.020, hairCol);
-      R.ball(hp([x * 0.112, -0.036, -0.005]), [.0055, .0055, .0055], pearl, 0.7);
-    }
-  }
-  R.piece('nose', hp([0, -0.012, 0.122]), vs([.016, .034, .02]), skinLight, H.pitch, H.yaw, H.roll);
-  for (const x of [-1, 1]) {
-    const ex = x * 0.04;
-    R.segment(hp([ex - 0.017, 0.010, 0.113]), hp([ex, 0.005, 0.120]), 0.0018, lash);
-    R.segment(hp([ex, 0.005, 0.120]), hp([ex + 0.017, 0.009, 0.114]), 0.0018, lash);
-    R.segment(hp([ex - 0.020, 0.042, 0.118]), hp([ex + 0.018, 0.045, 0.118]), 0.0024, hairCol);
-    R.piece('joint', hp([x * 0.109, -0.008, -0.008]), vs([.012, .03, .022]), skin, H.pitch, H.yaw, H.roll);
-  }
-  R.segment(hp([-0.02, -0.074, 0.113]), hp([0.02, -0.072, 0.113]), 0.0034, female ? [.74, .34, .36] : [.62, .38, .33]);
-R.setFaceDetail?.(false);
+  window.PerformerFace?.draw(R, { point: hp, size: VHS, rot: [H.pitch, H.yaw, H.roll], skin: skinLight, hair: hairCol, female,
+    effort: S.expression?.energy });
   // Wrist vibrato on sustained stopped notes: rock the whole left hand & wrist
   // smoothly along the string axis U while keeping the fingertip planted!
   const stopNote = S.sounding && S.sounding.find(a => a.finger > 0);
@@ -280,7 +275,7 @@ R.setFaceDetail?.(false);
     vibFrame._local = vf;
   }
   // Right (bowing) arm + hand
-  window.BowHand.drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
+  window.BowHand.sleeve(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
   window.BowHand.draw(R, S.handR, skin, skinLight);
   // Left (fingering) arm + hand with whole-wrist vibrato rock
   if (vibFrame) {
@@ -288,10 +283,10 @@ R.setFaceDetail?.(false);
     const rW = [lf.U[0] * S.armL.wrist[0] + lf.V[0] * S.armL.wrist[1] + lf.W[0] * S.armL.wrist[2] + lf.O[0],
                 lf.U[1] * S.armL.wrist[0] + lf.V[1] * S.armL.wrist[1] + lf.W[1] * S.armL.wrist[2] + lf.O[1],
                 lf.U[2] * S.armL.wrist[0] + lf.V[2] * S.armL.wrist[1] + lf.W[2] * S.armL.wrist[2] + lf.O[2]];
-    window.BowHand.drawArm(R, { ...S.armL, wrist: rW }, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
+    window.BowHand.sleeve(R, { ...S.armL, wrist: rW }, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
     R.withTransform(vibFrame, () => drawLeftHand(R, S.handL));
   } else {
-    window.BowHand.drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
+    window.BowHand.sleeve(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
     drawLeftHand(R, S.handL);
   }
 }
@@ -306,16 +301,13 @@ const fingerSkins=new WeakMap(),fingerBoard={O:O0,U,V,W,top:wFB,neck:true};
 function drawLeftHand(R,H) {
   const natural=H.model==='natural';
   if(natural&&window.HandSurface&&R.dynamicMesh){
-    let state=fingerSkins.get(R);if(!state){state=window.ViolinFingerSkin.create(false,true,true,true);state.thumb.radii=window.BowHand.dimensions.thumbRadii;state.thumb.skinBaseT=.95;fingerSkins.set(R,state);}
-    R.dynamicMesh('violin-left-fingers',window.ViolinFingerSkin.update(state,H,fingerBoard),skin);return;
+    let state=fingerSkins.get(R);if(!state){state=window.HandMesh.create();fingerSkins.set(R,state);}
+    R.dynamicMesh('violin-left-fingers',window.HandMesh.update(state,H,p=>window.HandSurface.conform(p,fingerBoard)),skin);return;
   }
   if(natural&&H.wrist)R.oriented('joint',H.wrist,[.022,.018,.016],skin,0,...H.basis);
   if(H.basis)R.oriented('palm',H.palmPos,[.038,.035,.013],skin,0,...H.basis);
   else R.piece('palm',H.palmPos,[.042,.013,.038],skin,H.pitch,H.yaw,H.roll);
-  if(natural&&window.ViolinFingerSkin&&R.dynamicMesh){
-    let state=fingerSkins.get(R);if(!state){state=window.ViolinFingerSkin.create();fingerSkins.set(R,state);}
-    R.dynamicMesh('violin-left-fingers',window.ViolinFingerSkin.update(state,H,fingerBoard),skinLight);
-  }else for(const f of H.fingers){
+  for(const f of H.fingers){
     for(let j=0;j<3;j++){
       R.segment(f.points[j],f.points[j+1],(natural?(j===2?.004:.65*(.0105-j*.0016)):(.0105-j*.0016)),skinLight,natural?(j===2?'fingertip':'bodyLimb'):'limb');
       if(natural)R.oriented('rod',f.points[j],j?[.0065,.00585,.0065]:[.008,.008,.0045],skinLight,0,...H.basis);

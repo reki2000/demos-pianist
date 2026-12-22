@@ -482,8 +482,7 @@ window.SaxEngine = (() => {
     lp.frequency.setValueAtTime(Math.min(3400, f * 3.4), now + d);
 
     const wave = getSaxWave(N.ctx);
-    const [osc] = N.oscillators(lp, now, end + 0.02, [[wave ? 'custom' : 'sawtooth', f], ['triangle', f * 0.9992, 0.28]]);
-    if (wave && osc.setPeriodicWave) osc.setPeriodicWave(wave);
+    const [osc] = N.oscillators(lp, now, end + 0.02, [[wave || 'sawtooth', f], ['triangle', f * 0.9992, 0.28]]);
 
     if (d >= 0.32) {
       N.oscillators(osc.frequency, now, end + 0.02, [['sine', 5.2, f * 0.0055]]);

@@ -29,7 +29,7 @@ single-file HTML served over local HTTP and reloaded after selection. Direct `fi
 Software Chromium; no physical-phone test. The [integration regression](integration.json) also covers instrument switches and transport; only the byte comparison with absent sibling repositories was omitted.
 
 ```sh
-NODE_PATH=/path/to/playwright/node_modules node url-selection-browser-test.cjs
-python pack-v8.py
-NODE_PATH=/path/to/playwright/node_modules node url-selection-browser-test.cjs --standalone-only
+NODE_PATH=/path/to/playwright/node_modules node tests/url-selection-browser-test.cjs
+python tools/pack-v8.py
+NODE_PATH=/path/to/playwright/node_modules node tests/url-selection-browser-test.cjs --standalone-only
 ```

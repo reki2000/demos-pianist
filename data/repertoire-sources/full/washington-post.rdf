@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>The Washington Post</mp:title>
+    <mp:composer>SousaJP</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Piano</mp:for>
+    <mp:date/>
+    <mp:style>March</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>D. Davis &amp;amp; Co. Sydney, 189-?</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>sousa_washington_post.ly</mp:lyFile>
+    <mp:midFile>sousa_washington_post.mid</mp:midFile>
+    <mp:psFileA4>sousa_washington_post-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>sousa_washington_post-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>sousa_washington_post-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>sousa_washington_post-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>sousa_washington_post-preview.png</mp:pngFile>
+    <mp:pngHeight>154</mp:pngHeight>
+    <mp:pngWidth>544</mp:pngWidth>
+
+    <mp:id>Mutopia-2009/03/19-1321</mp:id>
+    <mp:maintainer>Renato Biolcati Rinaldi</mp:maintainer>
+    <mp:maintainerEmail>rebiolca@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.nightpassage.org</mp:maintainerWeb>
+    <mp:moreInfo>Made from scans available at National Library of Australia http://www.musicaustralia.org</mp:moreInfo>
+    <mp:lilypondVersion>2.12.2</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

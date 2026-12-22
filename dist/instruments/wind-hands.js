@@ -22,48 +22,26 @@ window.WindHands = (() => {
 
   // ---- Shared concert-player figure (flute, oboe, clarinet, trumpet; head also harp/bass/percussion) ----
   const skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.048, .050, .062], shirt = [.86, .85, .82],
-    hairC = [.07, .055, .048], hairF = [.115, .068, .046], lash = [.20, .12, .10], pearl = [.94, .90, .82];
+    hairC = [.07, .055, .048], hairF = [.115, .068, .046], pearl = [.94, .90, .82];
 
-  // Refined adult head & face. o.roll also rolls the face points (not only the head pieces);
-  // o.brows / o.ears add eyebrows / ears.
-  function drawHead(R, H, female, hairCol, o = {}) {
-    const HS = female ? [.069, .099, .083] : [.076, .107, .090];
-    const FS = [HS[0] / .112, HS[1] / .148, HS[2] / .128];
-    const sc = p => [p[0] * FS[0], p[1] * FS[1], p[2] * FS[2]];
-    const hp = o.roll ? p => {
-      const q = sc(p);
-      const cr = Math.cos(H.roll), sr = Math.sin(H.roll), px = q[0] * cr - q[1] * sr, py = q[0] * sr + q[1] * cr;
-      const c = Math.cos(H.pitch), s = Math.sin(H.pitch), cy = Math.cos(H.yaw), sy = Math.sin(H.yaw);
-      const y = py * c - q[2] * s, z = py * s + q[2] * c;
-      return [H.pos[0] + px * cy + z * sy, H.pos[1] + y, H.pos[2] + z * cy - px * sy];
-    } : p => {
-      const q = sc(p), c = Math.cos(H.pitch), s = Math.sin(H.pitch), cy = Math.cos(H.yaw), sy = Math.sin(H.yaw);
-      const y = q[1] * c - q[2] * s, z = q[1] * s + q[2] * c;
-      return [H.pos[0] + q[0] * cy + z * sy, H.pos[1] + y, H.pos[2] + z * cy - q[0] * sy];
+  // Half extents of a performer's head; authoring points use [.112,.148,.128].
+  const HEAD_F = [.069, .099, .083], HEAD_M = [.076, .107, .090];
+  // Head-local point -> scene, rotated in the order R.piece uses (pitch, yaw, roll).
+  function headPoint(pos, size, pitch, yaw, roll = 0) {
+    const k = [size[0] / .112, size[1] / .148, size[2] / .128];
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
+    return p => {
+      const x = p[0] * k[0], y = p[1] * k[1], z = p[2] * k[2];
+      const y1 = y * cp - z * sp, z1 = y * sp + z * cp, x2 = x * cy + z1 * sy, z2 = z1 * cy - x * sy;
+      return [pos[0] + x2 * cr - y1 * sr, pos[1] + x2 * sr + y1 * cr, pos[2] + z2];
     };
-    R.setFaceDetail?.(true);
-    R.piece('head', H.pos, HS, skinLight, H.pitch, H.yaw, H.roll);
-    R.piece('hair', hp([0, 0.004, 0]), sc([.120, .150, .135]), hairCol, H.pitch, H.yaw, H.roll);
-    if (female) {
-      R.ball(hp([0, -0.022, -0.135]), sc([.054, .052, .048]), hairCol);
-      for (const x of [-1, 1]) {
-        R.segment(hp([x * 0.098, 0.025, -0.020]), hp([x * 0.096, -0.135, -0.025]), 0.020, hairCol);
-        R.ball(hp([x * 0.112, -0.036, -0.005]), [.0055, .0055, .0055], pearl, 0.7);
-      }
-    }
-    R.piece('nose', hp([0, -0.012, 0.122]), sc([.015, .032, .019]), skinLight, H.pitch, H.yaw, H.roll);
-    for (const x of [-1, 1]) {
-      const ex = x * 0.04;
-      R.segment(hp([ex - 0.017, 0.010, 0.113]), hp([ex, 0.005, 0.120]), 0.0018, lash);
-      R.segment(hp([ex, 0.005, 0.120]), hp([ex + 0.017, 0.009, 0.114]), 0.0018, lash);
-      if (o.brows) R.segment(hp([ex - 0.020, 0.042, 0.118]), hp([ex + 0.018, 0.045, 0.118]), 0.0022, hairCol);
-      if (o.ears) R.piece('joint', hp([x * 0.109, -0.008, -0.008]), sc([.012, .03, .022]), skin, H.pitch, H.yaw, H.roll);
-    }
-    R.segment(hp([-0.018, -0.074, 0.113]), hp([0.018, -0.074, 0.113]), 0.0032, female ? [.74, .34, .36] : [.62, .38, .33]);
-    R.setFaceDetail?.(false);
   }
-
-  // Forearm/arm helper for wind/brass players: continuous HandSurface wrist bridge meets inside shirt cuff.
+  // H = {pos, pitch, yaw, roll}; o = {effort, mouth}. The head itself is PerformerFace's.
+  function drawHead(R, H, female, hairCol, o = {}) {
+    const size = female ? HEAD_F : HEAD_M, roll = H.roll || 0;
+    window.PerformerFace?.draw(R, { point: headPoint(H.pos, size, H.pitch, H.yaw, roll), size, rot: [H.pitch, H.yaw, roll],
+      skin: skinLight, hair: hairCol, female, effort: o.effort, mouth: o.mouth });
+  }
   function oriented(R, shape, centre, scale, color, basis) {
     if (R.oriented) R.oriented(shape, centre, scale, color, 0, ...basis);
     else {
@@ -71,21 +49,7 @@ window.WindHands = (() => {
       R.piece(shape, centre, [scale[0], scale[1] * sign, scale[2]], color, Math.atan2(y[2], z[2]), Math.asin(clamp(-x[2], -1, 1)), Math.atan2(x[1], x[0]));
     }
   }
-  function drawArm(R, A, H, colors) {
-    const { suit: sCol, shirt: cCol } = colors;
-    const basis = H.basis || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    oriented(R, 'joint', A.shoulder, [.050, .050, .050], sCol, basis);
-    R.segment(A.shoulder, A.elbow, .047, sCol, 'limb');
-    oriented(R, 'joint', A.elbow, [.046, .046, .046], sCol, basis);
-    const Y = unit(sub(A.wrist, A.elbow)), radial = H.basis ? H.basis[0] : [1, 0, 0];
-    let X = sub(radial, mul(Y, dot(radial, Y)));
-    if (Math.hypot(...X) < 1e-6) X = cross([0, 0, 1], Y);
-    X = unit(X);
-    const Z = cross(X, Y), cuff = sub(A.wrist, mul(Y, .050)), end = sub(A.wrist, mul(Y, .030));
-    const part = (shape, a, b, w, d, col) => oriented(R, shape, mul(add(a, b), .5), [w, Math.hypot(...sub(b, a)) * .5, d], col, [X, Y, Z]);
-    part('forearm', A.elbow, cuff, .044, .040, sCol);
-    part('bodyLimb', end, cuff, .025, .016, cCol);
-  }
+  const drawArm = (...a) => window.BowHand.sleeve(...a);
 
   // Skinned hands; each model keeps its own skin pair per renderer.
   function handDrawer() {
@@ -93,49 +57,40 @@ window.WindHands = (() => {
     return (R, S, female) => {
       let pair = handSkins.get(R);
       if (!pair) {
-        pair = [window.ViolinFingerSkin.create(false, true, true, true, 3), window.ViolinFingerSkin.create(false, true, false, true, 3)];
-        pair[0].thumb.skinBaseT = 0.90;
-        pair[1].thumb.skinBaseT = 0.90;
-        pair[0].fingerSkinBaseT = 0.18;
-        pair[1].fingerSkinBaseT = 0.18;
+        pair = [window.HandMesh.create(), window.HandMesh.create()];
         handSkins.set(R, pair);
       }
-      const tr = female ? THUMB_RADII_F : THUMB_RADII;
-      pair[0].thumb.radii = tr; pair[1].thumb.radii = tr;
       const hL = S.armL ? { ...S.handL, armDir: unit(sub(S.armL.wrist, S.armL.elbow)) } : S.handL;
       const hR = S.armR ? { ...S.handR, armDir: unit(sub(S.armR.wrist, S.armR.elbow)) } : S.handR;
-      R.dynamicMesh(S.kind + '-hand-0', window.ViolinFingerSkin.update(pair[0], hL), skin);
-      R.dynamicMesh(S.kind + '-hand-1', window.ViolinFingerSkin.update(pair[1], hR), skin);
+      R.dynamicMesh(S.kind + '-hand-0', window.HandMesh.update(pair[0], hL), skin);
+      R.dynamicMesh(S.kind + '-hand-1', window.HandMesh.update(pair[1], hR), skin);
     };
   }
 
-  function drawUpperBody(R, S, female, gown, c) {
-    const attire = female ? gown : suit;
+  // Casual clothes (bands): opts.top {colour of shirt or jacket}, opts.trousers, opts.open
+  // (shirt showing under an open jacket). Without them the concert dress is unchanged.
+  function drawUpperBody(R, S, female, gown, c, o) {
+    const attire = o?.top || (female ? gown : suit);
     const hairCol = female ? hairF : hairC;
     const br = 1 + S.expression.breath * 0.012;
-    R.piece('torso', [0, 0.95, 0.010], [female ? .146 : .164, .102, female ? .106 : .114], attire);
+    R.piece('torso', [0, 0.95, 0.010], [female ? .122 : .134, .102, female ? .092 : .100], attire);
     R.piece('jacket', [0, 1.18, 0.012], [(female ? .166 : .194) * br, .254, (female ? .114 : .132) * br], attire, -0.02, 0, 0);
     // Clavicle-to-shoulder bridge so shoulders connect smoothly to the bodice/jacket
-    R.segment([0.082, 1.385, 0.002], S.armL.shoulder, female ? 0.040 : 0.046, attire);
-    R.segment([-0.082, 1.385, 0.002], S.armR.shoulder, female ? 0.040 : 0.046, attire);
+    R.segment([0.082, 1.375, 0.002], S.armL.shoulder, 0.045, attire, 'bodyLimb');
+    R.segment([-0.082, 1.375, 0.002], S.armR.shoulder, 0.045, attire, 'bodyLimb');
     // Neck + white dress-shirt collar (or optional pearl necklace with a concert gown)
     const H = S.head;
     const neckBase = [0, 1.430, -0.006], neckTop = [H.pos[0], H.pos[1] - 0.045, H.pos[2]];
-    if (female) {
-      R.segment(neckBase, neckTop, 0.030, skin);
-      if (c.necklace) for (let i = -3; i <= 3; i++) {
-        const a = i * 0.28;
-        R.ball([Math.sin(a) * 0.048, 1.422 - Math.cos(a) * 0.012, -0.046 * Math.cos(a)], [.0048, .0048, .0048], pearl, 0.6);
-      }
-    } else {
-      const collarTop = neckBase.map((v, i) => v + (neckTop[i] - v) * 0.30);
-      R.segment(neckBase, collarTop, 0.040, shirt);
-      R.segment(neckBase, neckTop, 0.035, skin);
+    window.Figure.neck(R, neckBase, neckTop, { female, attire, shirt: o?.top ? o.open : shirt, skin });
+    if (o?.open) R.piece('jacket', [0, 1.23, -0.108], [.036, .17, .012], o.open, -0.06, 0, 0);
+    if (female && c.necklace && !o?.top) for (let i = -3; i <= 3; i++) {
+      const a = i * 0.28;
+      R.ball([Math.sin(a) * 0.058, 1.424 - Math.cos(a) * 0.012, -0.056 * Math.cos(a)], [.0048, .0048, .0048], pearl, 0.6);
     }
-    drawHead(R, H, female, hairCol, { brows: true, roll: c.roll, ears: c.ears });
+    drawHead(R, H, female, hairCol, { effort: S.expression?.energy });
     // Arms (continuous wrist bridge meets inside cuff)
-    drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
-    drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
+    drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female || o?.top ? attire : shirt });
+    drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female || o?.top ? attire : shirt });
     c.hands(R, S, female);
     c.instrument(R, S);
   }
@@ -145,22 +100,18 @@ window.WindHands = (() => {
   function drawPlayer(R, S, opts, c) {
     const female = opts?.female !== undefined ? !!opts.female : c.female;
     const gown = opts?.gown || c.gown;
-    if (female) {
-      R.piece('torso', [0, 0.52, 0.006], [.225, .44, .185], gown);
-      R.piece('torso', [0, 0.16, 0.004], [.275, .14, .225], gown);
-      for (const s of [-1, 1]) R.piece('shoe', [s * 0.095, 0.032, -0.068], [.046, .032, .126], c.ebony, 0, Math.PI, 0);
+    const trousers = opts?.trousers, dip = S.dip || 0;
+    if (female && !trousers) {
+      // One long skirt from the floor to the waist; its top (.52 of rx) meets the bodice.
+      R.piece('skirt', [0, 0.515, 0.008], [.235, .515, .185], gown);
+      for (const s of [-1, 1]) R.piece('shoe', [s * 0.085, 0.032, -0.105], [.046, .032, .120], c.ebony, 0, Math.PI, 0);
     } else {
-      for (const s of [-1, 1]) {
-        const hip = [s * 0.092, 0.96, 0], knee = [s * 0.100, 0.51, -0.012], ankle = [s * 0.105, 0.072, 0.008];
-        R.segment(hip, knee, 0.064, suit);
-        R.segment(knee, ankle, 0.046, suit);
-        R.piece('joint', knee, [.052, .052, .052], suit);
-        R.piece('shoe', [s * 0.105, 0.036, -0.070], [.054, .038, .136], c.ebony, 0, Math.PI, 0);
-      }
+      window.Figure.standing(R, p => p, trousers || suit, c.ebony, { dip, female });
     }
-    if (S.expression && R.withTransform) return R.withTransform(S.expression.frame, () => drawUpperBody(R, S, female, gown, c));
-    return drawUpperBody(R, S, female, gown, c);
+    const upper = () => drawUpperBody(R, S, female, gown, c, opts);
+    if (S.expression && R.withTransform) return R.withTransform(S.expression.frame, upper);
+    return upper();
   }
 
-  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, lash, pearl, drawHead, drawArm, handDrawer, drawPlayer };
+  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, pearl, headPoint, HEAD_F, HEAD_M, drawHead, drawArm, handDrawer, drawPlayer };
 })();

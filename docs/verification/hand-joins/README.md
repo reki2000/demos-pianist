@@ -32,7 +32,7 @@ allocated once; seam phase is selected at initialization and stays fixed.
 
 Verification:
 
-- `node hand-surface-test.cjs`: 1,010 poses across all three affected hands.
+- Surface checks (now `node tests/hand-mesh-test.cjs`): 1,010 poses across all three affected hands.
   Every referenced vertex belongs to one connected component; every edge has
   two oppositely wound incident faces; Euler characteristic is 2. All finger
   roots share edges with the palm collars. Normals are unit length, vertices

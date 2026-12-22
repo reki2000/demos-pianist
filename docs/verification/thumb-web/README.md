@@ -36,11 +36,9 @@ Verification:
 | ![Before cello](before-cello-right-side.png) | ![After cello](after-cello-right-side.png) |
 
 ```sh
-node thumb-web-test.cjs
-node hand-surface-test.cjs
-node string-player-proportions-test.cjs
-node violin-left-hand-test.cjs
-node bow-skin-test.cjs
-NODE_PATH=/path/to/node_modules node thumb-web-browser-test.cjs
-STRING_PLAYER_VERIFICATION_DIR=docs/verification/thumb-web NODE_PATH=/path/to/node_modules node string-player-browser-test.cjs --poses-only
+node tests/hand-mesh-test.cjs
+node tests/string-player-proportions-test.cjs
+node tests/violin-left-hand-test.cjs
+NODE_PATH=/path/to/node_modules node tests/thumb-web-browser-test.cjs
+STRING_PLAYER_VERIFICATION_DIR=docs/verification/thumb-web NODE_PATH=/path/to/node_modules node tests/string-player-browser-test.cjs --poses-only
 ```

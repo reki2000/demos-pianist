@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Sonata in G minor</mp:title>
+    <mp:composer>EcclesH</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Violin</mp:for>
+    <mp:date/>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger>Salmon/Crowell</mp:arranger>
+    <mp:source>ed. J. Salmon, 1914</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>sonata.ly</mp:lyFile>
+    <mp:midFile>sonata-mids.zip</mp:midFile>
+    <mp:psFileA4>sonata-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>sonata-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>sonata-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>sonata-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>sonata-preview.svg</mp:pngFile>
+    <mp:pngHeight>0</mp:pngHeight>
+    <mp:pngWidth>0</mp:pngWidth>
+
+    <mp:id>Mutopia-2015/09/01-540</mp:id>
+    <mp:maintainer>Benjamin Crowell</mp:maintainer>
+    <mp:maintainerEmail/>
+    <mp:maintainerWeb>http://www.lightandmatter.com/music/strings/</mp:maintainerWeb>
+    <mp:moreInfo>This score was prepared by Benjamin Crowell in 2005 from J. Salmon's 1914 arrangement for violin and piano.</mp:moreInfo>
+    <mp:lilypondVersion>2.18.2</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

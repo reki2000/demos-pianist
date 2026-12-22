@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Lágrima</mp:title>
+    <mp:composer>TarregaF</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>2 Guitars</mp:for>
+    <mp:date>1889-1909</mp:date>
+    <mp:style>Romantic</mp:style>
+    <mp:metre/>
+    <mp:arranger>Arr: J. J. Olson</mp:arranger>
+    <mp:source>Madrid: Ildefonso Alier, n.d. Plate 5230 A</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>lagrima-duo.ly</mp:lyFile>
+    <mp:midFile>lagrima-duo.mid</mp:midFile>
+    <mp:psFileA4>lagrima-duo-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>lagrima-duo-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>lagrima-duo-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>lagrima-duo-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>lagrima-duo-preview.svg</mp:pngFile>
+    <mp:pngHeight>0</mp:pngHeight>
+    <mp:pngWidth>0</mp:pngWidth>
+
+    <mp:id>Mutopia-2016/01/24-2103</mp:id>
+    <mp:maintainer>Jeffrey Olson</mp:maintainer>
+    <mp:maintainerEmail>gmail's jjocanoe</mp:maintainerEmail>
+    <mp:maintainerWeb/>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.18.2</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Ave Maria: Meditation on the First Prelude of J. S. Bach</mp:title>
+    <mp:composer>GounodC</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Transcribed for Trumpet</mp:for>
+    <mp:date>1853</mp:date>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Transcribed</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>AveMaria.ly</mp:lyFile>
+    <mp:midFile>AveMaria.mid</mp:midFile>
+    <mp:psFileA4>AveMaria-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>AveMaria-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>AveMaria-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>AveMaria-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>AveMaria-preview.png</mp:pngFile>
+    <mp:pngHeight>54</mp:pngHeight>
+    <mp:pngWidth>539</mp:pngWidth>
+
+    <mp:id>Mutopia-2013/01/06-256</mp:id>
+    <mp:maintainer>Shamim Mohamed</mp:maintainer>
+    <mp:maintainerEmail>shamim-mu@languid.org</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.drones.com</mp:maintainerWeb>
+    <mp:moreInfo>Transcribed by the maintainer for the Trumpet, although it can probably be played on practically any instrument. Originally composed for harpsichord/voice.</mp:moreInfo>
+    <mp:lilypondVersion>2.16.1</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

@@ -7,41 +7,41 @@
     ],
     "maxPosition": 1
   },
-  "samples": 67084,
-  "maxWristAngleDegrees": 82.4209516675549,
-  "minRightElbowOutward": 0.06999797584967565,
-  "minLeftElbowSide": 0.09088782852220229,
+  "samples": 66426,
+  "maxWristAngleDegrees": 70.85889159680623,
+  "minRightElbowOutward": 0.026154029266693496,
+  "minLeftElbowSide": -0.08961918124679036,
   "maxArmError": 0,
-  "maxWorldContactError": 5.4241664145041884e-11,
-  "maxExpressionStep": 0.005519467401615629,
+  "maxWorldContactError": 4.7421444559555227e-11,
+  "maxExpressionStep": 0.003632853880336915,
   "runtimeFits": 0,
   "songs": [
     {
       "id": "air",
-      "instrumentTravelMetres": 0.023480914645960554,
+      "instrumentTravelMetres": 0.02153874111168198,
       "expressionKeys": 2317
     },
     {
       "id": "czardas",
-      "instrumentTravelMetres": 0.033495792722395924,
+      "instrumentTravelMetres": 0.02429563656777243,
       "expressionKeys": 8305
     },
     {
       "id": "meditation",
-      "instrumentTravelMetres": 0.026369605002238977,
+      "instrumentTravelMetres": 0.025075620562661927,
       "expressionKeys": 6946
     },
     {
       "id": "bach-preludio",
-      "instrumentTravelMetres": 0.02763067152661909,
+      "instrumentTravelMetres": 0.02547561279410149,
       "expressionKeys": 6240
     }
   ],
   "bowLevelHeights": [
-    1.5064692657634946,
-    1.4940452792536267,
-    1.4836760681912842,
-    1.4765983754250438
+    1.5140253408514126,
+    1.4979960593558543,
+    1.4830873253716377,
+    1.470989741736971
   ],
   "parentTransformVerified": true
 }

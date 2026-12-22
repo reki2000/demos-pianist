@@ -6,28 +6,11 @@
  * All pitches are stored at concert MIDI pitch so the WebAudio synth and visual
  * fingerings/slides agree directly.
  *
- * Source works (original abridged chamber arrangements from public-domain scores):
- *  - Franz Danzi, Wind Quintet in B-flat major, Op. 56 No. 1 (Offenbach: Andre, 1821)
- *  - Anton Reicha, Wind Quintet in E-flat major, Op. 88 No. 2 (Paris: Zetter, 1818)
- *  - Victor Ewald, Brass Quintet No. 1 in B-flat minor, Op. 5 (Moscow: Jurgenson, 1912)
- *  - Jean-Joseph Mouret, Premiere Suite de Symphonies, Rondeau (Paris, 1729)
+ * Whole four-voice movements by Bach and Beethoven, arranged for five players.
+ * Sources: data/repertoire-sources/README.md.
  */
+window.ENSEMBLE_SONGS = window.ENSEMBLE_SONGS || {};
 (() => {
-  const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const midi = s => {
-    const m = /^([A-G])([#b]?)(\d)$/.exec(s);
-    return (Number(m[3]) + 1) * 12 + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-  };
-  const seq = (bpm, items, gate = 0.93) => {
-    const spb = 60 / bpm, notes = [];
-    let beat = 0;
-    for (const [p, dur, vel = 84] of items) {
-      if (p !== 'R') notes.push([+(beat * spb).toFixed(4), +(dur * spb * gate).toFixed(4), typeof p === 'number' ? p : midi(p), vel]);
-      beat += dur;
-    }
-    return { notes, duration: +(beat * spb + 0.8).toFixed(3) };
-  };
-
   function buildEnsemble(meta, partDefs) {
     const duration = Math.max(...partDefs.map(p => p.data.duration));
     const parts = partDefs.map(pd => ({
@@ -68,327 +51,83 @@
     trombone: { x: -1.72, z: -0.32, yaw: -0.22, scale: 1.00, female: false },
   };
 
-  // ---- 1. Franz Danzi — Wind Quintet Op. 56 No. 1 (Bb major, 4/4, bpm 112) ----
-  const danziFl = seq(112, [
-    ['Bb5',1,88],['D6',.5,84],['C6',.5,82],['Bb5',1,86],['F5',1,80],
-    ['G5',.5,84],['A5',.5,86],['Bb5',.5,88],['G5',.5,84],['F5',2,82],
-    ['Eb5',1,84],['G5',.5,86],['F5',.5,84],['Eb5',1,82],['D5',1,80],
-    ['C5',1,78],['D5',.5,80],['Eb5',.5,82],['F5',1.5,86],['R',.5],
-    ['R',2],['D6',.5,88],['C6',.5,84],['Bb5',.5,82],['A5',.5,80],
-    ['G5',.5,84],['Bb5',.5,86],['Eb6',1,92],['D6',1,88],['C6',1,86],
-    ['Bb5',1,84],['A5',.5,82],['G5',.5,80],['F5',1,84],['Eb5',1,80],
-    ['D5',1,78],['F5',1,82],['Bb5',1.5,88],['R',.5],
-    ['F5',1,80],['A5',1,84],['C6',1,88],['Eb6',1,92],
-    ['D6',1.5,90],['C6',.5,84],['Bb5',1,86],['G5',1,82],
-    ['F5',.5,80],['G5',.5,82],['A5',.5,84],['Bb5',.5,86],['C6',1,88],['F5',1,82],
-    ['Bb5',1,88],['D6',1,92],['Bb5',1.5,90],['R',.5],
-  ]);
-  const danziOb = seq(112, [
-    ['F5',2,82],['D5',2,78],
-    ['Eb5',1,80],['G5',1,84],['D5',2,80],
-    ['G4',1,76],['Bb4',1,78],['F4',1,74],['Bb4',1,78],
-    ['A4',1.5,80],['G4',.5,76],['A4',1.5,82],['R',.5],
-    ['F5',.5,86],['G5',.5,88],['A5',.5,90],['Bb5',.5,92],['F5',2,84],
-    ['Eb5',1,82],['G5',1,86],['F5',1,84],['Eb5',1,80],
-    ['D5',1,80],['F5',1,82],['D5',1,80],['C5',1,78],
-    ['Bb4',1,80],['D5',1,82],['F5',1.5,86],['R',.5],
-    ['C5',1,78],['F5',1,82],['A5',1,86],['C6',1,90],
-    ['Bb5',1.5,88],['A5',.5,82],['G5',1,84],['Eb5',1,80],
-    ['D5',.5,78],['Eb5',.5,80],['F5',.5,82],['G5',.5,84],['A5',1,86],['C5',1,78],
-    ['D5',1,84],['F5',1,88],['D5',1.5,86],['R',.5],
-  ]);
-  const danziCl = seq(112, [
-    ['D4',1,76],['F4',1,78],['Bb4',1,82],['D5',1,84],
-    ['C5',1,80],['Bb4',1,78],['Bb4',2,80],
-    ['G4',1,76],['Bb4',1,78],['F4',1,76],['F4',1,76],
-    ['F4',2,78],['F4',1.5,80],['R',.5],
-    ['Bb4',1,80],['D5',1,84],['Bb4',1,82],['F4',1,78],
-    ['G4',1,78],['Bb4',1,82],['F4',1,78],['A4',1,80],
-    ['Bb4',1,82],['C5',1,84],['D5',1,86],['G4',1,78],
-    ['F4',1,78],['A4',1,80],['D5',1.5,86],['R',.5],
-    ['A4',2,78],['C5',2,82],
-    ['F4',1,78],['D5',1,84],['Bb4',1,80],['Eb4',1,76],
-    ['D4',1,76],['F4',1,78],['Eb4',1,76],['A4',1,80],
-    ['Bb4',1,84],['F4',1,80],['Bb4',1.5,86],['R',.5],
-  ]);
-  const danziHn = seq(112, [
-    ['Bb3',2,78],['F3',2,74],
-    ['Eb3',2,74],['Bb3',2,78],
-    ['Eb3',2,74],['Bb3',1,76],['D4',1,80],
-    ['C4',2,80],['F3',1.5,76],['R',.5],
-    ['Bb3',2,80],['D4',2,82],
-    ['G3',2,78],['A3',2,80],
-    ['Bb3',2,82],['A3',1,78],['G3',1,76],
-    ['F3',2,76],['Bb3',1.5,82],['R',.5],
-    ['F3',2,76],['A3',2,80],
-    ['Bb3',2,82],['Eb4',2,86],
-    ['D4',1,84],['Bb3',1,80],['C4',1,82],['A3',1,78],
-    ['Bb3',1,82],['F3',1,78],['Bb3',1.5,86],['R',.5],
-  ]);
-  const danziBn = seq(112, [
-    ['Bb2',1,80],['F2',1,74],['Bb2',1,78],['D3',1,82],
-    ['Eb3',1,80],['C3',1,76],['Bb2',2,80],
-    ['Eb2',1,76],['G2',1,78],['Bb2',1,80],['F2',1,74],
-    ['F3',1,82],['Eb3',.5,78],['D3',.5,76],['C3',1.5,80],['R',.5],
-    ['Bb2',1,80],['D3',1,82],['F3',1,84],['Bb2',1,78],
-    ['Eb3',1,82],['C3',1,78],['F3',1,84],['F2',1,76],
-    ['G2',1,78],['A2',1,80],['Bb2',1,82],['Eb2',1,76],
-    ['F2',1,76],['F2',1,78],['Bb2',1.5,84],['R',.5],
-    ['F2',1,78],['C3',1,82],['F3',1,86],['A2',1,78],
-    ['Bb2',1,82],['F2',1,76],['G2',1,78],['Eb2',1,74],
-    ['F2',1,78],['D2',1,74],['Eb2',1,76],['F2',1,80],
-    ['Bb2',1,84],['F2',1,78],['Bb1',1.5,86],['R',.5],
-  ]);
 
-  // ---- 2. Anton Reicha — Wind Quintet Op. 88 No. 2 (Eb major, 4/4, bpm 120) ----
-  const reichaFl = seq(120, [
-    ['Eb5',1,84],['G5',1,86],['Bb5',1,90],['Eb6',1,94],
-    ['D6',1,90],['C6',1,86],['Bb5',2,88],
-    ['Ab5',.5,84],['G5',.5,82],['F5',.5,80],['Eb5',.5,78],['D5',1,80],['F5',1,82],
-    ['Eb5',2,86],['R',2],
-    ['R',2],['Bb5',.5,86],['C6',.5,88],['D6',.5,90],['Eb6',.5,92],
-    ['F6',1,94],['Eb6',.5,88],['D6',.5,86],['C6',1,86],['Bb5',1,84],
-    ['Ab5',1,82],['G5',1,84],['F5',1,80],['Bb5',1,86],
-    ['Eb5',2,88],['R',2],
-    ['G5',1,84],['Eb5',1,80],['C5',1,78],['Eb5',1,82],
-    ['Ab5',1,86],['F5',1,82],['D5',1,78],['F5',1,82],
-    ['G5',.5,84],['Ab5',.5,86],['Bb5',.5,88],['C6',.5,90],['Bb5',1,88],['D5',1,82],
-    ['Eb5',1,88],['Bb5',1,90],['Eb6',1.5,94],['R',.5],
-  ]);
-  const reichaOb = seq(120, [
-    ['Bb4',2,80],['Eb5',2,84],
-    ['F5',1,86],['Ab5',1,88],['G5',2,86],
-    ['C5',1,80],['Eb5',1,82],['Bb4',1,80],['Ab4',1,78],
-    ['G4',2,80],['Bb4',1.5,82],['R',.5],
-    ['G5',1,86],['F5',.5,82],['Eb5',.5,80],['D5',1,80],['F5',1,82],
-    ['Ab5',1,88],['G5',1,84],['Eb5',1,82],['G5',1,86],
-    ['F5',1,84],['Eb5',1,80],['D5',1,80],['F5',1,84],
-    ['Eb5',2,86],['R',2],
-    ['Eb5',1,82],['Bb4',1,78],['Ab4',1,76],['C5',1,80],
-    ['F5',1,84],['D5',1,80],['Bb4',1,76],['D5',1,80],
-    ['Eb5',1,84],['G5',1,86],['F5',1,84],['Ab5',1,88],
-    ['G5',1,86],['G5',1,86],['G5',1.5,90],['R',.5],
-  ]);
-  const reichaCl = seq(120, [
-    ['G4',1,76],['Bb4',1,80],['G4',1,78],['Bb4',1,82],
-    ['Ab4',1,78],['F4',1,76],['Eb4',2,80],
-    ['F4',1,76],['C5',1,82],['Bb4',1,80],['D4',1,74],
-    ['Eb4',1,78],['G4',1,80],['Bb4',1.5,84],['R',.5],
-    ['Eb4',2,78],['G4',2,82],
-    ['C5',2,86],['G4',2,80],
-    ['C5',1,84],['Bb4',1,82],['Ab4',1,80],['D4',1,76],
-    ['G4',2,82],['Bb4',1.5,84],['R',.5],
-    ['Bb4',2,82],['Eb4',2,78],
-    ['C5',2,84],['Bb4',2,82],
-    ['Bb4',1,82],['Eb5',1,86],['D5',1,84],['F4',1,78],
-    ['Eb4',1,82],['G4',1,84],['Eb5',1.5,88],['R',.5],
-  ]);
-  const reichaHn = seq(120, [
-    ['Eb3',2,78],['G3',2,80],
-    ['Bb3',2,82],['Eb4',2,86],
-    ['C4',2,82],['Bb3',2,80],
-    ['G3',2,78],['R',2],
-    ['Bb3',2,82],['Bb3',2,80],
-    ['Ab3',2,80],['Eb4',2,86],
-    ['F3',2,76],['Bb3',2,82],
-    ['Eb3',2,80],['G3',1.5,82],['R',.5],
-    ['Eb3',2,78],['Ab3',2,82],
-    ['F3',2,78],['Bb3',2,82],
-    ['Eb4',2,86],['Bb3',2,82],
-    ['G3',1,82],['Bb3',1,84],['Eb4',1.5,88],['R',.5],
-  ]);
-  const reichaBn = seq(120, [
-    ['Eb2',1,80],['G2',1,82],['Bb2',1,84],['Eb3',1,86],
-    ['F3',1,84],['Ab3',1,86],['G3',2,84],
-    ['Ab2',1,78],['C3',1,82],['Bb2',1,80],['Bb1',1,76],
-    ['Eb2',1,78],['Bb2',1,82],['Eb3',1.5,86],['R',.5],
-    ['Eb3',1,82],['D3',1,80],['Bb2',1,78],['G2',1,76],
-    ['Ab2',1,78],['C3',1,82],['Eb3',1,84],['G2',1,76],
-    ['Ab2',1,78],['Eb2',1,74],['Bb2',1,80],['Bb1',1,76],
-    ['Eb2',1,78],['G2',1,80],['Eb3',1.5,84],['R',.5],
-    ['Eb2',1,78],['G2',1,80],['Ab2',1,82],['F2',1,76],
-    ['Bb2',1,80],['D3',1,84],['Bb2',1,80],['Bb1',1,76],
-    ['Eb2',1,78],['C3',1,82],['Bb2',1,80],['Bb1',1,78],
-    ['Eb2',1,84],['Bb2',1,86],['Eb2',1.5,88],['R',.5],
-  ]);
-
-  // ---- 3. Victor Ewald — Brass Quintet Op. 5 No. 1 (Bb minor, 4/4, bpm 92) ----
-  const ewaldTp1 = seq(92, [
-    ['Bb4',1.5,86],['C5',.5,84],['Db5',1,88],['Eb5',1,90],
-    ['F5',2,94],['Eb5',1,88],['Db5',1,86],
-    ['C5',1.5,84],['Db5',.5,82],['Eb5',1,88],['C5',1,84],
-    ['Db5',2,88],['Bb4',1.5,82],['R',.5],
-    ['R',2],['F4',1,78],['Bb4',1,84],
-    ['Db5',1.5,88],['C5',.5,84],['Bb4',1,84],['Ab4',1,82],
-    ['Gb4',1,80],['Ab4',1,84],['Bb4',1,88],['C5',1,90],
-    ['F4',2,82],['R',2],
-    ['F5',1.5,94],['Gb5',.5,92],['Ab5',1,96],['F5',1,92],
-    ['Eb5',1,88],['Db5',1,86],['C5',1,84],['F5',1,92],
-    ['Db5',1,88],['Bb4',1,84],['C5',1,86],['A4',1,82],
-    ['Bb4',1.5,90],['Db5',.5,88],['F5',1.5,96],['R',.5],
-  ]);
-  const ewaldTp2 = seq(92, [
-    ['F4',2,80],['Bb4',2,84],
-    ['Db5',2,88],['C5',1,82],['Bb4',1,80],
-    ['A4',2,82],['C5',1,84],['A4',1,80],
-    ['Bb4',2,84],['F4',1.5,78],['R',.5],
-    ['Bb4',1.5,86],['C5',.5,84],['Db5',1,86],['Eb5',1,88],
-    ['F4',2,78],['F4',2,78],
-    ['Eb4',1,76],['F4',1,78],['Gb4',1,82],['Ab4',1,84],
-    ['C5',2,86],['A4',1.5,82],['R',.5],
-    ['Db5',2,88],['C5',2,86],
-    ['Bb4',1,82],['Bb4',1,84],['A4',1,82],['C5',1,86],
-    ['Bb4',1,84],['Gb4',1,80],['F4',1,80],['F4',1,82],
-    ['F4',1.5,84],['Bb4',.5,88],['Db5',1.5,92],['R',.5],
-  ]);
-  const ewaldHn = seq(92, [
-    ['Db4',2,80],['F4',2,84],
-    ['Bb3',2,78],['Gb4',2,86],
-    ['F4',2,84],['Eb4',1,80],['F4',1,82],
-    ['F4',2,82],['Db4',1.5,78],['R',.5],
-    ['F3',2,76],['Bb3',2,82],
-    ['Bb3',2,80],['Db4',2,84],
-    ['Bb3',2,80],['Eb4',2,86],
-    ['A3',2,80],['C4',1.5,82],['R',.5],
-    ['Bb3',2,82],['F4',2,88],
-    ['Gb4',2,88],['F4',1,84],['Eb4',1,82],
-    ['F4',2,86],['C4',2,82],
-    ['Db4',1.5,86],['F4',.5,88],['Bb4',1.5,92],['R',.5],
-  ]);
-  const ewaldTb = seq(92, [
-    ['Bb3',2,82],['F3',2,78],
-    ['Bb3',1.5,86],['Ab3',.5,82],['Gb3',1,82],['Eb3',1,78],
-    ['F3',2,82],['A3',2,84],
-    ['Bb3',2,86],['Db3',1.5,78],['R',.5],
-    ['Db3',2,78],['F3',2,82],
-    ['Bb3',1.5,86],['Ab3',.5,82],['Gb3',1,82],['F3',1,80],
-    ['Eb3',2,78],['Gb3',1,80],['Eb3',1,78],
-    ['F3',2,82],['F3',1.5,80],['R',.5],
-    ['Bb3',2,88],['Ab3',2,84],
-    ['Gb3',2,82],['F3',2,82],
-    ['Db3',1,80],['Eb3',1,82],['F3',2,84],
-    ['Bb3',1.5,88],['F3',.5,84],['Bb3',1.5,92],['R',.5],
-  ]);
-  const ewaldTu = seq(92, [
-    ['Bb2',2,86],['Bb1',2,80],
-    ['Bb2',2,86],['Gb2',1,82],['Eb2',1,78],
-    ['F2',2,82],['F2',2,82],
-    ['Bb1',2,82],['R',2],
-    ['Bb1',2,80],['Db2',2,84],
-    ['Bb2',2,88],['F2',2,82],
-    ['Eb2',2,80],['Eb2',2,82],
-    ['F2',2,84],['F2',1.5,84],['R',.5],
-    ['Bb2',2,90],['Ab2',2,86],
-    ['Gb2',2,84],['F2',2,84],
-    ['Gb2',1,84],['Eb2',1,80],['F2',2,86],
-    ['Bb1',1.5,86],['F2',.5,88],['Bb1',1.5,94],['R',.5],
-  ]);
-
-  // ---- 4. J.-J. Mouret — Rondeau (D major, 4/4, bpm 116) ----
-  const mouretTp1 = seq(116, [
-    ['D5',1,94],['D5',1,90],['E5',.5,88],['F#5',.5,90],['G5',1,94],
-    ['F#5',1,90],['E5',.5,86],['D5',.5,84],['E5',2,90],
-    ['A5',1,96],['G5',.5,90],['F#5',.5,88],['E5',1,88],['F#5',.5,88],['G5',.5,90],
-    ['F#5',1.5,92],['E5',.5,86],['D5',2,90],
-    ['D5',1,90],['F#5',1,92],['A5',1,96],['D5',1,88],
-    ['E5',1,88],['G5',1,92],['F#5',1,90],['E5',1,86],
-    ['F#5',.5,88],['G5',.5,90],['A5',1,94],['G5',.5,88],['F#5',.5,86],['E5',1,86],
-    ['D5',2,92],['R',2],
-    ['D5',1,94],['D5',1,90],['E5',.5,88],['F#5',.5,90],['G5',1,94],
-    ['F#5',1,90],['E5',.5,86],['D5',.5,84],['E5',2,90],
-    ['A5',1,98],['G5',.5,92],['F#5',.5,90],['E5',1,90],['A5',1,98],
-    ['F#5',1,94],['E5',1,90],['D5',1.5,96],['R',.5],
-  ]);
-  const mouretTp2 = seq(116, [
-    ['D4',1,84],['F#4',1,86],['A4',1,88],['E5',1,90],
-    ['D5',1,88],['A4',1,84],['A4',2,86],
-    ['F#5',1,90],['E5',1,88],['C#5',1,86],['E5',1,88],
-    ['D5',1,88],['C#5',1,84],['D5',2,88],
-    ['F#4',1,82],['D5',1,86],['D5',1,86],['F#4',1,82],
-    ['G4',1,82],['E5',1,88],['D5',1,86],['C#5',1,84],
-    ['D5',1,86],['F#5',1,90],['E5',1,88],['C#5',1,84],
-    ['D5',2,90],['R',2],
-    ['D4',1,84],['F#4',1,86],['A4',1,88],['E5',1,90],
-    ['D5',1,88],['A4',1,84],['A4',2,86],
-    ['F#5',1,92],['E5',1,88],['C#5',1,86],['E5',1,90],
-    ['D5',1,90],['C#5',1,86],['D5',1.5,92],['R',.5],
-  ]);
-  const mouretHn = seq(116, [
-    ['A3',2,84],['A3',2,84],
-    ['D4',2,88],['C#4',2,84],
-    ['D4',2,88],['A3',1,82],['C#4',1,84],
-    ['A3',2,84],['F#3',2,80],
-    ['A3',2,84],['F#4',2,88],
-    ['B3',2,84],['A3',2,82],
-    ['D4',2,88],['A3',2,84],
-    ['F#3',2,82],['R',2],
-    ['A3',2,84],['A3',2,84],
-    ['D4',2,88],['C#4',2,84],
-    ['D4',2,88],['A3',2,84],
-    ['A3',1,84],['G3',1,82],['F#3',1.5,86],['R',.5],
-  ]);
-  const mouretTb = seq(116, [
-    ['D3',2,86],['C#3',2,82],
-    ['D3',2,86],['A3',2,88],
-    ['D3',1,84],['E3',1,84],['A3',2,88],
-    ['D3',1,84],['A2',1,80],['D3',2,86],
-    ['D3',2,86],['F#3',2,88],
-    ['G3',2,88],['A3',2,88],
-    ['D3',2,86],['A2',2,82],
-    ['D3',2,86],['R',2],
-    ['D3',2,86],['C#3',2,82],
-    ['D3',2,86],['A3',2,88],
-    ['D3',1,84],['B2',1,82],['A2',2,84],
-    ['D3',1,86],['A2',1,84],['D3',1.5,90],['R',.5],
-  ]);
-  const mouretTu = seq(116, [
-    ['D2',2,88],['A2',2,90],
-    ['D2',2,88],['A1',2,84],
-    ['D2',2,88],['A2',2,90],
-    ['D2',1,86],['A1',1,82],['D2',2,88],
-    ['D2',2,88],['D3',2,92],
-    ['G2',2,88],['A2',2,90],
-    ['D2',2,88],['A1',2,84],
-    ['D2',2,88],['R',2],
-    ['D2',2,88],['A2',2,90],
-    ['D2',2,88],['A1',2,84],
-    ['D2',1,86],['G2',1,88],['A2',2,90],
-    ['D2',1,88],['A1',1,84],['D2',1.5,94],['R',.5],
-  ]);
-
-  const windquintet = [
-    buildEnsemble({ id: 'danzi-op56-1', title: 'Wind Quintet No. 1 — I. Allegretto', composer: 'Franz Danzi', opus: 'Op. 56 No. 1 (arr. Woodwind Quintet)', bpm: 112, fifths: -2, num: 4, den: 4 }, [
-      { id: 'flute',    role: 'Flute',    kind: 'flute',    seat: WIND_SEATS.flute,    pan: -0.60, data: danziFl },
-      { id: 'oboe',     role: 'Oboe',     kind: 'oboe',     seat: WIND_SEATS.oboe,     pan: -0.28, data: danziOb },
-      { id: 'clarinet', role: 'Clarinet', kind: 'clarinet', seat: WIND_SEATS.clarinet, pan:  0.00, data: danziCl },
-      { id: 'horn',     role: 'Horn',     kind: 'horn',     seat: WIND_SEATS.horn,     pan:  0.32, data: danziHn },
-      { id: 'bassoon',  role: 'Bassoon',  kind: 'bassoon',  seat: WIND_SEATS.bassoon,  pan:  0.60, data: danziBn },
-    ]),
-    buildEnsemble({ id: 'reicha-op88-2', title: 'Wind Quintet — Allegro moderato', composer: 'Anton Reicha', opus: 'Op. 88 No. 2 (arr. Woodwind Quintet)', bpm: 120, fifths: -3, num: 4, den: 4 }, [
-      { id: 'flute',    role: 'Flute',    kind: 'flute',    seat: WIND_SEATS.flute,    pan: -0.60, data: reichaFl },
-      { id: 'oboe',     role: 'Oboe',     kind: 'oboe',     seat: WIND_SEATS.oboe,     pan: -0.28, data: reichaOb },
-      { id: 'clarinet', role: 'Clarinet', kind: 'clarinet', seat: WIND_SEATS.clarinet, pan:  0.00, data: reichaCl },
-      { id: 'horn',     role: 'Horn',     kind: 'horn',     seat: WIND_SEATS.horn,     pan:  0.32, data: reichaHn },
-      { id: 'bassoon',  role: 'Bassoon',  kind: 'bassoon',  seat: WIND_SEATS.bassoon,  pan:  0.60, data: reichaBn },
-    ]),
-  ];
-
-  const brassquintet = [
-    buildEnsemble({ id: 'ewald-op5-1', title: 'Brass Quintet No. 1 — I. Moderato', composer: 'Victor Ewald', opus: 'Op. 5 (arr. Brass Quintet)', bpm: 92, fifths: -5, num: 4, den: 4 }, [
-      { id: 'tp1',      role: 'Trumpet I',  kind: 'trumpet',  seat: BRASS_SEATS.tp1,      pan: -0.62, data: ewaldTp1 },
-      { id: 'tp2',      role: 'Trumpet II', kind: 'trumpet',  seat: BRASS_SEATS.tp2,      pan: -0.30, data: ewaldTp2 },
-      { id: 'tuba',     role: 'Tuba',       kind: 'tuba',     seat: BRASS_SEATS.tuba,     pan:  0.00, data: ewaldTu },
-      { id: 'horn',     role: 'Horn',       kind: 'horn',     seat: BRASS_SEATS.horn,     pan:  0.30, data: ewaldHn },
-      { id: 'trombone', role: 'Trombone',   kind: 'trombone', seat: BRASS_SEATS.trombone, pan:  0.62, data: ewaldTb },
-    ]),
-    buildEnsemble({ id: 'mouret-rondeau', title: 'Rondeau (Fanfare)', composer: 'Jean-Joseph Mouret', opus: 'Suites de Symphonies No. 1 (arr. Brass Quintet)', bpm: 116, fifths: 2, num: 4, den: 4 }, [
-      { id: 'tp1',      role: 'Trumpet I',  kind: 'trumpet',  seat: BRASS_SEATS.tp1,      pan: -0.62, data: mouretTp1 },
-      { id: 'tp2',      role: 'Trumpet II', kind: 'trumpet',  seat: BRASS_SEATS.tp2,      pan: -0.30, data: mouretTp2 },
-      { id: 'tuba',     role: 'Tuba',       kind: 'tuba',     seat: BRASS_SEATS.tuba,     pan:  0.00, data: mouretTu },
-      { id: 'horn',     role: 'Horn',       kind: 'horn',     seat: BRASS_SEATS.horn,     pan:  0.30, data: mouretHn },
-      { id: 'trombone', role: 'Trombone',   kind: 'trombone', seat: BRASS_SEATS.trombone, pan:  0.62, data: mouretTb },
-    ]),
-  ];
+  // Full movements, rebuilt by tools/repertoire-full.cjs from data/repertoire-sources/.
+  const FULL = /*FULL*/(function unpack(root) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', T = [];
+  for (let i = 0; i < 64; i++) T[A.charCodeAt(i)] = i;
+  const nums = q => {
+    const n = q.n, s = q.s, o = new Array(n), P = q.d ? Math.pow(10, q.d) : 1, x = q.x || [];
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      let v = 0, m = 1, c;
+      do { c = T[s.charCodeAt(p++)]; v += (c & 31) * m; m *= 32; } while (c & 32);
+      v = v % 2 ? -(v + 1) / 2 : v / 2;
+      if (q.o === 1 && i) v += o[i - 1];
+      else if (q.o === 2 && i) v += i > 1 ? 2 * o[i - 1] - o[i - 2] : o[0];
+      o[i] = v;
+    }
+    if (q.d) for (let i = 0; i < n; i++) o[i] /= P;
+    if (q.e) {
+      // Values a few ulps off their decimal (0.1 + 0.2 style sums): step the
+      // decoded double by that many units in its last place.
+      const e = nums({ n, s: q.e }), f = new Float64Array(1), u = new Uint32Array(f.buffer);
+      for (let i = 0; i < n; i++) if (e[i]) {
+        f[0] = o[i]; const lo = u[0] + e[i], c = Math.floor(lo / 4294967296);
+        u[0] = lo - c * 4294967296; u[1] += c; o[i] = f[0];
+      }
+    }
+    for (let i = 0; i < x.length; i += 2) o[x[i]] = x[i + 1];
+    return o;
+  };
+  const node = v => {
+    if (v === null || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(node);
+    switch (v.$) {
+      case undefined: { const o = {}; for (const k in v) o[k] = node(v[k]); return o; }
+      case 'o': { const o = {}; for (const k in v.v) o[k] = node(v.v[k]); return o; }
+      case 'n': return nums(v);
+      case 'b': return node(v.i).map(Boolean);
+      case 's': return node(v.i).map(i => v.d[i]);
+      case 'a': {
+        const cols = v.c.map(node), o = new Array(v.n);
+        for (let i = 0; i < v.n; i++) { const r = new Array(v.w); for (let j = 0; j < v.w; j++) r[j] = cols[j][i]; o[i] = r; }
+        return o;
+      }
+      case 'v': {
+        const lens = node(v.l), flat = node(v.f), o = new Array(lens.length);
+        for (let i = 0, p = 0; i < lens.length; i++) { o[i] = flat.slice(p, p + lens[i]); p += lens[i]; }
+        return o;
+      }
+      case 'r': {
+        const lens = node(v.l), cols = v.c.map(node), at = cols.map(() => 0), o = new Array(lens.length);
+        for (let i = 0; i < lens.length; i++) { const r = new Array(lens[i]); for (let j = 0; j < lens[i]; j++) r[j] = cols[j][at[j]++]; o[i] = r; }
+        return o;
+      }
+      case 't': {
+        const cols = v.c.map(node), at = cols.map(() => 0), shape = v.x ? node(v.x) : null, o = new Array(v.n);
+        for (let i = 0; i < v.n; i++) {
+          const r = {}, h = v.h[shape ? shape[i] : 0];
+          for (let j = 0; j < h.length; j++) { const k = h[j]; r[v.k[k]] = cols[k][at[k]++]; }
+          o[i] = r;
+        }
+        return o;
+      }
+    }
+    throw new Error('unknown packed node ' + v.$);
+  };
+  return node(root);
+})({"windquintet":[{"meta":{"id":"winds-pavane","title":"Pavane","composer":"Gabriel Fauré","opus":"Op. 50 · arr. for wind quintet","bpm":72,"fifths":3,"num":4,"den":4},"duration":140.1667,"parts":{"$":"t","n":5,"k":["part","notes"],"h":[[0,1]],"c":[["flute","oboe","clarinet","horn","bassoon"],{"$":"v","l":[115,103,82,164,83],"f":{"$":"a","n":547,"w":4,"c":[{"$":"n","n":547,"d":4,"o":2,"s":"qjhCwvcptYotYltYkiECABkrUptYoiEBCA6oQ7oQg/4B9zkBntYqtYptYoiEBCAgrUntYoiEABC6oQ6x4P17vO9zkBntY2mMp7KCA62CBCA6oQ7oQkrUptY0mMl7KAA42CCAB8oQ5oQskIl7KAA0/S7oQwkIp7KCA0/S5oQi2oB9srBC26oQ9jmQCAB8oQ5oQ8+4B5zkBptYotYltYkiECABkrUptYoiEBCAgrUntYmh9B9zkBntYqtYptYoiEBCAgrUntYoiEABCskIC720jCqxllC7zkBltYmtYntYoiEABCgrUltYkiECAB8oQ5oQ8+4B5zkBptYotYltYkiECABkrUptYoiEBCAskI26oQ582Mn3lDntYqtYptYoiEBCAgrUntYoiEABCgrUltYih9B7zkBltYmtYntYoiEABCgrUltYkiECAB8oQ5oQ8+4B5zkBptYotYltYkiECABkrUptYoiEBCAgrUntYmh9B9zkBntYqtYptYoiEBCAgrUntYoiEABCskIC3otzCyx9zCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCAB/s1zCmklzCACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBACBht1zC+1l0CBCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCABCA"},{"$":"n","n":547,"d":4,"o":1,"s":"8hblmXmmXlmX27DAAAwqTlmX27DAAA6uP5uP6j2Bp5iBlmXmmXlmX27DAAAwqTlmX27DAAA6uP5uPg1mBvqTlmXkzL7pKAAuyCAAA6uP5uPwqTlmXkzL7pKAAuyCAAA6uP5uPu3H7pKAAohS5uPu3H7pKAAohS5uPg1mBtnpBAAuyCAAA6uP5uPg1mBvqTlmXmmXlmX27DAAAwqTlmX27DAAAwqTlmXw/5Bp5iBlmXmmXlmX27DAAAwqTlmX27DAA5hBo5IAy9eAvqTlmXmmXlmX27DAAAwqTlmX27DAAA6uP5uP6j2Bp5iBlmXmmXlmX27DAAAwqTlmX27DAA5hBo5IAwnsDt0gDlmXmmXlmX27DAAAwqTlmX27DAAAwqTlmXw/5Bp5iBlmXmmXlmX27DAAAwqTlmX27DAAA6uP5uPg1mBvqTlmXmmXlmX27DAAAwqTlmX27DAAAwqTlmXw/5Bp5iBlmXmmXlmX27DAAAwqTlmX27DAA5hBo5IAy9ex9eAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3jCAAAA4jC3jC4jC3jCAA4jC3jCAA4jC3jCAA4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jCAAAA3jC4jC3jC4jC3jCAA4jC3jCAA4jC3jCAA4jC3jC4jC3jCA4jC3jC4jC3jC4jC3jCA4jCAAAA3jC4jC3jC4jC3jC4jC3jC4jC3jC4jC3jCAA4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jCAAAAAAA3jCA4jC3jC4jC3jCAA4jC3jCAA4jC3jCAA4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jC3jC4jCAAAA3jC4jC3jC4jC3jCAA4jC3jCAA4jC3jCAA4jC3jC4jC3jCA4jC3jC4jC3jC4jCA3jC4jCsnLAsnEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},{"$":"n","n":547,"o":1,"s":"kEECEDBCFECBDEHEBHYCEEDDEFCEDBCFEBLOEEDECEDGBFDDECBCEEDGBHBDBCECBDBCECBKDEDQBCFEBCNECEDBCFECBDEHEBHQEECBDEHEEHBCFABCJNECEDBCFECBDEHEBHQEECBDEHEEHBCFABYCECEDBCFECBDEHEBHYCEEDDEFCEDBCFEBCNECEDBCFECBDEHEBHQEECBDEHEEHBCFABChBAAKDADAGAHHADACKHIKDADAGAPAADWJNDIKNAEGEDFGFGAADIGFAKDADAGAHHAUXCKHIKDADAGAPAAWDJHAAAAAIADAAADAAABAAAUAJAKANAKAEATMBJCAIADAAADAAABAAAKAGAADABADAATQFHGAGAKABANABAAAKAJAKAJAKAJAEAEDKDKBDDAAIADAAADAAABAAAUAJAKANAKAEATMBJCAIADAAADAAABAAAKAGAADABABBAJAAHEFCFEDDFKNKKBUJHEFCFEDDDBDUBNcNDDBKJCESDEDbUBOGGPHEFCFEDDFKKNKEOJHEFCFEDDDBDUBiB"},{"$":"n","n":547,"o":1,"s":"kFLMFQTILMJQXILKPOaLMFQVKLMLQVGJKPIWLOFDCWVKHGPOTKHFCUTMFGFQLDEMJQNFEKNYXDDcRKJQHUDPMLQVGLMNQTKJQFMQPMLQVILKLKRKHMDGJELMFOTIJMLQVINMRQULMFQTILMJMVGLKJaURMJOTGLKNQTMJOFMWPMJOVILKNORKHOHWDRMJOTGLKNQTMJOFMSPMLQVGLKLMRIHMBEJGGKDBHFEGADADFDGCKKDBHFEGFCADKNJEKKJBBBCEAIDADFDMKBAEHFBGKCFHDGPIMDGEHFBGKCLBDINBDECECCGCDABBDDBDBECEQCFCGALBEBADNMCDECGCDABBDDBDBECEKCECADBBDDDDNQBBGCGAIBBBLDDDAEKEFCKAHAGBJBBBCAMAICBBAAEBFBDDBECEACCAOAHBEDLDICGELKAFCAEBFBDDBECEACCAIBEBDDDDAJCCYAOJMNGREDKHSTKFAMIJMNGREDKFILSPHSEFGJKTCCaFMLPAAISABNGREFQFGNMHHGQGCNGREFQFGLCPQDU"}]}}]}},{"meta":{"id":"anitras-dance","title":"Anitra’s Dance","composer":"Edvard Grieg","opus":"Peer Gynt Suite No. 1, Op. 46 No. 3 · strings, arr. for wind quintet","bpm":160,"fifths":0,"num":3,"den":4},"duration":104.875,"parts":{"$":"t","n":5,"k":["part","notes"],"h":[[0,1]],"c":[["flute","oboe","clarinet","horn","bassoon"],{"$":"v","l":[311,194,222,336,154],"f":{"$":"a","n":1217,"w":4,"c":[{"$":"n","n":1217,"d":4,"o":2,"s":"Asw8D7g2DhiGA4nDAAAAAAAm1D3vFBCB06BAm1D3vFBCBykU9pSAm1D3vFBCB06BAy/Kx/KAm1D3vFBCB06BAy/Kx/KAAAAAAAAAAAAAAAAAAAAAA7a7sCA6wrBhpoBAAAm1DsqHrqH40Ox/KrqHAAsqHrqHAA+pS+pS7zkBAA40O30OAAq0Z9pSrqHAAsqHrqHAA+pS+pS7zkBAA40O30OAAqn0C/sxChiGA4nDAAAAAAAm1D3vFBCB06BAm1D3vFBCBy3uCziqChiGA4nDAAAAAAAm1D3vFBCB06BAm1D3vFBCBwumB3ulB7sCA4nDAAAAAAA0ozBvj0B7sCA4nDAAAAAAA0ozBvj0B7sCA4nDAAAAAAA0ozBvj0B7sCA4nDAAAAAAAq0Z/5WhiGA4nDAAAAAAAm1D3vFBCB06BAm1D3vFBCBykU9pSAm1D3vFBCB06BAy/Kx/KAm1D3vFBCB06BAy/Kx/KAm1D3vFBCB06BAy/Kx/KAm1D3vFBCB06BAy/Kx/KAAAAAAAAAAAAAAAAAAAAAA7a7sCA6wrBhpoBAAAm1D40Ok/Vzu7/Bg5igCn+rBsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHAsqHrqHsqHrqHsqHrqHsqHrqHl1DAAAAAAAAAAAAAAAm1D40OAAAq0Zn+rBAA40O30OAA40O30OAAy/KsqHAq0Zn+rBAA40O30OAA40O30OAA+pS30OsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHAsqHrqHsqHrqHsqHrqHsqHrqHl1DAAAAAAAAAAAAAAAm1D40Ok/Vzu7/Bg5igCn+rBsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHAsqHrqHsqHrqHsqHrqHsqHrqHl1DAAAAAAAAAAAAAAAm1D40OsqHj/VsqHrqHsqHrqHsqHrqHm1DrqHAA40O30OAA40O30OAA+pS30OsqHrqHsqHrqHsqHrqHm1DrqHAA40O30OAA40O30OAA+pS30OsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqH+pS/5W7sCA4nDAAAAAAA0ozBvj0B7sCA4nDAAAAAAA0ozBvj0B7sCA4nDAAAAAAA0ozBvj0B7sCA4nDAAAAAAA+pS30OsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHsqHrqHAsqHrqHsqHrqHsqHrqHsqHrqHl1DAAAAAAAAAAAAAAAm1D40Ok/Vzu7/B0u7/B7zkBAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAl1DAm1DAAl1DAAAAAAAAAAAAAAAAAAAAAA7a7sCA4nDAAAAAAAAAAAAAAAm1D40OsqHj/VsqHrqHsqHrqHsqHrqHm1DrqHAAAAAAAAAAAAAAAAAAAAAAm1DAsqHrqHsqHrqHsqHrqHm1DrqHAAAAAAAAAAAAAAAAAAAAAAm1DAl1DAm1DAl1DAm1DAl1DAm1DAAAAAAAAAAAAAl1DAm1DAl1DAm1DAl1DAm1DAAAAAAAAAAAAAsqHrqHsqHrqHsqHrqHAAAsqHrqHsqHrqHsqHrqHAAAAAAAAAAAAAAAAAAAAAAAAsqHrqH7ahiGA4nDAAAAAAAm1DAl1DAm1DAAAAAAAAAAAAAAAAAAAAAAAAAl1DAAAAAAAAAAAAAAAAAAAAAA7a7sCA4nDAAAAAAAAAAAAAAAm1D40OrqHrqH40Onx59Box59BAAAAAAAAAAArqHrqHsqHrqHsqHrqHsqHrqH0ozBzozB40OArqHx/KAy/Kx/KAy/Kx/KAy/Kx/KA40O30OAA40O30OAAy/Kx/KAAAm1DAAAAAAAAAAAy/K30OAA40O30OAAy/Kx/KAAA+pSAAAAAAAAAAAAAAAAAAAAArqHx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KAy/Kx/KA+pSAAAAAAArqHrqHsqHrqHsqHrqHsqHrqH0ozBzozB40OrqHrqH"},{"$":"n","n":1217,"d":4,"o":1,"s":"06bv1V53FAgiDAAAAAAAqvD9mFAAA03BAqvD9mFAAA0lM/tKAqvD9mFAAA03BAguK/tKAqvD9mFAAA03BAguK/tKAAAAAAAAAAAAAAAAAAAAAAvZvoCAqxGpvDAAAqvDAAAsvD7tHmPlP8tH7tHmPlP67Rp9NpvDAAAAAAA2+G7tHmPlP8tH7tHmPlP67Rp9NpvDAAAAAAA61C53FAgiDAAAAAAAqvD9mFAAA03BAqvD9mFAAA0lMl4H53FAgiDAAAAAAAqvD9mFAAA03BAqvD9mFAAA0lMvnLvoCAgiDAAAAAAAguKvnLvoCAgiDAAAAAAAguKvnLvoCAgiDAAAAAAAguKvnLvoCAgiDAAAAAAAguKjxI7+EAgiDAAAAAAAqvD9mFAAA03BAqvD9mFAAA0lM/tKAqvD9mFAAA03BAguK/tKAqvD9mFAAA03BAguK/tKAqvD9mFAAA03BAguK/tKAqvD9mFAAA03BAguK/tKAAAAAAAAAAAAAAAAAAAAAAvZvoCAqxGpvDAAAqvDAAg8UA/7UAAAAAAAAAAAAAAAAAteueAAteueAAAAAAAApvDAAAAAAAAAAAAAAAqvDAA+hLAi6JprYAAAAAAAAAAAoxOAi6JprYAAAAAAAAAAAqvDAAAAAAAAAAAAAAAAAAAAAAAAAAAteueteueteueteueteueteueteueteueteueteueteueteueteueteueteueteueAAAAAAteueAAteueAAteueAAteueAAteueAAAAAAAApvDAAAAAAAAAAAAAAAqvDAAg8UAt6VueteueteueteueteueteueteueAAAAteueAAteueAAAAAAAApvDAAAAAAAAAAAAAAAqvDAAAAAAAAAApvDAAAAAAAAAAAqvDAAAAAAApvDAAAAAAAAAAA8wCueteueteueteueteueteueteueteueteueteueteueteueteueteueteue5oEvoCAgiDAAAAAAAguKvnLvoCAgiDAAAAAAAguKvnLvoCAgiDAAAAAAAguKvnLvoCAgiDAAAAAAAguKj9HueteueteueteueAAteueAAteueAAteueAAteueAAAAAAAApvDAAAAAAAAAAAAAAAqvDAAg8UA/7UtehgDmPqvDtehgDmPqvDtehgDmPqvDtehgDmPqvDtehgDmPqvDtehgDmPqvDtehgDmPqvDApvDAqvDApvDAqvDte7wCAqvDApvDAqvDteuepvDAAAAAAAAAAAAAAAAAAAAlPmPvZvoCAgiDAAAAAAAAAAAAAAAqvDAAAAAAAAAApvDAAAAAAAAAAAAAAAAAAAAAAqvDAAAAAAAApvDAAAAAAAAAAAAAAAAAAAAAAqvDte7wCAqvDte7wCAqvDte7wCAqvDteueAteueAteueAteueAte7wCAqvDte7wCAqvDte7wCAqvDteueAteueAteueAteueAteueteueteueteueAteueteueteueteAueAAAAAAAAAAAAAAAAAAAAAAAte+E53FAgiDAAAAAAAqvDApvDAqvDAAAAAteueAAAAteueAAAAteueteueAteAuepvDAAAAAAAAAAAAAAAAAAAAlPmPvZvoCAgiDAAAAAAAAAAAAAAAqvDAAAAg8U/7UAAAAAAAAAAAAAAAAAAAAAAAAv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDpvDAAAAAAAAAAAqvDAAAAAAAAAAAApvDAAAAAAAAAAAqvDAAAAAAAAAAAAAAAAAAAAAAv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDv+DmPqvDAAAAAAAAAAAAAAAAAAAAA"},{"$":"n","n":1217,"o":1,"s":"wFvBKEDBCECEEKJDEDEHSRBCBCFAGFDEDEFMLBONBCBCDQPQBHKDHMFHOHHQJHSLHUNHWPQNEDAECEEKXYCBADAEACABCFDBGFDBcBADAEACABCFDBGFDBHKEDBCEECEKJDEDEFQPDEDEHJKEDBCECEEKJDEDEHSRBCBCFDKEDBCEECEKJPKEDBCECEEKJhBOCBBCCEECXMbOCBBCCEECXMKKEDBCECEEKJDEDEHIHBCBCFAGFDEDEFMLBONBCBCDQPBGFDEDEFMLBONBCBCDQPQBHKDHMFHOHHQJHSLHUNHWPHKEDAECEEKAAEtBEECBDDBCEECBDDICBBAEBBAQYXYXYXYlBBCECEEKJDDBDECEEKAPAASFDBGFDBGFFBSAASFDBGFDBGFFBFCEEDDBDECEEDDDEECBDDBCEECBDDAAAAAAAIAAAAAAAAAAAAAAANAAAAAAADEECBDDAKBBAEBBAOBDAGBBAQYXYXYXYlBBCECEEKJDDBDECEEKAJJlBAAAAAAAAAAAAAAKADBAGDBAKUBBBBBBVBCECEEKJDDBDECEEKADEDEDEDECFDBGFDBGFFBeEDEDEDECFDBGFDBGFFBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGKEDBCEECEKJPKEDBCECEEKJhBOCBBCCEECXMbOCBBCCEECXMNAAAAAAAKDBAGDBAQDBAGDBAKUBBBBBBVBCECEEKJDDBDECEEKAJAlBOAANOAANOAANOAANOAANOAANOAANOKJNYDFNSADNYDFJOAKBHKMXWPHOIXWPHSEXWPHWAXKEDBCECEEKJDDBDECEEKAPMLMLMLMGFDBMFDBGFDBMFDBGFFBDDBDgBMLMLMLMGFDBMFDBGFDBMFDBGFFBDDBDOAXKOAXKOAXKOANOANOANOANOAXKOAXKOAXKOANOANOANOALMAAAAAAAFMAAAAAAAAIBFIBFIBFIBTIBFIBFIBFIBHAKEDBCECEEKJDDIHPaPOBRAeXUBXAIIDHGAGADBAAKBHKMXWPHOIXWPHSEXWPHWAXKEDBCECEEKJDDBDECEEKAhBNYXAAAAAAAAAAEAwBvBwBvBwBvBwBlBOKAXOANOANOANOANaFUBRSDBHDDBDYPHYPHYPHYPHaFDBGFDBQDDBbYAXYAAXYAXYAAVAAAGAAANmBAlBmBAlBmBAlBYAlBmBAlBmBAlBwBAvBwBAlBmBAlBmBAlBmBAlBmBAlBAAEGAAEAYXYXYXYNOKAhBN"},{"$":"n","n":1217,"o":1,"s":"4FbCCQTGGBFULDFFDCMDDEDACOGNADDDEMLDCFBEDACQFDaTAKFNaXBMLNaVCULHiBbGQNGJEORLKICWXeDPFLQCBBUEfKRGIECDaNHJQCBDUEfMRGICEFFCEOTIGBFUNBHDDCMDDCBBEOXEEQRIIBBUJBDDDCMHHFFBAMBGEORGGBFUPAHGEOTIGDDSTGVKCQTIEBDSlBORKCQTIEBDSlBOGEEQRIIBBURGFDBCMPAFFBAMONEBBBCOJBGJFFFBAODDUNEADBCOJBGJFFFBAODDgBRCMFLcXAOJNcZBONNeZCWLJICQAPEGDOOADZCDBBCEAACDBBCEGCDHDECGCWCFFHOAILTGGDDUNBBHJONKICWGPNOHAAHKFFSJOVEULMHCBHKFFSHOVENBCIEBAFDBCIEBBABDBCEACABDBCECABFDAEMCABFFAGGCABFFAGDCABFFAGEECAHHBEOAABDFBESADBBFAEaCEFALAGDRKIBDWLAAHHMPGEDOOHHTBHDAEICABHDAEIIADHDECECUAGTGDOJBTIGDDSLDAJHMLIKAYEXADIEEBAHBAHKFFSHOVEMBBGEGDCJABFKFHUJOVEHDAEGCABFDAEGCABFDAEGCABFDAEGCDGCOTGEDFSNGHGEOTEGFFQPIPICQTEEDFSfQPICQTEEDDQfQCCABHDAEOABBBHAESBABDFBEYGMPIVGDARIIBBUJBAHHORGEBOMFHJBBFGFDHEEEDKACFIBBFGFDHEEEDKAKNIGFJGDDJEKCHMCAUTAMCXgBdBMBXeZCUATiBZAWDVGEORGGDDUNBBHJMLKICWGfEJOBKHGFABFAKRIKFHUHCCDBOVEAHHOGEHMBMJIHAAHAMRGKFFSHECFAOXGAHHMFDXWCETaCCXaBBBFDBCEGCCCBBXWFDXWCETaCCCBBBFDBCEIACABHDAEMACABHDAEQBAIHBEJFEBEABAIFDEJFEBEACCCQTIGDDSLDFEJCFiBTKMZAehBKGXEWDAGHBOPHGFEWRCMGXiBbAMAXgBdBODXeZCWBTIEORKIBDWLBCHJOPEGDOOfCMLDNOEDNOEDNQGSXMXeRaNJWGVLHGIDKCFIDHILMDIHUCDFAFJOCPCIFKIJIENEJMTIICCDMAHHDEOLMNOLMNDWDNBEDNSGFLCUFHMHJGHJODBOFBGHDIHLYDFSFHMFJGHLYDFEDJQGFJOIDCFDJOGJOMpBC"}]}}]}},{"meta":{"id":"art-of-fugue-9","title":"The Art of Fugue — Contrapunctus IX","composer":"Johann Sebastian Bach","opus":"BWV 1080 · arr. for wind quintet","bpm":200,"fifths":-1,"num":2,"den":2},"duration":157,"parts":{"$":"t","n":5,"k":["part","notes"],"h":[[0,1]],"c":[["flute","oboe","clarinet","horn","bassoon"],{"$":"v","l":[504,490,504,361,336],"f":{"$":"a","n":2195,"w":4,"c":[{"$":"n","n":2195,"d":2,"o":2,"s":"s2B8B4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAAAAAAAAAeA8B8B7B5CAeA4D3DAAj0EulJnyEeAAz7Eu0J35Ee4D3D4D3DkNhOAAAyG3DAA5CAAAAAAAAAAAAAAAeA0FAA3D4DAAAA3DA0FvHAAyGvHAAAAAAAAAAAAAAAA6C7BAe7BAAeAAAAdA6C7BA6C3DAAAAAAAAAA4D3DAA4D3DAA4D3DAAAAAAAAAAAAAAeAAAdAAAAAAAAAAAAAAAee7BAAeAAAAAAAdAAAAA8B7B8B7BAAAAAAAA8B7BAAAAAAwHvHAAAAAAwHvHAAAAAAwHvHAAAAAAAAAAAAAAuIvH4D7B7BdAAAAAAAeAAe7BAAAAAA6C7BAwHvHAAwHvHAA0FAxGAAAAAAAAAAAAAAAeA4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwHvHAAAAAAqKzF3DAe7BAAeAA8B5CAeA6vB3wBAAAAAAAAAAAAAAeAAAdAAAAAAAe8Bd7B6Cd7BAAAAAAAAAAAAAA2E3D6C3DAAiOrJ3D4D3DdAAAAAAAwHvHAAAAAA8B7B8B7Bxmewne4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAdAAAeAdAAAeAAdAeA4D3D4D3D4D3D4D7B5CA6C8B3DAdAeA4D3D4D3D4D3DAe7BAAAAAAAAAA2xB3wBdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAe8B7BAAA8B5CAeAAdAeAA8B7BAAAdAAAAAAAAAeAAAwHvH4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAA4D3DAA4D3DAA4D3DAAeAAAAAAAAAAAA4D8BAAAA3DA0FvHAAdAAAAAAAwHvHAAAAAAwHvHAAAAAAuIvH4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAeA4D3DAAwHvHAAyGvHAAAAAAAAAAAAAAyG8BtIAedAoLnLAA4D3DAAAAAA2E7B5CAeAAA4D3DgP/O4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAA6C7BAAAAAyGvHAAAAAAwHvHAAAAAAgP/OAAAAAAqKvHd7B6C4DAAAAA3DA0FvHAA4D3DAA0F3D70cgzc4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAAAAAAAAAeA8B8B7B5CAeA4D3DAAj0EulJnyEeAAz7Eu0J35Ee4D3D4D3DkNhOAAAyG3DAA5CAAAAAAAAAAAAAAAeA0FAA3D4DAAAA3DA0FvHAAyGvHAAAAAAAAAAAAAAAA6C7BAe7BAAeAAAAdA6C7BA6C3DAAAAAAAAAA4D3DAA4D3DAA4D3DAAAAAAAAAAAAAAeAAAdAAAAAAAAAAAAAAAee7BAAeAAAAAAAdAAAAA8B7B8B7BAAAAAAAA8B7BAAAAAAwHvHAAAAAAwHvHAAAAAAwHvHAAAAAAAAAAAAAAuIvH4D7B7BdAAAAAAAeAAe7BAAAAAA6C7BAwHvHAAwHvHAA0FAxGAAAAAAAAAAAAAAAeA4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwHvHAAAAAAqKzF3DAe7BAAeAA8B5CAeA6vB3wBAAAAAAAAAAAAAAeAAAdAAAAAAAe8Bd7B6Cd7BAAAAAAAAAAAAAA2E3D6C3DAAiOrJ3D4D3DdAAAAAAAwHvHAAAAAA8B7B8B7BhpZgqZ4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAedA2E1EA2iB3hB4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAA4D3DAAAAAAAAAAAAAAAAAAyGAAAA3DA0FvHAAAAAAAAAA8BAAA5CAAAAAAAAAAAAAAAioDvhDAAAA3DA0FvHAAdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAAAAAAdAee7BAAAAAAAAAAAAAAAAAAAA6C7B4D3DAAAAdAAAuIvH8B8B3DAAAAdAAAAAAAyGAAAA3DA0FvHAAwHvHAAyGvHAAAAAA6C7BAAAAA8B7BAiO/OAAAAAA+P/O4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAA2E3D4D3DAAAA4D3Dv+aw+a4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAAAAAAAAAeA8B2EvHAAAAAA8BjhGy9Lp+FAAAeAAAAAAA4D3D4D3DdAAAAAAAAAAAAAAA2E3DAAAAAA8B0qFvsF4D1EAAAAAAAAAAAAAAAAAAAAAee7BAAAAAAAAAAAAAAAAAAuIvHAAAAAAAAAAAAAAAAAAAAAAyGvHAAeAA8B7B0F+PvWAAAAAAi7Bv0BAAAA3DA0FvHAAyGvHAAAAAA2E3DAAAA8BA7BAAA6C3DAAuIvHAAdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2E3DAAAAwHvHAAyGvHAAAAAAwHvHAAAAAAeAAAAA8B8B3DqKnLAAAAAAeA4D3D4D3D4D3DdAAAAAAAeAAAAAAA","x":[67,23.475,73,24.675,1061,23.475,1067,24.675,1925,30.525]},{"$":"n","n":2195,"d":4,"o":1,"s":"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"},{"$":"n","n":2195,"o":1,"s":"qEYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDDBKDDEDBBCOFCDDIKFFACGBCERBKBCERDOBFCECEFCDBDDIDDEDBDKGBDEDDBKGKBDBCOHFBCECEDBDADDEDBDEeDBCBDDBCEAADJDEFKDBCDBCBQFDDBCBDDBCEECBECEDEECABDEDDBCEDDEDBDEICENCBDEDDBCODBCBDDBYADBCJKDDBDDBDECEFKHKFKDBKDDEFGEDDEDBDDIDDEDBDEeDBCBDDEGBDEDDBCIDDEDBDENYBACCBDEDDBCSNGBDDEDBDBCECFKDBHKDBOHSDDEDBDBGDBCBDDKJYDDBDBDDDEECFEECBCECFECABADECIDDEDBDDKBDEDDDBKDDEDBDDKBDEDDBDYDDEDBDECCCCCDDEEHSDDBCEdEECBCECFEECBCECBDDBDECEFEECNDBDKGBDEDDBCBCIDDBDESCDDBDDKBICDDBCBDBCGBDEDDBCEFDAYYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDBDKDBCBDDBKIHHEDBDUDEDBDYLCECBDBCJCABGDEENKFCEDBDECHCECFGBDDBCEEHEECICIDDEDBDDIDDEDBDEMBDEDDBDUDBDDBGDBSCJKDDBDDBCEDBDKGBGNIDEODBCDDBCEDBDNYDBDDBDDDEEEHEECBCEEHEEADADEEGDBCBDDBKDDEDBDDAEECBEECDEECPEECREECEDHACAOHFBCECEDBDEDBCDBDEGDBCBDBCeBDEDBDEHYDDBDBDDDEEEHEECBCECFECABADECIDDEDBDDKBDEDBDDCBAKDBHKDBYDDEDBDECBDEDBDDKKECBDEfEECAEECBDGBCEDBHEFCHCAYDDBDBDDBCEEHEECBCECFECABADECIDDEDBDDKDBCBDDBCENCCECIDDEDBDSCBDGBDBCPCECFEECBDDDBKOHFBCECEDDBAEFCBHXYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDDBKDDEDBBCOFCDDIKFFACGBCERBKBCERDOBFCECEFCDBDDIDDEDBDKGBDEDDBKGKBDBCOHFBCECEDBDADDEDBDEeDBCBDDBCEAADJDEFKDBCDBCBQFDDBCBDDBCEECBECEDEECABDEDDBCEDDEDBDEICENCBDEDDBCODBCBDDBYADBCJKDDBDDBDECEFKHKFKDBKDDEFGEDDEDBDDIDDEDBDEeDBCBDDEGBDEDDBCIDDEDBDENYBACCBDEDDBCSNGBDDEDBDBCECFKDBHKDBOHSDDEDBDBGDBCBDDKJYDDBDBDDDEECFEECBCECFECABADECIDDEDBDDKBDEDDDBKDDEDBDDKBDEDDBDYDDEDBDECCCCCDDEEHSDDBCEdEECBCECFEECBCECBDDBDECEFEECNDBDKGBDEDDBCBCIDDBDESCDDBDDKBICDDBCBDBCGBDEDDBCEFDAOYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDBDDCBCEDETYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDBDAECEEDDEDBDECBDEHEECOFHBCEECBDDSDBDQBDDBDDDKBDEDDBCEDBCBDBCOOHFBCECIHBDBCECFECEBCEEHEEVBCEEHEECBCEEHEEVBEHKBEHKCBCFYDBCBDBCTCEEDEEEDECBCEDJHKINGLGDBDOCEJEJCICEDBCBDBCOHFBCECEDDBAECEGBDEDDBCEFCEDBDEECADBDGBDDFYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDBDOCARMDKBDBHYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDBDKDBCBDDEFKNUDBDDBDBDECDDBDYEHKLEHKAEHKIDDEDBDKGBDEDDBKCFFKXCOKBlBYBDDDDBDBCECFECEBCECFECABADECIDDEDBDDKBDEDDBDAECEYFGNXEECgBNGLGLGNYEECBCFEGADJCBDDBCBDBCKOHFBCECEDBDCBDEDDBCYHGFHKJCEBBBDDBDQBKDGBDEDDBCEDBCBDBCEDDEDBDECBDEDBDEYCHFENUDBDICEEHEECFDBDGBDBGFHKDDBACMCETOKDDBDBCJCEDEDBCBDDBYCEEDEXK"},{"$":"n","n":2195,"o":1,"s":"gFSHHKLEFSTKBMNIDWTIDKNIFQPJADSLGHQLGHSJGHMLEHQJCHMNEJUFDEFCCSHIPMJAJCHGBGFCDMCMTMCPKHMDERBJGHOJGHaLGHONEFYHKJDIMERIEDJCGCDKZCJMNCJSGEFOJEFQNKCMNPCDOHBJKJFMOACLEHKLCJQRIFKPKBOFKBMHEJMLCHSRCJMNCJSBICGPGHONEFSHEHKLCJQCJAHSPODMJCFMVKFMNMPMPMJOHEFONMCEHOLEHORCJKNCJUQEFMJEJWTCJMPCJSJEFOJGHWPSLFKNGHQLEFWCDCHEJMNEJQLFKAMFMZIJGWADCJONEJONCJKLAJYPYCHILGHOTIDMPIDSTGFKPIFQJBGBUJEHONGHOJEJMLCJQNCJMNCJMHGHQLEFSECHMNEJUNGIBDCHMDEBHLQHKZIFKLGFSTKBOJIBWLEFKTIDMPIDSXJHEOCGHONEFSRGAGNEJUHKLEFQBNGEQTEFMJEHUTCJMPCHQJIHUNYCHILEHQTIDKNIFUVGDKPIHSJBEAULEHOLGJQLGJMNCHOLCHILCLQBOHKNEFIKKPEHGMALFKHGDQNOPKRBBOEAIJDGFGRKHQDOPDEJOTGFMRIFSIMNCJKNELOJEFOLGFWJGHOLEHQDCHINEDOPGKNODCFIFKJDGFGHBIDDGHWFEFMLCFUJAHIfYCFILEHQVIBMRIDSTGDKPGDQLAEBWLEFMLEHQJCHMNEJOZIFSJKBUPKDUXGBKZCDKFEFQJQERIEDJCGCDKPEHKNEJUXEFOJEFWIEJONEJSZYCHKNGHOTIDMPIDSTGFKPIFQJBGBUJEHOLEHOJEJONEJONAHODOLKJKLEFOLGFWPGHONGHOCNBOBHWlBIDSXGDSREAKGGJSRGJKZKGUNJGNCJORKBONKBWRIBMNKFUNHCDSNCJKNELOJGFOJEHSBACJEDMXGHOJGHgBLGJOLCHSbIBMNKDUTBPKMMERIEDJCGCFMPOTCAIFSHHKLEFSTKBMNIDWTIDKNIFQPJADSLGHQLGHSJGHMLEHQJCHMNEJUFDEFCCSHIPMJAJCHGBGFCDMCMTMCPKHMDERBJGHOJGHaLGHONEFYHKJDIMERIEDJCGCDKZCJMNCJSGEFOJEFQNKCMNPCDOHBJKJFMOACLEHKLCJQRIFKPKBOFKBMHEJMLCHSRCJMNCJSBICGPGHONEFSHEHKLCJQCJAHSPODMJCFMVKFMNMPMPMJOHEFONMCEHOLEHORCJKNCJUQEFMJEJWTCJMPCJSJEFOJGHWPSLFKNGHQLEFWCDCHEJMNEJQLFKAMFMZIJGWADCJONEJONCJKLAJYPYCHILGHOTIDMPIDSTGFKPIFQJBGBUJEHONGHOJEJMLCJQNCJMNCJMHGHQLEFSECHMNEJUNGIBDCHMDEBHLQHKZIFKLGFSTKBOJIBWLEFKTIDMPIDSXJHEOCGHONEFSRGAGNEJUHKLEFQBNGEQTEFMJEHUTCJMPCHQJIHUCWDHGNCHOTGFKPIFSRKBONMDULDEBSLEJMNEJOLELMNCJOHFOGHOPULLGNCJORKBMLKBWRIBMNKFSLHCDSNCJKNELOJIHOJEFQNKDUNCHMNEJURCJMRIFSWCLNOAMTAJGEEBMCEFKLCPBJIHOJEFUNEFMJEHUHWAJNOBMNFHGRKBMLKBWRIBMNIBCRGDMPIDSTGFMRIDAJKFWLIHULHMJGCHKNCJSdKBOJKBWTKDKHIBDPIBBDADEFQEEGbMPIGQNEFMLEFSGTKEDLCGEFKTEFMAGHONEFSFJMLBHECCQRAHGHELOCULLGNCJORKBMLKBWRIBMNKFSLHCDSNCJKNELOJIHOJEFQEMNBHBAIFOBULJENCJORKBONMDWRIBMNKDSNHCDSNCJMPELOHGHOJEFQHEHOLEHUPKFPGFKLGHSREMLEHQEGLSXENQBSLSLCHMNEJYPEJKNCJYAKNMTOBKCfSLJGNCJORIAMLKBWTKBMNIDSNFCDSNCJKNCJOJGFOLGFQFEDOCDDAXICQMDCEHFBAECDKFIHOAMNJMNJCJKLAHSGWAJNOAKPBJGBGHMLEFSCEJDLQHOFEDKVCHOJGGMNGHOLEHUPEHKLCHSPCJKNCJUPGFOLIHWKORBBAHEBMHIDMPIDShBGFKFIHSFCJUNACVKIIBEJOJIHGVKHQDINCHMLCJOECFMLKPU"}]}}]}}],"brassquintet":[{"meta":{"id":"beethoven-equale","title":"Equale No. 1","composer":"Ludwig van Beethoven","opus":"WoO 30 No. 1 · arr. from four trombones for brass quintet","bpm":100,"fifths":-1,"num":2,"den":2},"duration":121,"parts":{"$":"t","n":5,"k":["part","notes"],"h":[[0,1]],"c":[["tp1","tp2","horn","trombone","tuba"],{"$":"v","l":[81,74,64,67,67],"f":{"$":"a","n":353,"w":4,"c":[{"$":"n","n":353,"d":1,"o":2,"s":"AwBLX8B7BAMAMXkBXLAMAMXkBAALXMMXAAMLAYXAAAAkBYvBAAYYvBAAYLX8B7BAMAMXkBY7BAMAAAAAwBvBYAY7BAMAAAYA/qCgrCLXsD/CAAYYvBAAYAALX8BjBXAAMLAAAAAkBYvBAAYYvBAAYLXsD/CAAYXLAMAALAMAAAwBvBYY7BAYXMAAAYA/qCgrCLXsD/CAAAAwBvBAAAAAAYLX8EjEXAAkBYvBAAYYvBAAYLXsD/CAAAAwE7EAMAwBvBYY7BAYXMAAAYA/qCgrCLXsDrDAMAYY7BAMAYAALXsDzCXAAMLAkBYvBAAYYvBAAYLXsDrDAMAYoCrDAMAAAwBvBYAYvBLAMAAYA/qCgrCLXsDrDAMAYY7BAMAYAALXsDzCXAAMLAkBYvBAAYYvBAAYLXsDrDAMAYoCrDAMAAAwBvBYAYvBLAMAAYA"},{"$":"n","n":353,"d":3,"o":1,"s":"g7D3ez4B8qD7qDA8ZAstBjsC4vD7qDAA8ZAstBjsC4vDAAnyBz4B0jB0jBnnCAA0jBzjBAonCnnC7E8EAA8qDA/wCA4JonCAnnCAA4zB3ez4B8qD7qDA8ZAstBjsC4vD7qDAA8Z4J3JAA4JonCnnCAAwuEjyFA8Z4JAAAAonCvT3ez4B8qDnnC3JAgxC7qD0jB3JAgxCAAnyBz4B0jB0jBnnCAA0jBzjBA7E8EAA8qDA/wC4JAonCA/wC4JA4zB3ez4B8qDnnC3JAgxC7qDAA8Z4JAzjBA0jBAAAonCnnCAAzjBAonCjsC4eAAA4JAonCvT3ev9B4vDnnC3JA4J3J7Z0jB3JA4J3J4JA4zB3ev9BwoB0jBnnCAA8qDAnnC3J4JonCAnnC3JAw9B3ev9B4vDnnC3JA4J3J7ZAA0jB3JgxCnnCAAzjBA04Bz4B8Z4JAAAAonCvTjQnnC8qD7qDA8ZAgxC7qDAA8ZAgxCAAzjBnnC0jB0jBnnCAA8Z3eA4vDAnnCA3JgxCAnnC3J4J4zBjQnnC8qD7qDA8ZAgxC7qDAA8Z4JAAonCnnCAAwuEvuEzjBA8ZAA4JAonCvTjQnnC8qD7qDA8ZAgxC7qDAA8ZAgxCAAzjBnnC0jB0jBnnCAA8Z3eA4vDAnnCA3JgxCAnnC3J4J4zBjQnnC8qD7qDA8ZAgxC7qDAA8Z4JAAonCnnCAAwuEvuEzjBA8ZAA4JAonC"},{"$":"n","n":353,"o":1,"s":"iEAABACEAADABCEEAADADBCABKDDBDEECDBACEECFAAECFDBCAABACEAADABGECABAAACFDBDEECABCBAAHAABGDAADKBAADBCABCDDBDEECAEEBBGABECJABCAABGDAADAECABGENKEDEFDBHCEEAAAAAAAJAAAGBAAHAOBAAHABCAAAGDBDBCODAGBNEAAAAAGBAAHAEEECAHBAFCEACABCBAANAGIJCEAANKEEAANONGIDDBDDAAADAEYADXBAKAGIJCEAANEECABDKAEXKDDEEAAAAAXAGIJCEAANKEEAANONGIDDBDDAAADAEYADXBAKAGIJCEAANEECABDKAEXKDDEEAAAAA"},{"$":"n","n":353,"o":1,"s":"kFOHKRFMBOJMFLFMBOJOHPQHKBLBJGCCQJKLEBMJEKJGJEGJGNBODDMNCFQCNDKBMDKJGRMCHJCQDIHCLMLMFKNKDKHHODIHNOFKRJGDMAAONGBINMKJGLCKJELBOJBBOEJDMNACCGCMLIRKEXFMAODKJELMNOHMNMDKPEDOFKNEPCOHMDFCJKLSGHINBMHENBQJABOJKFAOHERMEVFKBQDIHENONMBSZASDINHCSDKPBCBSVAEDIHFKPIMIEPHIHKLCUTFKAOFPCQDILMNQLCPKFIKJELMLMBSZASDINHCSDKPBCBSVAEDIHFKPIMIEPHIHKLCUTFKAOFPCQDILMNQLCPKFIKJELM"}]}}]}},{"meta":{"id":"pezel-sonata","title":"Sonata No. 24","composer":"Johann Christoph Pezel","opus":"Hora decima (1670) · tower music","bpm":100,"fifths":-3,"num":2,"den":2},"duration":85,"parts":{"$":"t","n":5,"k":["part","notes"],"h":[[0,1]],"c":[["tp1","tp2","horn","trombone","tuba"],{"$":"v","l":[204,204,190,208,208],"f":{"$":"a","n":1014,"w":4,"c":[{"$":"n","n":1014,"d":2,"o":2,"s":"A4DA8B3De7B8B7B2E3DAAAdAedAeAAdAeA8Bd7B2E3D8Bd7BeAAAopBnpBAAAdAeAAAAdAedAeAe7B2E3DAAe7B2E3D8Bd7B2E3D8Bd7B2E3D4D3D4D3DAAAAAdAeAe7B6C7BdAeA4D3D0FxGAAAewHtIAAAeAe7B6C5CAAAewHtIAAAeAe7B6C8B3D4D3D4D3D0UxVAAAeAdAAAeAdAAAeAe7BeAAAe7B2E3D8BA8B3D8BA8B3D8BA8B3DdAAAeAdAAAeAdAAAeAe7B6CA7BA4D3D7/P4hQA8B3De7B8B7B2E3DAAAdAedAeAAdAeA8Bd7B2E3D8Bd7BeAAAopBnpBAAAdAeAAAAdAedAeAe7B2E3DAAe7B2E3D8Bd7B2E3D8Bd7B2E3D4D3D4D3DAAAAAdAeAe7B6C7BdAeA4D3D0FxGAAAewHtIAAAeAe7B6C5CAAAewHtIAAAeAe7B6C8B3D4D3D4D3D0UxVAAAeAdAAAeAdAAAeAe7BeAAAe7B2E3D8BA8B3D8BA8B3D8BA8B3DdAAAeAdAAAeAdAAAeAe7B6CA7BA4D3D7/P4hQA8B3D8BA8B3DAAAAAAAAAAAA8BA8B3D8BA7BAAA0F3DA8B3De7B8B7BmMnLAAAAAAAAAAAAAA8B8B3DAA8B8B3D8BA8B3D8Bd7B2E3D0F7B3DAAAAAAAAe7B6CA7BA0FAxGAAAeAdAAAewWtXAAAeAdAAAeA8BA8B3D4D3D0FAxGAAAeAdAAAeAdAAAegPhO7BeAAA8B8B3D8BA8B3D8BA8B3D8BAAA5CAAAAAAAAAAAAAAAAAAAeA8BAAA4DvlQ4hQA8B3D8BA8B3DAAAAAAAAAAAA8BA8B3D8BA7BAAA0F3DA8B3De7B8B7B2E3DAAAdAeAAAAAAAAAAAAA8B8B3DAA8B8B3D8BA8B3D8BA8B3D0F7B3DAAAAAAAAe7B6CA7BA0FwHhOAAAeAdAAAAAe8BA5CAAAeAdAAAeAdAAAeA8BA8B3D4D3D0FAxGAAAeAdAAAewHtIAAAeAdAAAeAe7BeAAA8B8B3D8BA8B3D8BA8B3D8BA4DxGAAAAAAAAAAAAAAAAAAAeA8BAAA4DvlQ4hQA8B3D8BA8B3DAAAAAAAAAAAA8BA8B3D8BA7BAAA0F3DA8B3De7B8B7B2E3DAAAdAeAAAAAAAAAAAAA8B8B3DAA8B8B3D8BA8B3D8BA8B3D0F7B3DAAAAAAAAe7B6CA7BA0FwHhOAAAeAdAAAAAe8BA5CAAAeAdAAAeAdAAAeA8BA8B3D4D3D0FAxGAAAeAdAAAewHtIAAAeAdAAAeAe7BeAAA8B8B3D8BA8B3D8BA8B3D8BA4DxGAAAAAAAAAAAAAAAAAAAeA8BAAA4D"},{"$":"n","n":1014,"d":4,"o":1,"s":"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"},{"$":"n","n":1014,"o":1,"s":"wEECAAABDDFDEJaNMCNEEDEECAAABCAAABCAABCPDEJaTSCJEDEECBDDAENKAAAENKKAFJOAACPUPAFCQBCJEDEECNBDEAEECAABCGAAABALAAABADFCOEECEXOECEERABCAAAAABCSAAADADAAABADAAADADABADEDFCgBADDAACCAFCBFCECEEXCEEECXKEEECABFCECBAFCJAAKAADDBADEJKCEFCENAAEEGENSNGENSNGENEADEJCEEAAHAAWNCIDFADEAAAADEGADBDKABDDEABCAAAAHAAWVFGEDBONCABSNQAAADAJAAADAABCICEEEXMEEECXAMNGAEANSNaAAABADAAADADAAABADADABCABCOACCAADDIBCABCECEEXCEEECXEECEEAABCBCEDBCRBDAGENAAAAFODDDEDEKFDAKFDAKFDAAAAAKABDDAAAAFODDDEDEOFCFEAACFECAABAADDBMBFCEDDDEDEONICHHKEDXECEEXiBAAADANEECEXcAAADAEEAAHKFDIAAADADAAABALEECEXUAEEEHAAAAICFHEEHBAAOCAAABAAADAAADAAADAAABKECBDEERAAAKNEHBCJEDEJQAAAAAOFAHOFAHOFADEAAADDBKDEDECEFDDIHAFGAAFOACLKAACLKGENAAINKJACIHAFGAICEJOENNOACAAABADECEEECJNAAAABAKCEEEXCAAAAAAOAAFADAKAAABADAAADAJECEEXKECEEHFAOHOFGFAHEECJICFADIAAAAAAAAHAAAAAAAEAAAEAAAAAAANBCAAECABCJEDEJCBCJICENICENICENYBCAXgBbUPYDEJCKLCJEDEJCBCJEEHKBAAHKBAACEAAEEDENKDEJCBCJEDBDOHFONQEEECXcECEEECJNAAAABADAAADADAAABAKDIACAENAEECEXEECEKXOECEEXCEEECXEAECENONYABDHABDAENOKAAADAAADAAABAAADAYAbFOKJNmBlB"},{"$":"n","n":1014,"o":1,"s":"mFFKFURGHILONBMJSJJIDOPCGHKHJSLMBDURIHOhBKFAONgBPABIFCIHBQRIPQLQTIRQHQLJUFUHPYTSVKBQRBFGHCGRQRIIFEIDURMORAAEFGTAAEHGRISNCEITkBPCEKRKJIMTKLQXKaPAAEDIJAAEFQRAAEHILEFORCLKIQLGFUJIHOLCRUPACIXKHCCGXWNEEIDKLISHHMNUTHIAUPEHKJQPAAAOPCIRSTCIBKPEGHOJIKNKNOVIDADEWRILMJQDDGOVGJONSTEJMLQJFICULHIFSTMNSTELILOJLULEGCJIDSBCURAACFGRABCFINGOPEEKViBNECIVMBBQTONIJBgBPAAGFIJACCFQRAAEFGJCHQREHKFQFIFULCBQJCNSPCCIXIHCCIZUNCEKFMHIMHBIJURJEFYFDJSRGJSLCJUVGAEJIFIDQJCHMILENYTEJGLMHGHeTEHOLIEOPCELSRAENQHGFUNHKAQNJUXCJMNGCGJKAFCYHHNAEIRcJABEHFFCEITmBRCAEFOAMREFMPGPAAEDKJCAGFMNCCKVYJIDUZECPQBIJOFINQLEEKRABEFBAGJBACFBAORCAGCQAONIOXHGDaTINQPADGHBESTEHKCELGIKPCEGKPGLQTELIHONEACONGHYVIJOHGJcRIFFQRGHHUFBFUDDBKHLWXELOLKFSVQKJNcDCJABEFOPACIBACRIPAAGDSFCEKVWRAAIFKIMRELONIPAAGDIHACEFIFCCKVYPCCKLEJOLaVIDNKFKDOFILSPIERABGFBAELABGHAAURACKDKAOJGKRJKFUHIJSRADGHBFQRBBKDBHOCEJIBAaLENAEPGBCONABICFABQNADKHADWXMCLQXKANQHKDSFILWTFOPBFGJBFOPEQFHcNMHCCIXkBPCCGFBIRIPACEDKJCAEDQRACEDSFSTMNUXCNECKVOFCEOVaHCEIVSNCEGVMLIFUbOJCQJGLULEJWVMMTAACFBAGJBAEHABOPSALJWGITiBR"}]}}]}},{"meta":{"id":"stars-and-stripes","title":"The Stars and Stripes Forever","composer":"John Philip Sousa","opus":"March (1896) · piano score, arr. for brass quintet","bpm":240,"fifths":-3,"num":2,"den":2},"duration":212.75,"parts":{"$":"t","n":5,"k":["part","notes"],"h":[[0,1]],"c":[["tp1","tp2","horn","trombone","tuba"],{"$":"v","l":[625,625,713,713,713],"f":{"$":"a","n":3389,"w":4,"c":[{"$":"n","n":3389,"d":3,"o":2,"s":"Aof5HzP6H0PzPAAAA0PA5HzP6HA6HzP6HA5HAAA6Hv1Ns7a7lNAAA6HzP6HA6HzP6HA5HAAA6HAofnf6HzP0PzP6HAAAA5HAAA6HA5HAAA6H6HzP0PzP6HAAAA5HAAA6H0PA5HzP6HA6HzP6HA5HAAA6Hv9sBsr5C7tsBAAA6HzP6HA6HzP6HA5HAAA6HAofnf6HzP0PzP6HAAAA5HAAA6HA5HAAA6H6HzP0PzP6HAAAA5HAAA6H0P5HzPuX5HzPuXAAAA5HzP6H0PzP0PAofnf5HzPuX5HzPuXAAAA5HzP6HA6HzP6HA6HzP22Bnf5HzPuX5HzPuXAAAA5HzP6H0PzP0PAofnf5HzPuX5HzPuXAAAA5HzP6HA6HzP6HA6HzP22BnfAAzPA0PzPAkuCjuCA0PzPA0P5HzP22BnfAAzPA0PzPAkuCjuCAAofAnfkuCv+BAzPA0PzPAkuCjuCA0PzPAAA6HzP22BnfAAzPA0PzPAw+Bv+BAAAAAAAAAA8uB49CzsEofnfA0sEzsEofnfA0PtXAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAA5HAAA0PzP6HAAA5HAAA0PzP0PzP0PzP0PzP0PzP0PzP6HAAA0PzPA0PzPAkuCjuCA0PzPA0P5HzP22BnfAAzPA0PzPAkuCjuCAAofAnfkuCv+BAzPA0PzPAkuCjuCA0PzPAAA6HzP22BnfAAzPA0PzPAw+Bv+BAAAAAAAAAA8uB49CzsEofnfA0sEzsEofnfA0PtXAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAA5HAAA0PzP6HAAA5HAAA0PzP0PzP0PzP0PzP0PzP0PzP6HAAA0PzPA0PzPAkuCjuCA0PzPA0P5HzP22BnfAAzPA0PzPAkuCjuCAAofAnfkuCv+BAzPA0PzPAkuCjuCA0PzPAAA6HzP22BnfAAzPA0PzPAw+Bv+BAAAAAAAAAA8uBnf/h+Mgi+M5HzP6H0PzPAAAA0PA5HzP6HA6HzP6HA5HAAA6Hv1Ns7a7lNAAA6HzP6HA6HzP6HA5HAAA6HAofnf6HzP0PzP6HAAAA5HAAA6HA5HAAA6H6HzP0PzP6HAAAA5HAAA6H0PA5HzP6HA6HzP6HA5HAAA6Hv9sBsr5C7tsBAAA6HzP6HA6HzP6HA5HAAA6HAofnf6HzP0PzP6HAAAA5HAAA6HA5HAAA6H6HzP0PzP6HAAAA5HAAA6H0P5HzPuX5HzPuXAAAA5HzP6H0PzP0PAofnf5HzPuX5HzPuXAAAA5HzP6HA6HzP6HA6HzP22Bnf5HzPuX5HzPuXAAAA5HzP6H0PzP0PAofnf5HzPuX5HzPuXAAAA5HzP6HA6HzP6HA6HzP22BnfAAzPA0PzPAkuCjuCA0PzPA0P5HzP22BnfAAzPA0PzPAkuCjuCAAofAnfkuCv+BAzPA0PzPAkuCjuCA0PzPAAA6HzP22BnfAAzPA0PzPAw+Bv+BAAAAAAAAAA8uB49CzsEofnfA0sEzsEofnfA0PtXAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAA5HAAA0PzP6HAAA5HAAA0PzP0PzP0PzP0PzP0PzP0PzP6HAAA0PzPA0PzPAkuCjuCA0PzPA0P5HzP22BnfAAzPA0PzPAkuCjuCAAofAnfkuCv+BAzPA0PzPAkuCjuCA0PzPAAA6HzP22BnfAAzPA0PzPAw+Bv+BAAAAAAAAAA8uB49CzsEofnfA0sEzsEofnfA0PtXAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAAAAAAAAAA5HAAA0PzP6HAAA5HAAA0PzP6HAAA5HAAA0PzP0PzP0PzP0PzP0PzP0PzP6HAAA0PzPA0PzPAkuCjuCA0PzPA0P5HzP22BnfAAzPA0PzPAkuCjuCAAofAnfkuCv+BAzPA0PzPAkuCjuCA0PzPAAA6HzP22BnfAAzPA0PzPAw+Bv+BAAAAAAAAAA8uBnf/h+Mgi+M5HzPuXAAAof7uBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAAAAAAAAAAAAAAAAAAAAAA8uB7uBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAofnfAAA0PzPAAAAAAofnfAAA88Yh1YzP0PzP0PzP0PzP0PzP0PzP6HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAofnfAAA0PzPAAAAAAofnfAAA88Yh1YzP0PzP0PzP0PzP0PzP0PzP6HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0P/h+Mgi+M5HzPuXAAAof7uBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAAAAAAAAAAAAAAAAAAAAAA8uB7uBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAofnfAAA0PzPAAAAAAofnfAAA88Yh1YzP0PzP0PzP0PzP0PzP0PzP6HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAofnfAAA0PzPAAAAAAofnfAAA88Yh1YzP0PzP0PzP0PzP0PzP0PzP6HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0P/h+Mgi+M5HzPuXAAAof7uBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAAAAAAAAAAAAAAAAAAAAAA0PAzPAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAAAAAAAAAAAAAAAAAAAAAA8uB7uBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAofnfAAA0PzPAAAAAAofnfAAA88Yh1YzP0PzP0PzP0PzP0PzP0PzP6HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0PzPAAAAAAofnfAAA0PzPAAAAAAofnfAAA88Yh1YzP0PzP0PzP0PzP0PzP0PzP6HAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0P","x":[26,6.9714,97,22.9714,651,6.9714,722,22.9714]},{"$":"n","n":3389,"d":4,"o":1,"s":"8oJnqCr0EmqCu0Et0EAAAAAu0Et0Er0CigCAqUlqC81BqUlqCAAAmqC/iB1/C2iEAAAAr0CigCAqUlqC81BqUlqCAAAmqCA+rH9rHAlqCmqClqCmqCAAAAlqCAAAmqCAlqCAAAmqCAlqCmqClqCmqCAAAAlqCAAAmqCAu0Et0Er0CigCAqUlqC81BqUlqCAAAmqC/iB1/C2iEAAAAr0CigCAqUlqC81BqUlqCAAAmqCA+rH9rHAlqCmqClqCmqCAAAAlqCAAAmqCAlqCAAAmqCAlqCmqClqCmqCAAAAlqCAAAmqCAmqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCu0Et0Eu0EA8oJ7oJnqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCAmqCr0EmqCAmqCr0EwnQp9NmqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCu0Et0Eu0EA8oJ7oJnqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCAmqCr0EmqCAmqCr0EwnQp9N6rD0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAu0EnqCr0EwnQvxKA0oBt0EpU4oFt0EAmmXlmXAA8oJ98B9rHmmXr6T0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAAAmqCr0EwnQvxKA0oBt0EAu0Et0EA4xS3xSAAlqCmqCAAlqCmqCAAq9Np9NAAAAu0Et0EAAAu0Ez+GAAA+1DjgEigCAqUAAAAAAAAAlqCAAA+1DjgEigCAqUAAAAAAAAAlqCAAA+1DjgEigCAAqUlqCAAA+1DjgEigCAAqUlqCAAA+1D91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAu0Et0EpU4oFt0EpUw6XlmXpU4oFt0EAu0EnqCr0EwnQvxKA0oBt0EpU4oFt0EAmmXlmXAA8oJ98B9rHmmXr6T0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAAAmqCr0EwnQvxKA0oBt0EAu0Et0EA4xS3xSAAlqCmqCAAlqCmqCAAq9Np9NAAAAu0Et0EAAAu0Ez+GAAA+1DjgEigCAqUAAAAAAAAAlqCAAA+1DjgEigCAqUAAAAAAAAAlqCAAA+1DjgEigCAAqUlqCAAA+1DjgEigCAAqUlqCAAA+1D91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAu0Et0EpU4oFt0EpUw6XlmXpU4oFt0EAu0EnqCr0EwnQvxKA0oBt0EpU4oFt0EAmmXlmXAA8oJ98B9rHmmXr6T0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAAAmqCr0EwnQvxKA0oBt0EAu0Et0EA4xS3xSAAlqCmqCAAlqCmqCAAq9Np9NAu0EnqCr0EmqCu0Et0EAAAAA6rD5rDlqC81BqUAr0CigCqUlqCAAAmqC/iB1/C2iEAApUqUr0CigCAqUlqC81BqUlqCAAAmqCA+rH9rHAlqCmqClqCmqCAAAAlqCAAAmqCAlqCAAA81BqUlqCmqClqCmqCAAAAlqCAAAmqCA6rD5rDlqC81BqUAr0CigCqUlqCAAAmqC/iB1/C2iEAApUqUr0CigCAqUlqC81BqUlqCAAAmqCA+rH9rHAlqCmqClqCmqCAAAAlqCAAAmqCAlqCAAA81BqUlqCmqClqCmqCAAAAlqCAAAmqCAmqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCu0Et0Eu0EA8oJ7oJnqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCAmqCr0EmqCAmqCr0EwnQp9NmqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCu0Et0Eu0EA8oJ7oJnqCr0E0+GnqCr0E0+GAAAAnqCr0EmqCAmqCr0EmqCAmqCr0EwnQp9N6rD0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAu0EnqCr0EwnQvxKA0oBt0EpU4oFt0EAmmXlmXAA8oJA7oJmmXr6T0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAAAmqCr0EwnQvxKA0oBt0EAu0Et0EpUwgQlsPAAlqCmqCAAlqCmqCAAq9Np9NAAAAu0Et0EAAAu0Ez+GAAAs0Ex+EigCAqUAAAAAAAAAlqCAAAs0Ex+EigCAqUAAAAAAAAAlqCAAAs0Ex+EigCqUpUqUlqCAAAs0Ex+EigCqUpUqUlqCAAA+1D91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAApU4oFt0EpU4oFt0EpUw6XlmXpU4oFt0EAu0EnqCr0EwnQvxKA0oBt0EpU4oFt0EAmmXlmXAA8oJ98B9rHmmXr6T0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAAAmqCr0EwnQvxKA0oBt0EAu0Et0EA4xS3xSAAlqCmqCAAlqCmqCAAq9Np9NAAAAu0Et0EAAAu0Ez+GAAAs0Ex+EigCAqUAAAAAAAAAlqCAAAs0Ex+EigCAqUAAAAAAAAAlqCAAAs0Ex+EigCqUpUqUlqCAAAs0Ex+EigCqUpUqUlqCAAA+1D91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAApU4oFt0EpU4oFt0EpUw6XlmXpU4oFt0EAu0EnqCr0EwnQvxKA0oBt0EpU4oFt0EAmmXlmXAA8oJ98B9rHmmXr6T0oBt0EpU4oFt0EpUw6XlmXpU4oFt0EAAAmqCr0EwnQvxKA0oBt0EAu0Et0EA4xS3xSAAlqCmqCAAlqCmqCAAq9Np9NAu0EnqCr0EmqCu0EzoB0oBt0EAAAAAAAAAAAAAAAAAAAAAAAAAAAAApUAqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAAAAAAAAAApUAqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu0Et0EAAAAAAAAAAAApUAqUApUAqUApUAqUAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAApUAqUApUAqUAu0Et0EAAAAAAAAAAAApUAqUApUAqUApUAqUAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAApUAqUApUAqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAAAAAAAApUqUpUAqUlqCmqClqCmqCAAApUqU6rDjgEAqUlqCmqClqCmqCAAApUqUu0E1oD91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAAAAAAAApUqUpUAqUlqCmqClqCmqCAAApUqU6rDjgEAqUlqCmqClqCmqCAAApUqUu0E1oD91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAAAAAAAApUqUAu0EnqCr0EmqC6rDA0oBt0EAAAAAAAAAAAAAAAAAAAAAAAAAAAAApUAqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAAAAAAAAAApUAqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu0Et0EAAAAAAAAAAAApUAqUApUAqUApUAqUAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAApUAqUApUAqUAu0Et0EAAAAAAAAAAAApUAqUApUAqUApUAqUAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAApUAqUApUAqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAApUqUAAAAAApUAqUlqCmqClqCmqCAAApUqUu0E3oFAqUlqCmqClqCmqCAAApUqUu0E1oD91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAApUqUAAAAAApUAqUlqCmqClqCmqCAAApUqUu0E3oFAqUlqCmqClqCmqCAAApUqUu0E1oD91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAApUqUAAAAAAAu0EnqCr0EmqCu0EzoB0oBt0EAAAAAAAAAAAAAAAAAAAAAAAAAAAAApUAqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAAAAAAAAAApUAqUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu0Et0EAAAAAAAAAAAApUAqUApUAqUApUAqUAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAApUAqUApUAqUAu0Et0EAAAAAAAAAAAApUAqUApUAqUApUAqUAAAAAAu0Et0EAAAAAAAAAAAAAAAAAAAApUAqUApUAqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAApUqUAAAAAApUAqUlqCmqClqCmqCAAApUqU6rDjgEAqUlqCmqClqCmqCAAApUqUu0E1oD91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAApUqUAAAAAApUAqUlqCmqClqCmqCAAApUqU6rDjgEAqUlqCmqClqCmqCAAApUqUu0E1oD91D+1D91D+1D91D+1D91D+1D91D+1D91DmqCAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUqUAApUAqUApUAqUAAAAAAAAAAAAApUqUAAAAAAA"},{"$":"n","n":3389,"o":1,"s":"+DBCFGECCCCCXSAAAAACAFBCEDDABDEHYAAAAACACBCGBDBABAKFDBCFDNBCBCONBCBCYAKFDBCHBPDEDECASAAAAACAFBCEDDABDEHYAAAAACACBCGBDBABAKFDBCFDNBCBCONBCBCYAKFDBCHBPDEDECYDBKDPDDUBDECIGEDPDKDBKDPDDUBDECIKDPGNIDDODBKDPDDUBDECIGEDPDKDBKDPDDUBDECIKDPGNIDDAADBABCABCABCGFGDFAABCABCGBDEGEANKADBABCABCABCCBDSRDAABCGBDYXEEGNEEGATODDSBCEFIBCEFHPGGGAAAABBBBBBBBDBIGGGAAAABBBBBBBBDBGKIGAAAAAdGKIGAAAAAdGKIGABABABABABABBEDYDBABCABCABCGFGDFAABCABCGBDEGEANKADBABCABCABCCBDSRDAABCGBDYXEEGNEEGXEODDFBCEFIBCEFHPGGGAAAABBBBBBBBDBIGGGAAAABBBBBBBBDBGKIGAAAAAdGKIGAAAAAdGKIGABABABABABABBEDYDBABCABCABCGFGDFAABCABCGBDEGEANKADBABCABCABCCBDSRDAABCGBDYXEEGNEEGXEODDAJBCFGECCCCCAAACACAAAKBCEDDABDEHAAAAAACACBCGBDBABYNFUBCFDNBCBCONBCBCAYNFUBCHBPDEDECAAACACAAAKBCEDDABDEHAAAAAACACBCGBDBABYNFUBCFDNBCBCONBCBCAYNFUBCHBPDEDECADBKDPDDUBDECIGEDPDKDBKDPDDUBDECIKDPGNIDDODBKDPDDUBDECIGEDPDKDBKDPDDUBDECIKDPGNIDDYADBABCABCABCGFGDFAABCABCGBDEGDINKADBABCABCABCCBDSRDAABCGBDAAEEGNEEGXEODDFBCEFIBCEFHIGGRMAAANBBBBBBBDWIGGRMAAANBBBBBBBDWGKIRUAABAXGKIRUAABAXGKIRABABABABABABBEUADBABCABCABCGFGDFAABCABCGBDEGEANKADBABCABCABCCBDSRDAABCGBDYXEEGNEEGXEODDFBCEFIBCEFHIGGRMAAANBBBBBBBDWIGGRMAAANBBBBBBBDWGKIRUAABAXGKIRUAABAXGKIRABABABABABABBEUADBABCABCABCGFGDFAABCABCGBDEGEANKADBABCABCABCCBDSRDAABCGBDYXEEGNEEGXEODDOvBBCFYBABNOPKNYNOTQTSVYDMNQTKNOPSVYRShBmBAAVOXYNOXYPQXYPQXYNOXYNOXiBTUTUBHNOPKNYNOTQTSVYDMNQTKNOPSVYRShBmBAAVOXYNOXYPQXYPQXYNOXYNOXiBTUTUBHNOXYJKXYPQXYNYAAlBmBAAjBkBAAhBiBXYZYHNOXYJKXYPQXYNORSTQRSTiBAAhBgBAAHANOXYJKXYPQXYNYAAlBmBAAjBkBAAhBiBXYZYHNOXYJKXYPQXYNORSTQRSTiBAAhBgBAAHbmBAXNmBAXNmBAXNmBAXNmBAXNmBAXJiBAXJiBAXJiBAXJiBAXJiBAXJiBAXNmBAAbgBAAbYhBiBnBoBXYlBmBAXNmBAXNmBAXNmBAXISAfOSAfKYAhBKYAhBISAAROAAPYlBmBdeXYdeXYNOFQZQXYANAABADABCBMAEAAADADABCBMAEJABABABABABABBEDNmBAXNmBAXNmBAXNmBAXNmBAXNmBAXJiBAXJiBAXJiBAXJiBAXJiBAXJiBAXNmBAAbgBAAbYhBiBnBoBXYlBmBAXNmBAXNmBAXNmBAXISAfOSAfKYAhBKYAhBISAAROAAPYlBmBdeXYdeXYNOFQZQXYANAABADABCBMAEAAADADABCBMAEJABABABABABABBEDNmBAXNmBAXNmBAXNmBAXNmBAXNmBAXJiBAXJiBAXJiBAXJiBAXJiBAXJiBAXNmBAAbgBAAbYhBiBnBoBXYlBmBAXNmBAXNmBAXNmBAXISAfOSAfKYAhBKYAhBISAAROAAPYlBmBdeXYdeXYNOFQZQXYAlBOBCFGAAEDIJGJODGLGJKNOGEFGJGJIJKNOHIXgBAAPIRSHIRSJMTULMTUJIRSHIRYJONODJDIJGJODGLGJKNOGEFGJGJIJKNOHIXgBAAPIRSHIRSJMTULMTUJIRSHIRYJONODJDIRSDGTULMTUJOAAbgBAAdeAAbYNOPQJDIRSDGTULMTUJILMNGHIJYAAXYAAFDDIRSDGTULMTUJOAAbgBAAdeAAbYNOPQJDIRSDGTULMTUJILMNGHIJYAAXYAAFVgBARNgBARNgBARNgBARNgBARNgBARJeATJeATJeATJeATJeATJeATNgBAAVYAATOXYdeNObgBARNgBARNgBARNgBARPiBAXJiBAXKOAXKOAXIIAAHIAAJSfgBXYRSXYRSHIAGPMTUBfAABADABCBaAENAADADABCBaAEXABABABABABABWTUNgBARNgBARNgBARNgBARNgBARNgBARJeATJeATJeATJeATJeATJeATNgBAAVYAATOXYdeNObgBARNgBARNgBARNgBARPiBAXJiBAXKOAXKOAXIIAAHIAAJSfgBXYRSXYRSHIAGPMTUBfAABADABCBaAENAADADABCBaAEXABABABABABABWTUNgBARNgBARNgBARNgBARNgBARNgBARJeATJeATJeATJeATJeATJeATNgBAAVYAATOXYdeNObgBARNgBARNgBARNgBARPiBAXJiBAXKOAXKOAXIIAAHIAAJSfgBXYRSXYRSHIAGPMTUBfJBCFYBABKIJGJGEGLGJKNOGEFGJGJIJKNOHIXYAAHIRSHIRSJMTULMTUJIRSHIRYJONODXKIJGJGEGLGJKNOGEFGJGJIJKNOHIXYAAHIRSHIRSJMTULMTUJIRSHIRYJONODXKIRSDGTULMTUJIAAVYAAVYAAVYNIJMTKIRSDGTULMTUJILMNGHIJSAARUAAJJKIRSDGTULMTUJIAAVYAAVYAAVYNIJMTKIRSDGTULMTUJILMNGHIJSAARUAAJNYAJNYAJNYAJNYAJNYAJNYAJJSAHJSAHJSAHJSAHJSAHJSAHNYAANOAAJIRSXYHIVYAJNYAJNYAJNYAJPeATJeATKKATKGAPIIAAHIAAJSfgBXYRSXYRSHIAGPMTUJXAABADABCBSABAAADADABCBSABJABABABABABABBEDKYAJNYAJNYAJNYAJNYAJNYAJJSAHJSAHJSAHJSAHJSAHJSAHNYAANOAAJIRSXYHIVYAJNYAJNYAJNYAJPeATJeATKKATKGAPIIAAHIAAJSfgBXYRSXYRSHIAGPMTUJXAABADABCBSABAAADADABCBSABJABABABABABABBEDKYAJNYAJNYAJNYAJNYAJNYAJJSAHJSAHJSAHJSAHJSAHJSAHNYAANOAAJIRSXYHIVYAJNYAJNYAJNYAJPeATJeATKKATKGAPIIAAHIAAJSfgBXYRSXYRSHIAGPMTUJvB"},{"$":"n","n":3389,"o":1,"s":"iFBDOFGOLGDKdONMAONMDIRGDIJHSRENaNMAONMDOTIBIHIVINUJQJGHKVHMLGUZHKNGaNUJQJGHKXHMNIMNONMAONMDIRGDIJHSRENaNMAONMDOTIBIHIVINUJQJGHKVHMLGUZHKNGaNUJQJGHKXHMNIMCRQGJKHGGCPLQBKSFBHHRQGJKHGGCPLQBOHIFDBOHDRQGJKHGGCPLQBKSFBHHRQGJKHGGCPLQBOHIFDBOHNCDBOFAMVDIDCSHDOHNABAQFBQTJMDYHCLCDBOFAMVDIDCQLEEEHNCBASDFcjBEDMRKCSJHIIHKFGDGCFGDGTVIDWNMAOLEDMNCHIPBFKDULKAOJEDKNCFIRAHMBUNMAOJNFOAWTKFKNTHMBUNKDSPKHQRINQPEJYDBQFBMTFIBAUJDQJNCDCOFAQTJKDYHELADBQFBMTFIBAQJCEGHNABAUFFcjBEDMRKCUbKGKHHFGDGCFGDGTVIDWNMAOLEDMNCHIPBFKDULKAOJEDKNCFIRAHMBUNMAOJNFOAWTKFKNTHMBUNKDSPKHQRINQPEJYDBQFBMTFIBAUJDQJNCDCOFAQTJKDYHELADBQFBMTFIBAQJCEGHNABAUFFcjBEDMRKCUbKGKTNABDOFGOLGDKNCNOBSPKBUTGBGHHQRELINMAONMDOTIBIHIVIECJiBLGFKVHKLGUXJKLGIECJiBLGHMXJMLIKNCNOBSPKBUTGBGHHQRELINMAONMDOTIBIHIVIECJiBLGFKVHKLGUXJKLGIECJiBLGHMXJMLIKNRQGJKHGGCPLQBKSFBHHRQGJKHGGCPLQBOHIFDBOHDRQGJKHGGCPLQBKSFBHHRQGJKHGGCPLQBOHIFDBOHEADBQFBMTFIBAUJDQJNCDCOFAQTJKDSBELADBQFBMTFIBAQJCEGHNABAUFFMTEDMRKCUbKGKHHFGDGCFGDGTFKDEFMAOTEDMNCHKNMFIDEDMBQTEDKNCFIPOHMBEAMAMHLFOAGFKFINPHMBENKDSPKHQRINQPEGIDBQFBMTFIBAUJDQJNCDCOFAQTJKDYHELADBQFBMTFIBAQJCEGHNABAUFFelBEDMRKCUbKGKHHFGDGCFGDGTFKDEFMAOTEDMNCHKNMFIDEDMBQTEDKNCFIPOHMBEAMAMHLFOAGFKFINPHMBENKDSPKHQRINQPEGIDBQFBMTFIBAUJDQJNCDCOFAQTJKDYHELADBQFBMTFIBAQJCEGHNABAUFFelBEDMRKCUbKGKTDADDQMIJEVADGGGDIBBJGFCBCBEHGGAFKDGJGNMCHFAJQGALOCBNMBDPKAAJQGALWBCLIKTHADGGGDIBBJGFCBCBEHGGAFKDGJGNMCHFAJQGALOCBNMBDPKAAJQGALWBCLIKTHAJQIBLOCBNMACAFRSGAJOGBLMNKHCDHAJQIBLOCBNMAFJEFEFMAOGBLKEFENHAJQIBLOCBNMACAFRSGAJOGBLMNKHCDHAJQIBLOCBNMAFJEFEFMAOGBLKEFEfSGPEQGTEOCVAMAXASGPEQGTGMCVCKAXCQGPGOGTGMCVCKAXASGAFOGDFEVSROPKRSGPEQGTEOCVAMAXOEIXaCGZUEEdQCCfOEIACAEBCEXUJGPKNOJQEACIFANKKXFIJIDOJQNMFMNFILIDOJQNMFMTLKFSNKJSTILQPCJASGPEQGTEOCVAMAXASGPEQGTGMCVCKAXCQGPGOGTGMCVCKAXASGAFOGDFEVSROPKRSGPEQGTEOCVAMAXOEIXaCGZUEEdQCCfOEIACAEBCEXUJGPKNOJQEACIFANKKXFIJIDOJQNMFMNFILIDOJQNMFMTLKFSNKJSTILQPCJASGPEQGTEOCVAMAXASGPEQGTGMCVCKAXCQGPGOGTGMCVCKAXASGAFOGDFEVSROPKRSGPEQGTEOCVAMAXOEIXaCGZUEEdQCCfOEIACAEBCEXUJGPKNOJQEACIFANKBnBcDDQAKJGNDAEIACCEHDAADGFEDAEIDBEEDBAHICHBDDKKDHKGDLKAFLGCDDKKDHOGBHEIVADAEIACCEHDAADGFEDAEIDBEEDBAHICHBDDKKDHKGDLKAFLGCDDKKDHOGBHEIVADDKMDJMEDLKCDAHJOGAFKGBHEFEBBHADDKMDJMEDLKCJFAAFCGGIGDDEEFGRADDKMDJMEDLKCDAHJOGAFKGBHEFEBBHADDKMDJMEDLKCJFAAFCGGIGDDEEFGbOGLEMGPEKCRAIATAOGLEMGPGIETCIAVCMINGMGRGIETCIAVAOGAAGGDADNMLIJCJOGLEMGPEKCRAIATBQGPGOGTUBCVQDAXOBIBKDEBGATQFCLGHIFMIDGCADJIIjBHKJGBOLSNUFOXHKLIDOLSNUDMdLKFSNIHQRILOCNGAOGLEMGPEKCRAIATAOGLEMGPGIETCIAVCMINGMGRGIETCIAVAOGAAGGDADNMLIJCJOGLEMGPEKCRAIATBQGPGOGTUBCVQDAXOBIBKDEBGATQFCLGHIFMIDGCADJIIjBHKJGBOLSNUFOXHKLIDOLSNUDMdLKFSNIHQRILOCNGAOGLEMGPEKCRAIATAOGLEMGPGIETCIAVCMINGMGRGIETCIAVAOGAAGGDADNMLIJCJOGLEMGPEKCRAIATBQGPGOGTUBCVQDAXOBIBKDEBGATQFCLGHIFMIDGCADJIDjBIBDSKIJCDDAEIFICEHDAADGFEDAEIDBECBBAHCCHEDDKKDHKGDLKAFLGCDDKKDHOGBHEIdIDAEIFICEHDAADGFEDAEIDBECBBAHCCHEDDKKDHKGDLKAFLGCDDKKDHOGBHEIdIDDKMDJMEDLKCJCHFIIBAGGBDEFACFLIDDKMDJMEDLKCJFABDCGGEGDACCDCTIDDKMDJMEDLKCJCHFIIBAGGBDEFACFLIDDKMDJMEDLKCJFABDCGGEGDACCDCVIIHEIEJEECLACCPAIIHEIEJGAELCBCNCEIFGEGJGAELCBCNAIIBGAEBGHJIHCDBFIIHEIEJEECLACCPBMIPIMGRUFETQJCTOBIBKDEBGATQFCLGJKFMIDGCADJICdHKJGBOLSNQFINHIJIDOLSNQFITLKFSNIHQRILOPEJQIIHEIEJEECLACCPAIIHEIEJGAELCBCNCEIFGEGJGAELCBCNAIIBGAEBGHJIHCDBFIIHEIEJEECLACCPBMIPIMGRUFETQJCTOBIBKDEBGATQFCLGJKFMIDGCADJICdHKJGBOLSNQFINHIJIDOLSNQFITLKFSNIHQRILOPEJQIIHEIEJEECLACCPAIIHEIEJGAELCBCNCEIFGEGJGAELCBCNAIIBGAEBGHJIHCDBFIIHEIEJEECLACCPBMIPIMGRUFETQJCTOBIBKDEBGATQFCLGJKFMIDGCADJIJlB"}]}}]}}]})/*END FULL*/;
+  const SEATS = { windquintet: WIND_SEATS, brassquintet: BRASS_SEATS };
+  const PLAYERS = {
+    flute: ['Flute', 'flute', -0.60], oboe: ['Oboe', 'oboe', -0.28], clarinet: ['Clarinet', 'clarinet', 0.00], bassoon: ['Bassoon', 'bassoon', 0.60],
+    tp1: ['Trumpet I', 'trumpet', -0.62], tp2: ['Trumpet II', 'trumpet', -0.30], tuba: ['Tuba', 'tuba', 0.00], trombone: ['Trombone', 'trombone', 0.62],
+  };
+  const build = group => FULL[group].map(s => buildEnsemble(s.meta, s.parts.map(({ part, notes }) => {
+    const [role, kind, pan] = part === 'horn' ? ['Horn', 'horn', group === 'windquintet' ? 0.32 : 0.30] : PLAYERS[part];
+    return { id: part, role, kind, seat: SEATS[group][part], pan, data: { notes, duration: s.duration } };
+  })));
+  const windquintet = build('windquintet'), brassquintet = build('brassquintet');
 
   Object.assign(window.ENSEMBLE_SONGS, { windquintet, brassquintet });
 })();

@@ -35,22 +35,22 @@ into a full hand mesh, and it does not use volumetric skin simulation.
 
 Verification:
 
-- `node violin-skin-test.cjs`: four closed connected components, consistent
+- Skin checks (now `node tests/hand-mesh-test.cjs`): four closed connected components, consistent
   winding, no open edges, unit normals, finite coordinates, unchanged input
   skeleton, and reused typed arrays across 303 poses from all three pieces.
   4,500 drawn frames allocate one GPU buffer once, then make 4,499 updates to
   the same buffer using the same upload array.
-- `node violin-left-hand-test.cjs`: sounding contact, fixed bones and roots,
+- `node tests/violin-left-hand-test.cjs`: sounding contact, fixed bones and roots,
   continuous wrist, unchanged head/right arm/right hand, and sampled rendered
   vertices against body, fingerboard and neck, with the existing 1 mm limit.
   This is a sampled vertex check, not a proof against every triangle collision.
-- `NODE_PATH=… node violin-skin-browser-test.cjs`: 75 seconds of actual shell
+- `NODE_PATH=… node tests/violin-skin-browser-test.cjs`: 75 seconds of actual shell
   playback in Chromium/SwiftShader, stable GPU buffer count, no runtime fitting,
   no WebGL/page errors; switches among all violin pieces and all four instruments.
   This checks playback progression and resource reuse; it is not an auditory
   comparison or an FPS measurement on the reported device.
-- `node geometry-test.cjs` preserves the face draw-data fingerprints;
-  `node bow-hold-test.cjs` checks the right-hand grips. Local integration checks
+- `node tests/geometry-test.cjs` preserves the face draw-data fingerprints;
+  `node tests/bow-hold-test.cjs` checks the right-hand grips. Local integration checks
   cover module loading, drawing and instrument/song selection. The upstream
   repository byte comparisons require separate checkouts unavailable here.
 

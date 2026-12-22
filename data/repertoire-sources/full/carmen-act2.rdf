@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Entr'acte</mp:title>
+    <mp:composer>BizetG</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Piano</mp:for>
+    <mp:date>1874</mp:date>
+    <mp:style>Romantic</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Schirmer, 1895</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 2.5</mp:licence>
+
+    <mp:lyFile>actii.ly</mp:lyFile>
+    <mp:midFile>actii.mid</mp:midFile>
+    <mp:psFileA4>actii-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>actii-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>actii-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>actii-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>actii-preview.png</mp:pngFile>
+    <mp:pngHeight>122</mp:pngHeight>
+    <mp:pngWidth>506</mp:pngWidth>
+
+    <mp:id>Mutopia-2006/01/05-649</mp:id>
+    <mp:maintainer>Alex O'S</mp:maintainer>
+    <mp:maintainerEmail>erichstroheim@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb/>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.6.4.3</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

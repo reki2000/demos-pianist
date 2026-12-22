@@ -22,7 +22,7 @@ uses the same continuous string-crossing geometry as the hand instead of a
 rounded string index. Violin cached poses rebuild the grip after interpolation.
 Face meshes and face drawing passes are unchanged.
 
-`node bow-hold-test.cjs` covers all seven pieces at 707 poses: five digits,
+`node tests/bow-hold-test.cjs` covers all seven pieces at 707 poses: five digits,
 15 phalange segments, constant bone lengths, contact with the actual frog/stick
 surface, instrument-specific pinky placement and connected, unstretched arms.
 Maximum contact discrepancy is 0.5 mm at the ferrule's additional metal width;

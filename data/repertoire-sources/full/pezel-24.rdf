@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Sonata 24</mp:title>
+    <mp:composer>PezeliusJ</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Brass Ensemble</mp:for>
+    <mp:date/>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Frommann, Leipzig 1670</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>PezeliusJ-sonata24.ly</mp:lyFile>
+    <mp:midFile>PezeliusJ-sonata24.mid</mp:midFile>
+    <mp:psFileA4>PezeliusJ-sonata24-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>PezeliusJ-sonata24-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>PezeliusJ-sonata24-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>PezeliusJ-sonata24-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>PezeliusJ-sonata24-preview.png</mp:pngFile>
+    <mp:pngHeight>163</mp:pngHeight>
+    <mp:pngWidth>568</mp:pngWidth>
+
+    <mp:id>Mutopia-2013/03/23-1648</mp:id>
+    <mp:maintainer>U. Weigelt</mp:maintainer>
+    <mp:maintainerEmail/>
+    <mp:maintainerWeb/>
+    <mp:moreInfo>edited by U. Weigelt</mp:moreInfo>
+    <mp:lilypondVersion>2.16.1</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

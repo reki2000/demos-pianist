@@ -19,6 +19,106 @@
       "shots": 12,
       "cycleSeconds": 73,
       "projectedFrames": 144
+    },
+    "viola": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "flute": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "oboe": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "clarinet": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "trumpet": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "horn": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
+    },
+    "trombone": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "harp": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "bass": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "percussion": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "quartet": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "ensemble": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "bassoon": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
+    },
+    "tuba": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "saxophone": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
+    },
+    "windquintet": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
+    },
+    "brassquintet": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
+    },
+    "drums": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
+    },
+    "fusion": {
+      "shots": 12,
+      "cycleSeconds": 73,
+      "projectedFrames": 144
+    },
+    "jazzquartet": {
+      "shots": 12,
+      "cycleSeconds": 72,
+      "projectedFrames": 144
     }
   },
   "handTracking": true,

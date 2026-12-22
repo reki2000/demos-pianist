@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Pictures at an Exhibition</mp:title>
+    <mp:composer>MussorgskyM</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Piano</mp:for>
+    <mp:date>1874</mp:date>
+    <mp:style>Romantic</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Pavel Lamm</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 4.0</mp:licence>
+
+    <mp:lyFile>pictures-at-an-exhibition-lys.zip</mp:lyFile>
+    <mp:midFile>pictures-at-an-exhibition-mids.zip</mp:midFile>
+    <mp:psFileA4>pictures-at-an-exhibition-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>pictures-at-an-exhibition-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>pictures-at-an-exhibition-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>pictures-at-an-exhibition-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>pictures-at-an-exhibition-preview.svg</mp:pngFile>
+    <mp:pngHeight>0</mp:pngHeight>
+    <mp:pngWidth>0</mp:pngWidth>
+
+    <mp:id>Mutopia-2016/12/31-475</mp:id>
+    <mp:maintainer>Knute Snortum</mp:maintainer>
+    <mp:maintainerEmail>knute (at) snortum (dot) net</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.musicwithknute.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.18.2</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

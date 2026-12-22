@@ -5660,8 +5660,33 @@ window.CelloMotion = (() => {
   const packPose = p => { const view = cacheView(p), schema = cacheTree(view), n = [], s = []; cacheFlat(schema, view, n, s); return { schema, frame: { n, s } }; };
   let POSE_CACHE = null;
   const setPoseCache = cache => { POSE_CACHE = cache && cache.version === 1 ? cache : null; return !!POSE_CACHE; };
+  // pack-cello-poses.cjs stores each of the `width` channels on its own: an
+  // order digit (0 raw, 1 first, 2 second difference) and then base64 VLQ
+  // tokens, even = a zigzag value in steps of entry.qv[entry.q[k]], odd = a
+  // run of zeros.
+  const VLQ = []; for (let i = 0; i < 64; i++) VLQ['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.charCodeAt(i)] = i;
+  const cacheChannel = (s, n, put) => {
+    const order = +s[0]; let p = 1, i = 0, a = 0, b = 0;
+    while (i < n) {
+      let u = 0, m = 1, c;
+      do { c = VLQ[s.charCodeAt(p++)]; u += (c & 31) * m; m *= 32; } while (c & 32);
+      let run = 1, r = 0;
+      if (u % 2) { run = (u - 1) / 2; } else { const z = u / 2; r = z % 2 ? -(z + 1) / 2 : z / 2; }
+      for (; run > 0 && i < n; run--, i++) {
+        const v = order === 0 || i === 0 ? r : order === 1 || i === 1 ? a + r : 2 * a - b + r;
+        b = a; a = v; put(i, v);
+      }
+    }
+  };
   const cacheData = entry => {
     if (entry._numbers) return entry._numbers;
+    if (entry.c) {
+      const W = entry.width, N = entry.frames, out = new Float32Array(W * N);
+      entry.c.forEach((s, k) => { const q = entry.qv[entry.q[k]]; cacheChannel(s, N, (i, v) => { out[i * W + k] = v * q; }); });
+      entry.strings = new Array(N);
+      cacheChannel(entry.si, N, (i, v) => { entry.strings[i] = entry.sd[v]; });
+      return entry._numbers = out;
+    }
     let bin = '';
     if (typeof atob === 'function') bin = atob(entry.data);
     else if (typeof Buffer !== 'undefined') bin = Buffer.from(entry.data, 'base64').toString('binary');
@@ -5674,7 +5699,10 @@ window.CelloMotion = (() => {
   // This is a two-bone construction, with no iterative fit on the render clock.
   function restoreCachedDigits(p){
     const restore=(digit,L)=>{
-      const B=digit.points[0],T=digit.cap,l1=L[0],l2=L[1],l3=L[2]-digit.capR,d=sub(T,B),distance=Math.hypot(...d),axis=norm(d);
+      const B=digit.points[0],l1=L[0],l2=L[1],l3=L[2]-digit.capR,d=sub(digit.cap,B),axis=norm(d);
+      // A tip a few µm beyond the straight chain's reach (cache rounding)
+      // would stretch the proximal bone; pull the cap back onto the reach.
+      const reach=l1+l2+l3-1e-9,far=Math.hypot(...d)>reach,distance=far?reach:Math.hypot(...d),T=far?add(B,mul(axis,reach)):digit.cap;
       const s2=norm(sub(digit.points[2],digit.points[1])),s3=norm(sub(T,digit.points[2]));
       let virtual=Math.sqrt(l2*l2+l3*l3+2*l2*l3*clamp(dot(s2,s3),-1,1));
       virtual=clamp(virtual,Math.max(Math.abs(l2-l3),Math.abs(distance-l1)+1e-10),Math.min(l2+l3,distance+l1-1e-10));
@@ -5697,7 +5725,7 @@ window.CelloMotion = (() => {
   }
   const poseCached = (song, t) => {
     const entry = POSE_CACHE && POSE_CACHE.solvers && POSE_CACHE.solvers[HAND_SOLVER] && POSE_CACHE.solvers[HAND_SOLVER][song.id];
-    if (!entry || !entry.data || !entry.frames) return null;
+    if (!entry || !(entry.data || entry.c) || !entry.frames) return null;
     const data = cacheData(entry); if (!data) return null;
     const x = clamp(t, 0, entry.duration), q = x / entry.step, i = Math.min(entry.frames - 1, Math.floor(q)), j = Math.min(entry.frames - 1, i + 1), u = Math.min(1, q - i);
     const a0 = i * entry.width, b0 = j * entry.width, n = new Array(entry.width);
@@ -5725,9 +5753,8 @@ window.CelloMotion = (() => {
   };
 
   // ---- drawing ----
-  const SKIN = [0.76, 0.57, 0.45], SKIN_L = [0.82, 0.64, 0.51], SUIT = [0.050, 0.052, 0.064],
-    SHIRT = [0.85, 0.84, 0.81], HAIR = [0.075, 0.058, 0.05], WOOD = [0.16, 0.10, 0.06],
-    LASH = [0.20, 0.12, 0.10], LIP1 = [0.62, 0.38, 0.33], LIP2 = [0.70, 0.48, 0.40];
+  const SKIN = [0.74, 0.55, 0.43], SKIN_L = [0.80, 0.62, 0.50], SUIT = [0.050, 0.052, 0.064],
+    SHIRT = [0.85, 0.84, 0.81], HAIR = [0.07, 0.055, 0.048], WOOD = [0.16, 0.10, 0.06];
 
   function drawFigure(R, p, opts) {
     const female = !!opts?.female;
@@ -5740,28 +5767,29 @@ window.CelloMotion = (() => {
     for (const sx of [-1, 1]) {
       R.segment([sx * 0.20, 0.44, 0.30], [sx * 0.20, 0.0, 0.30], 0.02, WOOD, 'limb');
       const hip = [sx * 0.105, 0.53, 0.10], knee = [sx * 0.225, 0.475, -0.315], ankle = [sx * 0.235, 0.045, -0.20];
-      R.segment(hip, knee, female ? 0.068 : 0.060, attire, 'limb');
-      R.ball(knee, [female ? 0.060 : 0.052, female ? 0.060 : 0.052, female ? 0.060 : 0.052], attire);
-      R.segment(knee, ankle, female ? 0.058 : 0.046, attire, 'limb');
+      const r = 0.072;
+      R.segment(hip, knee, r, attire, 'bodyLimb');
+      R.ball(knee, [r * 0.99, r * 0.99, r * 0.99], attire);
+      if (female) window.BowHand.drape(R, knee, ankle, r, attire);
+      else R.segment(knee, ankle, 0.060, attire, 'bodyLimb');
       R.piece('shoe', add(ankle, [0, -0.012, -0.045]), [female ? 0.054 : 0.068, female ? 0.036 : 0.042, female ? 0.130 : 0.140], [0.02, 0.02, 0.025]);
     }
     // Torso, neck, head (realistic ~7.8-head adult proportions).
     const lean = p.sway.lean;
-    R.piece('torso', [0, 0.58, 0.095], [female ? 0.158 : 0.168, 0.105, 0.115], attire);
+    R.piece('torso', [0, 0.58, 0.095], [female ? 0.130 : 0.142, 0.105, female ? 0.102 : 0.110], attire);
     R.piece('jacket', [0, 0.875, 0.085], [female ? 0.172 : 0.194, 0.258, female ? 0.122 : 0.134], attire, lean, 0, -p.sway.turn); // z-turn negated: planning frame is X-mirrored
+    for (const arm of [p.leftArm, p.rightArm]) R.segment([Math.sign(arm.shoulder[0]) * 0.08, 1.075, 0.07], arm.shoulder, 0.045, attire, 'bodyLimb');
     const headC = [-0.012, 1.295 + p.sway.breath, 0.048], HX = 0.38, HY = Math.PI, HZ = 0.06;
     const CHS = female ? [0.074, 0.102, 0.086] : [0.078, 0.106, 0.090], CFS = [CHS[0] / 0.112, CHS[1] / 0.148, CHS[2] / 0.128];
     const cs = q => [q[0] * CFS[0], q[1] * CFS[1], q[2] * CFS[2]];
-    R.segment([0, 1.130, 0.070], [headC[0], headC[1] - 0.042, headC[2] + 0.008], female ? 0.034 : 0.038, SKIN);
-    if (!female) R.segment([0, 1.130, 0.070], [0, 1.162, 0.064], 0.042, SHIRT);
-    else {
+    window.Figure.neck(R, [0, 1.130, 0.070], [headC[0], headC[1] - 0.042, headC[2] + 0.008], { female, attire, shirt: SHIRT, skin: SKIN });
+    if (female) {
       for (let i = -3; i <= 3; i++) {
         const a = i * 0.28;
         R.ball([Math.sin(a) * 0.054, 1.148 - Math.cos(a) * 0.012, 0.056 - 0.054 * Math.cos(a)], [0.0055, 0.0055, 0.0055], pearl, 0.6);
       }
     }
-    R.setFaceDetail?.(true);
-R.piece('head', headC, CHS, SKIN, HX, HY, HZ);
+    // Same rotation order as R.piece: x, then y, then z.
     const headPoint = q => {
       const s = cs(q);
       const cx = Math.cos(HX), sx = Math.sin(HX), cy = Math.cos(HY), sy = Math.sin(HY), cz = Math.cos(HZ), sz = Math.sin(HZ);
@@ -5769,25 +5797,7 @@ R.piece('head', headC, CHS, SKIN, HX, HY, HZ);
       const x2 = s[0] * cy + z1 * sy, z2 = -s[0] * sy + z1 * cy;
       return [headC[0] + x2 * cz - y1 * sz, headC[1] + x2 * sz + y1 * cz, headC[2] + z2];
     };
-    R.piece('hair', headPoint([0, 0.004, 0]), cs([0.117, 0.148, 0.133]), hairCol, HX, HY, HZ);
-    if (female) {
-      R.ball(headPoint([0, -0.022, -0.135]), cs([0.054, 0.052, 0.048]), hairCol);
-      for (const s of [-1, 1]) {
-        R.segment(headPoint([s * 0.098, 0.025, -0.020]), headPoint([s * 0.096, -0.135, -0.025]), 0.020, hairCol);
-        R.ball(headPoint([s * 0.112, -0.036, -0.005]), [0.0055, 0.0055, 0.0055], pearl, 0.7);
-      }
-    }
-    R.piece('nose', headPoint([0, -0.012, 0.122]), cs([0.016, 0.034, 0.02]), SKIN_L, HX, HY, HZ);
-    for (const s of [-1, 1]) {
-      const ex = s * 0.04, lid = 0.012;
-      R.segment(headPoint([ex - 0.017, lid + 0.002, 0.113]), headPoint([ex, lid - 0.003, 0.12]), 0.0018, LASH);
-      R.segment(headPoint([ex, lid - 0.003, 0.12]), headPoint([ex + 0.017, lid + 0.001, 0.114]), 0.0018, LASH);
-      R.segment(headPoint([ex - 0.020, 0.040, 0.118]), headPoint([ex + 0.018, 0.043, 0.118]), 0.0024, HAIR);
-      R.piece('joint', headPoint([s * 0.109, -0.008, -0.008]), cs([0.012, 0.03, 0.022]), SKIN, HX, HY, HZ);
-    }
-    R.segment(headPoint([-0.02, -0.074, 0.113]), headPoint([0.02, -0.074, 0.113]), 0.0032, LIP1);
-    R.segment(headPoint([-0.012, -0.083, 0.11]), headPoint([0.012, -0.083, 0.11]), 0.0026, LIP2);
-R.setFaceDetail?.(false);
+    window.PerformerFace?.draw(R, { point: headPoint, size: CHS, rot: [HX, HY, HZ], skin: SKIN_L, hair: hairCol, female });
     // Arms. Both forearms end at their wrist joints; only the
     // right keeps a wrist ball (the bow hand's mass) -- the left
     // wrist is the palm assembly's proximal end, drawn below.
@@ -5802,7 +5812,7 @@ R.setFaceDetail?.(false);
     // chains below (extensions 0.22x segment length; joint balls
     // sized by the no-bulge rule there, see drawChain).
     const leftHand={basis:p.hand.frame?[p.hand.frame.x,p.hand.frame.y,p.hand.frame.z]:[M.v,M.u,M.n]};
-    window.BowHand.drawArm(R,p.rightArm,p.bowHand,{suit:attire,skin:SKIN,shirt:female?attire:SHIRT});
+    window.BowHand.sleeve(R,p.rightArm,p.bowHand,{suit:attire,skin:SKIN,shirt:female?attire:SHIRT});
     // Whole-wrist/forearm vibrato rock along the cello fingerboard axis M.u on stopped notes
     let vibFrame = null;
     if (p.hand.model === 'natural' && p.sounding && p.sounding.length && R.withTransform) {
@@ -5822,12 +5832,12 @@ R.setFaceDetail?.(false);
       const rW = [vibFrame.U[0] * p.leftArm.wrist[0] + vibFrame.V[0] * p.leftArm.wrist[1] + vibFrame.W[0] * p.leftArm.wrist[2] + vibFrame.O[0],
                   vibFrame.U[1] * p.leftArm.wrist[0] + vibFrame.V[1] * p.leftArm.wrist[1] + vibFrame.W[1] * p.leftArm.wrist[2] + vibFrame.O[1],
                   vibFrame.U[2] * p.leftArm.wrist[0] + vibFrame.V[2] * p.leftArm.wrist[1] + vibFrame.W[2] * p.leftArm.wrist[2] + vibFrame.O[2]];
-      window.BowHand.drawArm(R, { ...p.leftArm, wrist: rW }, leftHand, { suit: attire, skin: SKIN, shirt: female ? attire : SHIRT });
+      window.BowHand.sleeve(R, { ...p.leftArm, wrist: rW }, leftHand, { suit: attire, skin: SKIN, shirt: female ? attire : SHIRT });
       R.withTransform(vibFrame, () => drawNaturalHand(R, p));
       drawBowHand(R, p);
       return;
     }
-    window.BowHand.drawArm(R,p.leftArm,leftHand,{suit:attire,skin:SKIN,shirt:female?attire:SHIRT});
+    window.BowHand.sleeve(R,p.leftArm,leftHand,{suit:attire,skin:SKIN,shirt:female?attire:SHIRT});
     if (p.hand.model === 'natural') { drawNaturalHand(R, p); drawBowHand(R, p); return; }
     const pm = p.hand.palm, cp = p.hand.carpus;
     // The carpus is drawn 1.15x its pose radii so the wrist/palm
@@ -5930,7 +5940,7 @@ R.setFaceDetail?.(false);
     const f=p.hand.frame,D=window.BowHand.dimensions;
     const fingers=[1,2,3,4].map((key,i)=>({points:[...p.fingers[key].points.slice(0,3),p.fingers[key].cap],radii:FINGER_R[key],rounded:true}));
     return {basis:[mul(f.x,-1),f.y,f.z],palmPos:p.hand.masses.palm.centre,palmScale:p.hand.masses.palm.radii,
-      wrist:p.hand.wrist,fingers,thumbRadii:THUMB_R,thumb:[...p.thumb.points.slice(0,3),p.thumb.cap],thenarCover:true};
+      wrist:p.hand.wrist,fingers,pads:[p.thumb.capR,...[1,2,3,4].map(k=>p.fingers[k].capR)],thumbRadii:THUMB_R,thumb:[...p.thumb.points.slice(0,3),p.thumb.cap],thenarCover:true};
   }
   function conformHandSurface(positions){
     const h=1e-5;
@@ -5945,10 +5955,9 @@ R.setFaceDetail?.(false);
     }
   }
   function drawNaturalHand(R,p,colOf){
-    let state=handSkins.get(R);if(!state){state=window.ViolinFingerSkin.create(false,true,true,true);
-      state.thumb.radii=window.BowHand.dimensions.thumbRadii;state.thumb.skinBaseT=.95;handSkins.set(R,state);}
+    let state=handSkins.get(R);if(!state){state=window.HandMesh.create();handSkins.set(R,state);}
     const H=surfaceHand(p);
-    R.dynamicMesh('cello-left-hand',window.ViolinFingerSkin.update(state,H,undefined,conformHandSurface),colOf?colOf('palm'):SKIN);
+    R.dynamicMesh('cello-left-hand',window.HandMesh.update(state,H,conformHandSurface),colOf?colOf('palm'):SKIN);
   }
 
   function drawPose(R, p, opts = {}) {

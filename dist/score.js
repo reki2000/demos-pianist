@@ -172,7 +172,58 @@ function clefsOf(s){let hit=clefCache.get(s);if(hit)return hit;
   if(mx>40)cur='treble';else if(mx<=36)cur='bass';
   clefOf.set(cl,cur);if(cur!==prev)starts.add(cl);prev=cur}
  let out={clefOf,starts};clefCache.set(s,out);return out}
-function render(canvas,s,t){let c=canvas.getContext('2d');if(!c)return;let w=canvas.clientWidth||900,h=canvas.clientHeight||180,d=Math.min(window.devicePixelRatio||1,2);if(canvas.width!==w*d||canvas.height!==h*d){canvas.width=w*d;canvas.height=h*d}c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);c.fillStyle='#17191c';c.fillRect(0,0,w,h);let current=beatAt(s,t),px=w<600?49:66,key=keyAt(s,current),keyCount=Math.min(7,Math.abs(key.fifths||0)),
+// Vertical ink range of the whole piece, relative to the top staff line, with
+// the same geometry render() draws: ledger-line heads, accidentals, 8va/8vb
+// labels, stems and beams. render() shifts (and if need be scales) the strip
+// by it, so nothing is cut off at the panel edges.
+const extentCache=new WeakMap();
+function extentsOf(s,px){let per=extentCache.get(s);if(!per)extentCache.set(s,per=new Map());let hit=per.get(px);if(hit)return hit;
+ let m=model(s),{clefOf}=clefsOf(s),lo=-24,hi=132;// bar numbers and playhead; fingering row under the lower staff
+ let add=(a,b=a)=>{lo=Math.min(lo,a);hi=Math.max(hi,b)};
+ // Stems and beams follow render(): the natural direction, unless that would
+ // run into the other staff's ink, when render() turns it away (up on the upper
+ // staff, down on the lower one).
+ const at=new Map(),sm=spaceMap(s,px),ink=[new Map(),new Map()],items=[];
+ const near=(x0,x1,fn)=>{for(let k=Math.floor(x0/128);k<=Math.floor(x1/128);k++)fn(k)};
+ const mark=(hand,b)=>near(b[0],b[1],k=>{let l=ink[hand].get(k);if(!l)ink[hand].set(k,l=[]);l.push(b)});
+ const hits=(hand,[x0,x1,top,bot])=>{let found=false;near(x0,x1,k=>{found||=(ink[hand].get(k)||[]).some(b=>x0<b[1]&&b[0]<x1&&top<b[3]&&b[2]<bot)});return found};
+ for(const cl of m.clusters){const hand=cl.notes[0].n[4],base=hand?72:0,ref=hand?(clefOf.get(cl)==='treble'?37:25):37,
+   whole=!hand&&Math.min(...cl.notes.map(e=>e.spelling.diatonic))<30?-1:0,x=sm.at(cl.beat);
+  const ys=cl.notes.map(e=>{let y=base+28-(e.spelling.diatonic-ref)*3.5,shift=whole||(hand?0:y<base-38?1:y>base+66?-1:0);y+=24.5*shift;
+   add(y-(e.spelling.accidental?10:4),y+(e.spelling.accidental?9:4));if(shift>0)add(y-18);else if(shift<0)add(y+18);return y});
+  for(const y of ys)mark(hand,[x-4.8,x+4.8,y-3.5,y+3.5]);
+  at.set(cl,{x,ys,base,flags:cl.flags,centre:ys.reduce((a,y)=>a+(base+28-y)/3.5+ref,0)/ys.length});
+  if(!cl.beam&&cl.value<3.6)items.push({hand,up:upOf([{ys,base}]),box(up){const edge=up?Math.min(...ys):Math.max(...ys);let tip=edge+(up?-24.5:24.5);
+   if(up&&edge>base+14)tip=Math.min(tip,base+14);if(!up&&edge<base+14)tip=Math.max(tip,base+14);
+   const stem=x+(up?4:-4),span=cl.flags?16+5*(cl.flags-1):0;return[stem,cl.flags?stem+8:stem+.1,up?tip:tip-span,up?tip+span:tip]}})
+ }
+ for(const beam of m.beams){const p=beam.clusters.map(cl=>at.get(cl));if(p.some(q=>!q))continue;
+  const first=p[0],last=p.at(-1),steps=Math.round(last.centre-first.centre),rise=[0,.25,.5,.75,1,1.25,1.5][Math.min(6,Math.abs(steps))]*7,
+   slope=steps===0?0:-Math.sign(steps)*rise/Math.max(1,last.x-first.x),thick=(Math.max(...p.map(g=>g.flags))-1)*5.25+3.5;
+  items.push({hand:beam.clusters[0].notes[0].n[4],up:upOf(p),box(up){
+   let cut=up?Infinity:-Infinity;for(const g of p){const v=(up?Math.min(...g.ys)-28:Math.max(...g.ys)+28)-slope*(g.x-first.x);cut=up?Math.min(cut,v):Math.max(cut,v)}
+   for(const g of p){const edge=up?Math.min(...g.ys):Math.max(...g.ys),len=up?edge-(cut+slope*(g.x-first.x)):cut+slope*(g.x-first.x)-edge;if(len<17.5)cut+=up?len-17.5:17.5-len}
+   cut=(up?Math.floor(cut/1.75):Math.ceil(cut/1.75))*1.75;
+   const yA=cut,yB=cut+slope*(last.x-first.x),off=up?4:-4;
+   return[first.x+off,last.x+off+.1,up?Math.min(yA,yB):Math.min(yA,yB)-thick,up?Math.max(yA,yB)+thick:Math.max(yA,yB)]}})
+ }
+ for(const it of items){it.ink=it.box(it.up);mark(it.hand,it.ink)}
+ for(const it of items){const unsafe=it.hand===0?!it.up:it.up,b=unsafe&&hits(1-it.hand,it.ink)?it.box(it.hand===0):it.ink;add(b[2],b[3])}
+ hit={lo:lo-4,hi:hi+4};per.set(px,hit);return hit}
+function upOf(parts){let ys=parts.flatMap(p=>p.ys.map(y=>y-p.base-14)),above=ys.filter(y=>y<0).length,below=ys.length-above;
+ if(above!==below)return below>above;return ys.reduce((a,y)=>Math.abs(y)>Math.abs(a)?y:a)>0}
+const views=new WeakMap(); // canvas -> geometry of the last render
+// timeAt(song, beat) reads the tempo map; timeAt(canvas, clientX) gives the song
+// time under that x position in the canvas' last render (null if outside).
+function scoreTimeAt(a,b){if(!a||typeof a.getContext!=='function')return timeAt(a,b);
+ const v=views.get(a);if(!v)return null;const rect=a.getBoundingClientRect(),x=(b-rect.left)*(rect.width?v.width/rect.width:1);
+ if(!(x>=v.left&&x<=v.width))return null;const beat=v.sm.beatAt(v.Xc+x/v.fit-v.cursor);
+ return Math.max(0,Math.min(v.duration,timeAt(v.song,beat)))}
+function render(canvas,s,t){let c=canvas.getContext('2d');if(!c)return;let w=canvas.clientWidth||900,h=canvas.clientHeight||180,d=Math.min(window.devicePixelRatio||1,2);if(canvas.width!==w*d||canvas.height!==h*d){canvas.width=w*d;canvas.height=h*d}c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);c.fillStyle='#17191c';c.fillRect(0,0,w,h);
+const fullWidth=w,ext=extentsOf(s,w<600?49:66),fit=Math.min(1,(h-4)/(ext.hi-ext.lo));w/=fit;h/=fit;
+const ty=Math.max(2-(42+ext.lo),Math.min(0,h-2-(42+ext.hi)));
+if(fit!==1||ty)c.setTransform(d*fit,0,0,d*fit,0,d*fit*ty);
+let current=beatAt(s,t),px=w<600?49:66,key=keyAt(s,current),keyCount=Math.min(7,Math.abs(key.fifths||0)),
  keyStart=40,timeX=keyStart+Math.max(1,keyCount)*9+5,left=timeX+23,
  cursor=Math.max(left+20,Math.min(w*.32,260)),top=42,gap=7,staff2=top+72;
 let line=(x,y,x2,y2,color='#6c655b',lw=1)=>{c.strokeStyle=color;c.lineWidth=lw;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke()};
@@ -185,7 +236,7 @@ let sm=spaceMap(s,px),Xc=sm.at(current),xPos=b=>cursor+(sm.at(b)-Xc);
 let bar=signature.numerator*4/signature.denominator,start=sm.beatAt(Xc-(cursor-left)),end=sm.beatAt(Xc+(w-cursor));
 for(let b=signature.beat+Math.ceil((start-signature.beat)/bar)*bar;b<end;b+=bar){let x=xPos(b);line(x,top,x,staff2+28,'#49453e');c.font='10px Arial';c.fillStyle='#a39a8c';c.fillText(String(Math.round((b-signature.beat)/bar)+1),x+4,top-10)}
 let list=model(s),l=0,r=list.length;while(l<r){let m=(l+r)>>1;if(list[m].beat<start-.5)l=m+1;else r=m}
-let active=s.notes.filter(n=>n[0]<=t&&n[0]+n[1]>t).map(n=>n[2]),glyphs=new Map();c.save();c.beginPath();c.rect(left,20,w-left,h-20);c.clip();
+let active=s.notes.filter(n=>n[0]<=t&&n[0]+n[1]>t).map(n=>n[2]),glyphs=new Map();c.save();c.beginPath();c.rect(left,-ty,w-left,h);c.clip();
 // Note geometry. Each hand is written on its own staff (right hand on
 // the treble staff, left hand on the bass staff), the way piano music is
 // usually laid out. On the upper staff a chord that would need a fourth
@@ -315,8 +366,8 @@ for(const grp of groups){let cl=grp.cl,subs=new Map();for(const e of grp.items){
    glyphs.set(e,{x:g.hx,ax:g.ax,y:g.y,base:g.base,color:g.color,on:g.on,dia:g.dia,ref:g.ref})}
   let shifted=items.filter(e=>G.get(e).shift);
   if(shifted.length){let g0=G.get(shifted[0]);c.fillStyle=g0.color;c.font='9px Arial';
-   if(g0.shift>0)c.fillText('8va',g0.ax-8,Math.max(31,Math.min(...shifted.map(e=>G.get(e).y))-9));
-   else c.fillText('8vb',g0.ax-8,Math.min(h-8,Math.max(...shifted.map(e=>G.get(e).y))+15))}
+   if(g0.shift>0)c.fillText('8va',g0.ax-8,Math.max(9-ty,Math.min(...shifted.map(e=>G.get(e).y))-9));
+   else c.fillText('8vb',g0.ax-8,Math.min(h-ty-3,Math.max(...shifted.map(e=>G.get(e).y))+15))}
   // A dot goes in the space to the right of the head -- for a head on a
   // line, the space above that line -- and tones sharing a space (a
   // second apart) share one dot.
@@ -371,6 +422,6 @@ if(cl.flags){let nx=nextOnStaff.get(cl),ng=nx?nx.notes.map(e=>glyphs.get(e)).fil
   if(cl.grace){c.beginPath();c.moveTo(stemX-3,tip+(up?16:-16));c.lineTo(stemX+4.5,tip+(up?4:-4));c.stroke()}}}
 let activeFingerings=[];c.font='10px Arial';c.fillStyle='#ffcc70';
 for(const cl of list.clusters){let sounding=cl.notes.filter(e=>glyphs.get(e)?.on);if(!sounding.length)continue;let g=glyphs.get(sounding[0]),hand=sounding[0].n[4],digits=sounding.map(e=>hand?5-e.n[5]:e.n[5]+1);c.fillText((hand?'L':'R')+digits.join('·'),(g.ax??g.x)-5,g.base+45+hand*12);for(let j=0;j<sounding.length;j++)activeFingerings.push({hand,pitch:sounding[j].n[2],digit:digits[j]});}
-c.restore();line(cursor,23,cursor,staff2+38,'#dfbe83');c.fillStyle='#dfbe83';c.beginPath();c.moveTo(cursor-5,20);c.lineTo(cursor+5,20);c.lineTo(cursor,27);c.fill();canvas.setAttribute('aria-label',s.title+': automatic transcription. Sounding MIDI pitches '+active.join(', ')+'. Fingering '+activeFingerings.map(f=>(f.hand?'L':'R')+f.digit).join(', '));window.recitalScoreDebug={time:t,beat:current,activeNotes:active,activeFingerings,beamGroups:beamCount};
+c.restore();line(cursor,23,cursor,staff2+38,'#dfbe83');c.fillStyle='#dfbe83';c.beginPath();c.moveTo(cursor-5,20);c.lineTo(cursor+5,20);c.lineTo(cursor,27);c.fill();canvas.setAttribute('aria-label',s.title+': automatic transcription. Sounding MIDI pitches '+active.join(', ')+'. Fingering '+activeFingerings.map(f=>(f.hand?'L':'R')+f.digit).join(', '));views.set(canvas,{song:s,sm,Xc,cursor,fit,width:fullWidth,left:left*fit,duration:s.duration??Math.max(0,...s.notes.map(n=>n[0]+n[1]))});window.recitalScoreDebug={time:t,beat:current,activeNotes:active,activeFingerings,beamGroups:beamCount};
 }
-window.PianoScore={beatAt,timeAt,model,render,flagCount,signatureAt,keyAt,keyAccidentals,keyGlyphs,spellPitch,spaceMap,clefsOf};})();
+window.PianoScore={beatAt,timeAt:scoreTimeAt,model,render,flagCount,signatureAt,keyAt,keyAccidentals,keyGlyphs,spellPitch,spaceMap,clefsOf};})();

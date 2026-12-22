@@ -77,10 +77,12 @@
         g.exponentialRampToValueAtTime(0.0001, end);
         return env;
       };
-      // Oscillators [type, frequency, gain (number or (GainNode) => void), stop override], all started at now.
+      // Oscillators [type name or PeriodicWave, frequency, gain (number or (GainNode) => void), stop override], all started at now.
       const oscillators = (dest, now, stopAt, list) => list.map(([type, freq, gain, stop]) => {
         const o = own(ctx.createOscillator());
-        o.type = type; o.frequency.setValueAtTime(freq, now);
+        // 'custom' cannot be assigned to type (InvalidStateError): pass the wave itself.
+        if (typeof type === 'string') o.type = type; else o.setPeriodicWave?.(type);
+        o.frequency.setValueAtTime(freq, now);
         let to = dest;
         if (gain !== undefined) {
           to = own(ctx.createGain());
@@ -212,7 +214,7 @@
   window.NewInstrumentsAudio = {
     registerVoice(kind, fn) { customVoices[kind] = fn; },
     createVoice(kind, ctx, opts = {}) {
-      const E = engine(ctx, ctx.destination, (opts.volume ?? 0.7) * 0.75);
+      const E = engine(ctx, opts.destination || ctx.destination, (opts.volume ?? 0.7) * 0.75);
       function startNote(song, note, when, speed, planNote) {
         const f = mtof(note[2]), now = Math.max(ctx.currentTime, when);
         const d = Math.max(0.05, note[1] / (speed || 1)), v = (note[3] / 127) * 0.42;
@@ -233,7 +235,7 @@
     createVoice(ctx, opts = {}) {
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.15;
-      comp.connect(ctx.destination);
+      comp.connect(opts.destination || ctx.destination);
       const E = engine(ctx, comp, (opts.volume ?? 0.7) * 0.55);
       return {
         master: E.master,

@@ -1,0 +1,1792 @@
+{
+  "version": 2,
+  "name": "Splendid Grand Piano \u00b7 Steinway",
+  "recordedVelocityLayers": 4,
+  "layers": [
+    {
+      "id": "pp",
+      "center": 32,
+      "samples": [
+        {
+          "root": 23,
+          "id": "PP_B-1"
+        },
+        {
+          "root": 27,
+          "id": "PP_D_0"
+        },
+        {
+          "root": 29,
+          "id": "PP_F0"
+        },
+        {
+          "root": 33,
+          "id": "PP_A0"
+        },
+        {
+          "root": 35,
+          "id": "PP_B0"
+        },
+        {
+          "root": 38,
+          "id": "PP_D1"
+        },
+        {
+          "root": 41,
+          "id": "PP_F1"
+        },
+        {
+          "root": 45,
+          "id": "PP_A1"
+        },
+        {
+          "root": 48,
+          "id": "PP_C2"
+        },
+        {
+          "root": 50,
+          "id": "PP_D2"
+        },
+        {
+          "root": 53,
+          "id": "PP_F2"
+        },
+        {
+          "root": 57,
+          "id": "PP_A2"
+        },
+        {
+          "root": 60,
+          "id": "PP_C3"
+        },
+        {
+          "root": 62,
+          "id": "PP_D3"
+        },
+        {
+          "root": 65,
+          "id": "PP_F3"
+        },
+        {
+          "root": 69,
+          "id": "PP_A3"
+        },
+        {
+          "root": 72,
+          "id": "PP_C4"
+        },
+        {
+          "root": 74,
+          "id": "PP_D4"
+        },
+        {
+          "root": 77,
+          "id": "PP_F4"
+        },
+        {
+          "root": 81,
+          "id": "PP_A4"
+        },
+        {
+          "root": 83,
+          "id": "PP_B4"
+        },
+        {
+          "root": 87,
+          "id": "PP_D_5"
+        },
+        {
+          "root": 90,
+          "id": "PP_F_5"
+        },
+        {
+          "root": 93,
+          "id": "PP_A5"
+        },
+        {
+          "root": 96,
+          "id": "PP_C6"
+        },
+        {
+          "root": 99,
+          "id": "PP_D_6"
+        },
+        {
+          "root": 102,
+          "id": "PP_F_6"
+        },
+        {
+          "root": 105,
+          "id": "PP_A6"
+        },
+        {
+          "root": 108,
+          "id": "PP_C7"
+        }
+      ]
+    },
+    {
+      "id": "mp",
+      "center": 66,
+      "samples": [
+        {
+          "root": 23,
+          "id": "Mp_B-1"
+        },
+        {
+          "root": 27,
+          "id": "Mp_D_0"
+        },
+        {
+          "root": 29,
+          "id": "Mp_F0"
+        },
+        {
+          "root": 33,
+          "id": "Mp_A0"
+        },
+        {
+          "root": 35,
+          "id": "Mp_B0"
+        },
+        {
+          "root": 38,
+          "id": "Mp_D1"
+        },
+        {
+          "root": 41,
+          "id": "Mp_F1"
+        },
+        {
+          "root": 45,
+          "id": "Mp_A1"
+        },
+        {
+          "root": 48,
+          "id": "Mp_C2"
+        },
+        {
+          "root": 50,
+          "id": "Mp_D2"
+        },
+        {
+          "root": 53,
+          "id": "Mp_F2"
+        },
+        {
+          "root": 57,
+          "id": "Mp_A2"
+        },
+        {
+          "root": 60,
+          "id": "Mp_C3"
+        },
+        {
+          "root": 62,
+          "id": "Mp_D3"
+        },
+        {
+          "root": 65,
+          "id": "Mp_F3"
+        },
+        {
+          "root": 69,
+          "id": "Mp_A3"
+        },
+        {
+          "root": 72,
+          "id": "Mp_C4"
+        },
+        {
+          "root": 74,
+          "id": "Mp_D4"
+        },
+        {
+          "root": 77,
+          "id": "Mp_F4"
+        },
+        {
+          "root": 81,
+          "id": "Mp_A4"
+        },
+        {
+          "root": 83,
+          "id": "Mp_B4"
+        },
+        {
+          "root": 87,
+          "id": "Mp_D_5"
+        },
+        {
+          "root": 90,
+          "id": "Mp_F_5"
+        },
+        {
+          "root": 93,
+          "id": "Mp_A5"
+        },
+        {
+          "root": 96,
+          "id": "Mp_C6"
+        },
+        {
+          "root": 99,
+          "id": "Mp_D_6"
+        },
+        {
+          "root": 102,
+          "id": "Mp_F_6"
+        },
+        {
+          "root": 105,
+          "id": "Mp_A6"
+        },
+        {
+          "root": 108,
+          "id": "PP_C7"
+        }
+      ]
+    },
+    {
+      "id": "mf",
+      "center": 92,
+      "samples": [
+        {
+          "root": 23,
+          "id": "Mf_B-1"
+        },
+        {
+          "root": 27,
+          "id": "Mf_D_0"
+        },
+        {
+          "root": 29,
+          "id": "Mf_F0"
+        },
+        {
+          "root": 33,
+          "id": "Mf_A0"
+        },
+        {
+          "root": 35,
+          "id": "Mf_B0"
+        },
+        {
+          "root": 38,
+          "id": "MF_D1"
+        },
+        {
+          "root": 41,
+          "id": "MF_F1"
+        },
+        {
+          "root": 45,
+          "id": "MF_A1"
+        },
+        {
+          "root": 48,
+          "id": "MF_C2"
+        },
+        {
+          "root": 50,
+          "id": "MF_D2"
+        },
+        {
+          "root": 53,
+          "id": "MF_F2"
+        },
+        {
+          "root": 57,
+          "id": "MF_A2"
+        },
+        {
+          "root": 60,
+          "id": "MF_C3"
+        },
+        {
+          "root": 62,
+          "id": "MF_D3"
+        },
+        {
+          "root": 65,
+          "id": "MF_F3"
+        },
+        {
+          "root": 69,
+          "id": "MF_A3"
+        },
+        {
+          "root": 72,
+          "id": "MF_C4"
+        },
+        {
+          "root": 74,
+          "id": "Mf_D4"
+        },
+        {
+          "root": 77,
+          "id": "Mf_F4"
+        },
+        {
+          "root": 81,
+          "id": "Mf_A4"
+        },
+        {
+          "root": 83,
+          "id": "Mf_B4"
+        },
+        {
+          "root": 87,
+          "id": "Mf_D_5"
+        },
+        {
+          "root": 90,
+          "id": "Mf_F_5"
+        },
+        {
+          "root": 93,
+          "id": "Mf_A5"
+        },
+        {
+          "root": 96,
+          "id": "Mf_C6"
+        },
+        {
+          "root": 99,
+          "id": "Mf_D_6"
+        },
+        {
+          "root": 102,
+          "id": "Mf_F_6"
+        },
+        {
+          "root": 105,
+          "id": "Mf_A6"
+        },
+        {
+          "root": 108,
+          "id": "Mf_C7"
+        }
+      ]
+    },
+    {
+      "id": "ff",
+      "center": 116,
+      "samples": [
+        {
+          "root": 23,
+          "id": "FF_B-1"
+        },
+        {
+          "root": 27,
+          "id": "FF_D_0"
+        },
+        {
+          "root": 29,
+          "id": "FF_F0"
+        },
+        {
+          "root": 33,
+          "id": "FF_A0"
+        },
+        {
+          "root": 35,
+          "id": "FF_B0"
+        },
+        {
+          "root": 38,
+          "id": "FF_D1"
+        },
+        {
+          "root": 41,
+          "id": "FF_F1"
+        },
+        {
+          "root": 45,
+          "id": "FF_A1"
+        },
+        {
+          "root": 48,
+          "id": "FF_C2"
+        },
+        {
+          "root": 50,
+          "id": "FF_D2"
+        },
+        {
+          "root": 53,
+          "id": "FF_F2"
+        },
+        {
+          "root": 57,
+          "id": "FF_A2"
+        },
+        {
+          "root": 60,
+          "id": "FF_C3"
+        },
+        {
+          "root": 62,
+          "id": "FF_D3"
+        },
+        {
+          "root": 65,
+          "id": "FF_F3"
+        },
+        {
+          "root": 69,
+          "id": "FF_A3"
+        },
+        {
+          "root": 72,
+          "id": "FF_C4"
+        },
+        {
+          "root": 74,
+          "id": "FF_D4"
+        },
+        {
+          "root": 77,
+          "id": "FF_F4"
+        },
+        {
+          "root": 81,
+          "id": "FF_A4"
+        },
+        {
+          "root": 83,
+          "id": "FF_B4"
+        },
+        {
+          "root": 86,
+          "id": "FF_D5"
+        },
+        {
+          "root": 89,
+          "id": "FF_F5"
+        },
+        {
+          "root": 93,
+          "id": "FF_A5"
+        },
+        {
+          "root": 96,
+          "id": "Mf_C6"
+        },
+        {
+          "root": 99,
+          "id": "Mf_D_6"
+        },
+        {
+          "root": 102,
+          "id": "Mf_F_6"
+        },
+        {
+          "root": 105,
+          "id": "Mf_A6"
+        },
+        {
+          "root": 108,
+          "id": "Mf_C7"
+        }
+      ]
+    }
+  ],
+  "assets": {
+    "PP_B-1": {
+      "id": "PP_B-1",
+      "src": "splendid",
+      "p": "samples/PP B-1.m4a",
+      "o": "samples/PP B-1.ogg",
+      "d": 0.0,
+      "bytes": 195232,
+      "gain": 0.5516,
+      "cap": 12,
+      "duration": 12
+    },
+    "PP_D_0": {
+      "id": "PP_D_0",
+      "src": "splendid",
+      "p": "samples/PP D#0.m4a",
+      "o": "samples/PP D#0.ogg",
+      "d": 0.0,
+      "bytes": 207318,
+      "gain": 0.7128,
+      "cap": 12,
+      "duration": 12
+    },
+    "PP_F0": {
+      "id": "PP_F0",
+      "src": "splendid",
+      "p": "samples/PP F0.m4a",
+      "o": "samples/PP F0.ogg",
+      "d": 0.0,
+      "bytes": 168849,
+      "gain": 0.7053,
+      "cap": 12,
+      "duration": 10.397
+    },
+    "PP_A0": {
+      "id": "PP_A0",
+      "src": "splendid",
+      "p": "samples/PP A0.m4a",
+      "o": "samples/PP A0.ogg",
+      "d": 0.0,
+      "bytes": 155939,
+      "gain": 0.5435,
+      "cap": 12,
+      "duration": 9.6
+    },
+    "PP_B0": {
+      "id": "PP_B0",
+      "src": "splendid",
+      "p": "samples/PP B0.m4a",
+      "o": "samples/PP B0.ogg",
+      "d": -0.0148,
+      "bytes": 145824,
+      "gain": 0.5454,
+      "cap": 12,
+      "duration": 8.968
+    },
+    "PP_D1": {
+      "id": "PP_D1",
+      "src": "splendid",
+      "p": "samples/PP D1.m4a",
+      "o": "samples/PP D1.ogg",
+      "d": -0.0283,
+      "bytes": 161348,
+      "gain": 0.539,
+      "cap": 12,
+      "duration": 9.924
+    },
+    "PP_F1": {
+      "id": "PP_F1",
+      "src": "splendid",
+      "p": "samples/PP F1.m4a",
+      "o": "samples/PP F1.ogg",
+      "d": 0.0,
+      "bytes": 132821,
+      "gain": 0.5318,
+      "cap": 12,
+      "duration": 8.171
+    },
+    "PP_A1": {
+      "id": "PP_A1",
+      "src": "splendid",
+      "p": "samples/PP A1.m4a",
+      "o": "samples/PP A1.ogg",
+      "d": 0.0,
+      "bytes": 121615,
+      "gain": 0.5406,
+      "cap": 12,
+      "duration": 7.475
+    },
+    "PP_C2": {
+      "id": "PP_C2",
+      "src": "splendid",
+      "p": "samples/PP C2.m4a",
+      "o": "samples/PP C2.ogg",
+      "d": 0.0,
+      "bytes": 120494,
+      "gain": 0.7127,
+      "cap": 12,
+      "duration": 7.414
+    },
+    "PP_D2": {
+      "id": "PP_D2",
+      "src": "splendid",
+      "p": "samples/PP D2.m4a",
+      "o": "samples/PP D2.ogg",
+      "d": 0.0,
+      "bytes": 98048,
+      "gain": 0.5598,
+      "cap": 12,
+      "duration": 6.019
+    },
+    "PP_F2": {
+      "id": "PP_F2",
+      "src": "splendid",
+      "p": "samples/PP F2.m4a",
+      "o": "samples/PP F2.ogg",
+      "d": 0.0,
+      "bytes": 100149,
+      "gain": 0.5437,
+      "cap": 12,
+      "duration": 6.152
+    },
+    "PP_A2": {
+      "id": "PP_A2",
+      "src": "splendid",
+      "p": "samples/PP A2.m4a",
+      "o": "samples/PP A2.ogg",
+      "d": 0.0,
+      "bytes": 109832,
+      "gain": 0.5395,
+      "cap": 12,
+      "duration": 6.74
+    },
+    "PP_C3": {
+      "id": "PP_C3",
+      "src": "splendid",
+      "p": "samples/PP C3.m4a",
+      "o": "samples/PP C3.ogg",
+      "d": 0.0,
+      "bytes": 83229,
+      "gain": 0.5615,
+      "cap": 12,
+      "duration": 5.107
+    },
+    "PP_D3": {
+      "id": "PP_D3",
+      "src": "splendid",
+      "p": "samples/PP D3.m4a",
+      "o": "samples/PP D3.ogg",
+      "d": 0.0,
+      "bytes": 74231,
+      "gain": 0.5496,
+      "cap": 12,
+      "duration": 4.546
+    },
+    "PP_F3": {
+      "id": "PP_F3",
+      "src": "splendid",
+      "p": "samples/PP F3.m4a",
+      "o": "samples/PP F3.ogg",
+      "d": 0.0,
+      "bytes": 75730,
+      "gain": 0.5439,
+      "cap": 12,
+      "duration": 4.642
+    },
+    "PP_A3": {
+      "id": "PP_A3",
+      "src": "splendid",
+      "p": "samples/PP A3.m4a",
+      "o": "samples/PP A3.ogg",
+      "d": 0.0,
+      "bytes": 94564,
+      "gain": 0.5412,
+      "cap": 12,
+      "duration": 5.8
+    },
+    "PP_C4": {
+      "id": "PP_C4",
+      "src": "splendid",
+      "p": "samples/PP C4.m4a",
+      "o": "samples/PP C4.ogg",
+      "d": -0.0003,
+      "bytes": 68116,
+      "gain": 0.5463,
+      "cap": 12,
+      "duration": 4.17
+    },
+    "PP_D4": {
+      "id": "PP_D4",
+      "src": "splendid",
+      "p": "samples/PP D4.m4a",
+      "o": "samples/PP D4.ogg",
+      "d": 0.0,
+      "bytes": 65977,
+      "gain": 0.6114,
+      "cap": 12,
+      "duration": 4.038
+    },
+    "PP_F4": {
+      "id": "PP_F4",
+      "src": "splendid",
+      "p": "samples/PP F4.m4a",
+      "o": "samples/PP F4.ogg",
+      "d": -0.0017,
+      "bytes": 52448,
+      "gain": 0.6015,
+      "cap": 12,
+      "duration": 3.211
+    },
+    "PP_A4": {
+      "id": "PP_A4",
+      "src": "splendid",
+      "p": "samples/PP A4.m4a",
+      "o": "samples/PP A4.ogg",
+      "d": 0.0,
+      "bytes": 32910,
+      "gain": 0.5494,
+      "cap": 12,
+      "duration": 1.983
+    },
+    "PP_B4": {
+      "id": "PP_B4",
+      "src": "splendid",
+      "p": "samples/PP B4.m4a",
+      "o": "samples/PP B4.ogg",
+      "d": 0.0,
+      "bytes": 41577,
+      "gain": 0.5546,
+      "cap": 12,
+      "duration": 2.519
+    },
+    "PP_D_5": {
+      "id": "PP_D_5",
+      "src": "splendid",
+      "p": "samples/PP D#5.m4a",
+      "o": "samples/PP D#5.ogg",
+      "d": 0.0,
+      "bytes": 36993,
+      "gain": 0.6541,
+      "cap": 12,
+      "duration": 2.25
+    },
+    "PP_F_5": {
+      "id": "PP_F_5",
+      "src": "splendid",
+      "p": "samples/PP F#5.m4a",
+      "o": "samples/PP F#5.ogg",
+      "d": 0.0,
+      "bytes": 34376,
+      "gain": 0.5462,
+      "cap": 12,
+      "duration": 2.082
+    },
+    "PP_A5": {
+      "id": "PP_A5",
+      "src": "splendid",
+      "p": "samples/PP A5.m4a",
+      "o": "samples/PP A5.ogg",
+      "d": 0.0,
+      "bytes": 47515,
+      "gain": 0.5734,
+      "cap": 12,
+      "duration": 2.901
+    },
+    "PP_C6": {
+      "id": "PP_C6",
+      "src": "splendid",
+      "p": "samples/PP C6.m4a",
+      "o": "samples/PP C6.ogg",
+      "d": -0.0018,
+      "bytes": 41989,
+      "gain": 0.54,
+      "cap": 12,
+      "duration": 2.534
+    },
+    "PP_D_6": {
+      "id": "PP_D_6",
+      "src": "splendid",
+      "p": "samples/PP D#6.m4a",
+      "o": "samples/PP D#6.ogg",
+      "d": 0.0,
+      "bytes": 42664,
+      "gain": 0.564,
+      "cap": 12,
+      "duration": 2.592
+    },
+    "PP_F_6": {
+      "id": "PP_F_6",
+      "src": "splendid",
+      "p": "samples/PP F#6.m4a",
+      "o": "samples/PP F#6.ogg",
+      "d": 0.0,
+      "bytes": 38135,
+      "gain": 0.5716,
+      "cap": 12,
+      "duration": 2.315
+    },
+    "PP_A6": {
+      "id": "PP_A6",
+      "src": "splendid",
+      "p": "samples/PP A6.m4a",
+      "o": "samples/PP A6.ogg",
+      "d": -0.0003,
+      "bytes": 39354,
+      "gain": 0.5667,
+      "cap": 12,
+      "duration": 2.39
+    },
+    "PP_C7": {
+      "id": "PP_C7",
+      "src": "splendid",
+      "p": "samples/PP C7.m4a",
+      "o": "samples/PP C7.ogg",
+      "d": 0.0,
+      "bytes": 39659,
+      "gain": 0.612,
+      "cap": 12,
+      "duration": 2.401
+    },
+    "Mp_B-1": {
+      "id": "Mp_B-1",
+      "src": "splendid",
+      "p": "samples/Mp B-1.m4a",
+      "o": "samples/Mp B-1.ogg",
+      "d": 0.0,
+      "bytes": 194932,
+      "gain": 0.5487,
+      "cap": 12,
+      "duration": 11.994
+    },
+    "Mp_D_0": {
+      "id": "Mp_D_0",
+      "src": "splendid",
+      "p": "samples/Mp D#0.m4a",
+      "o": "samples/Mp D#0.ogg",
+      "d": 0.0,
+      "bytes": 210713,
+      "gain": 0.5587,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mp_F0": {
+      "id": "Mp_F0",
+      "src": "splendid",
+      "p": "samples/Mp F0.m4a",
+      "o": "samples/Mp F0.ogg",
+      "d": 0.0,
+      "bytes": 216763,
+      "gain": 0.5542,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mp_A0": {
+      "id": "Mp_A0",
+      "src": "splendid",
+      "p": "samples/Mp A0.m4a",
+      "o": "samples/Mp A0.ogg",
+      "d": 0.0,
+      "bytes": 197667,
+      "gain": 0.5337,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mp_B0": {
+      "id": "Mp_B0",
+      "src": "splendid",
+      "p": "samples/Mp B0.m4a",
+      "o": "samples/Mp B0.ogg",
+      "d": 0.0,
+      "bytes": 195255,
+      "gain": 0.5405,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mp_D1": {
+      "id": "Mp_D1",
+      "src": "splendid",
+      "p": "samples/Mp D1.m4a",
+      "o": "samples/Mp D1.ogg",
+      "d": 0.0,
+      "bytes": 212714,
+      "gain": 0.5531,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mp_F1": {
+      "id": "Mp_F1",
+      "src": "splendid",
+      "p": "samples/Mp F1.m4a",
+      "o": "samples/Mp F1.ogg",
+      "d": 0.0,
+      "bytes": 195989,
+      "gain": 0.56,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mp_A1": {
+      "id": "Mp_A1",
+      "src": "splendid",
+      "p": "samples/Mp A1.m4a",
+      "o": "samples/Mp A1.ogg",
+      "d": 0.0,
+      "bytes": 194894,
+      "gain": 0.5599,
+      "cap": 12,
+      "duration": 11.988
+    },
+    "Mp_C2": {
+      "id": "Mp_C2",
+      "src": "splendid",
+      "p": "samples/Mp C2.m4a",
+      "o": "samples/Mp C2.ogg",
+      "d": 0.0,
+      "bytes": 148633,
+      "gain": 0.5504,
+      "cap": 12,
+      "duration": 9.129
+    },
+    "Mp_D2": {
+      "id": "Mp_D2",
+      "src": "splendid",
+      "p": "samples/Mp D2.m4a",
+      "o": "samples/Mp D2.ogg",
+      "d": 0.0,
+      "bytes": 114044,
+      "gain": 0.5612,
+      "cap": 12,
+      "duration": 7.005
+    },
+    "Mp_F2": {
+      "id": "Mp_F2",
+      "src": "splendid",
+      "p": "samples/Mp F2.m4a",
+      "o": "samples/Mp F2.ogg",
+      "d": 0.0,
+      "bytes": 171631,
+      "gain": 0.5686,
+      "cap": 12,
+      "duration": 10.545
+    },
+    "Mp_A2": {
+      "id": "Mp_A2",
+      "src": "splendid",
+      "p": "samples/Mp A2.m4a",
+      "o": "samples/Mp A2.ogg",
+      "d": 0.0,
+      "bytes": 167724,
+      "gain": 0.5579,
+      "cap": 12,
+      "duration": 10.314
+    },
+    "Mp_C3": {
+      "id": "Mp_C3",
+      "src": "splendid",
+      "p": "samples/Mp C3.m4a",
+      "o": "samples/Mp C3.ogg",
+      "d": 0.0,
+      "bytes": 130734,
+      "gain": 0.5456,
+      "cap": 12,
+      "duration": 8.034
+    },
+    "Mp_D3": {
+      "id": "Mp_D3",
+      "src": "splendid",
+      "p": "samples/Mp D3.m4a",
+      "o": "samples/Mp D3.ogg",
+      "d": 0.0,
+      "bytes": 121465,
+      "gain": 0.5444,
+      "cap": 12,
+      "duration": 7.455
+    },
+    "Mp_F3": {
+      "id": "Mp_F3",
+      "src": "splendid",
+      "p": "samples/Mp F3.m4a",
+      "o": "samples/Mp F3.ogg",
+      "d": 0.0,
+      "bytes": 110247,
+      "gain": 0.5769,
+      "cap": 12,
+      "duration": 6.773
+    },
+    "Mp_A3": {
+      "id": "Mp_A3",
+      "src": "splendid",
+      "p": "samples/Mp A3.m4a",
+      "o": "samples/Mp A3.ogg",
+      "d": 0.0,
+      "bytes": 103563,
+      "gain": 0.552,
+      "cap": 12,
+      "duration": 6.346
+    },
+    "Mp_C4": {
+      "id": "Mp_C4",
+      "src": "splendid",
+      "p": "samples/Mp C4.m4a",
+      "o": "samples/Mp C4.ogg",
+      "d": 0.0,
+      "bytes": 64165,
+      "gain": 0.5595,
+      "cap": 12,
+      "duration": 3.906
+    },
+    "Mp_D4": {
+      "id": "Mp_D4",
+      "src": "splendid",
+      "p": "samples/Mp D4.m4a",
+      "o": "samples/Mp D4.ogg",
+      "d": 0.0,
+      "bytes": 93533,
+      "gain": 0.5589,
+      "cap": 12,
+      "duration": 5.725
+    },
+    "Mp_F4": {
+      "id": "Mp_F4",
+      "src": "splendid",
+      "p": "samples/Mp F4.m4a",
+      "o": "samples/Mp F4.ogg",
+      "d": 0.0,
+      "bytes": 95600,
+      "gain": 0.606,
+      "cap": 12,
+      "duration": 5.853
+    },
+    "Mp_A4": {
+      "id": "Mp_A4",
+      "src": "splendid",
+      "p": "samples/Mp A4.m4a",
+      "o": "samples/Mp A4.ogg",
+      "d": 0.0,
+      "bytes": 70193,
+      "gain": 0.5579,
+      "cap": 12,
+      "duration": 4.295
+    },
+    "Mp_B4": {
+      "id": "Mp_B4",
+      "src": "splendid",
+      "p": "samples/Mp B4.m4a",
+      "o": "samples/Mp B4.ogg",
+      "d": 0.0,
+      "bytes": 80913,
+      "gain": 0.5727,
+      "cap": 12,
+      "duration": 4.961
+    },
+    "Mp_D_5": {
+      "id": "Mp_D_5",
+      "src": "splendid",
+      "p": "samples/Mp D#5.m4a",
+      "o": "samples/Mp D#5.ogg",
+      "d": 0.0,
+      "bytes": 34729,
+      "gain": 0.5392,
+      "cap": 12,
+      "duration": 2.101
+    },
+    "Mp_F_5": {
+      "id": "Mp_F_5",
+      "src": "splendid",
+      "p": "samples/Mp F#5.m4a",
+      "o": "samples/Mp F#5.ogg",
+      "d": 0.0,
+      "bytes": 59130,
+      "gain": 0.544,
+      "cap": 12,
+      "duration": 3.609
+    },
+    "Mp_A5": {
+      "id": "Mp_A5",
+      "src": "splendid",
+      "p": "samples/Mp A5.m4a",
+      "o": "samples/Mp A5.ogg",
+      "d": 0.0,
+      "bytes": 39883,
+      "gain": 0.5397,
+      "cap": 12,
+      "duration": 2.416
+    },
+    "Mp_C6": {
+      "id": "Mp_C6",
+      "src": "splendid",
+      "p": "samples/Mp C6.m4a",
+      "o": "samples/Mp C6.ogg",
+      "d": 0.0,
+      "bytes": 34185,
+      "gain": 0.5473,
+      "cap": 12,
+      "duration": 2.062
+    },
+    "Mp_D_6": {
+      "id": "Mp_D_6",
+      "src": "splendid",
+      "p": "samples/Mp D#6.m4a",
+      "o": "samples/Mp D#6.ogg",
+      "d": 0.0,
+      "bytes": 38863,
+      "gain": 0.6935,
+      "cap": 12,
+      "duration": 2.354
+    },
+    "Mp_F_6": {
+      "id": "Mp_F_6",
+      "src": "splendid",
+      "p": "samples/Mp F#6.m4a",
+      "o": "samples/Mp F#6.ogg",
+      "d": 0.0,
+      "bytes": 40036,
+      "gain": 0.5477,
+      "cap": 12,
+      "duration": 2.432
+    },
+    "Mp_A6": {
+      "id": "Mp_A6",
+      "src": "splendid",
+      "p": "samples/Mp A6.m4a",
+      "o": "samples/Mp A6.ogg",
+      "d": 0.0,
+      "bytes": 39334,
+      "gain": 0.5722,
+      "cap": 12,
+      "duration": 2.381
+    },
+    "Mf_B-1": {
+      "id": "Mf_B-1",
+      "src": "splendid",
+      "p": "samples/Mf B-1.m4a",
+      "o": "samples/Mf B-1.ogg",
+      "d": 0.0,
+      "bytes": 197960,
+      "gain": 0.8027,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mf_D_0": {
+      "id": "Mf_D_0",
+      "src": "splendid",
+      "p": "samples/Mf D#0.m4a",
+      "o": "samples/Mf D#0.ogg",
+      "d": 0.0,
+      "bytes": 199091,
+      "gain": 0.5489,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mf_F0": {
+      "id": "Mf_F0",
+      "src": "splendid",
+      "p": "samples/Mf F0.m4a",
+      "o": "samples/Mf F0.ogg",
+      "d": 0.0,
+      "bytes": 225185,
+      "gain": 0.5699,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mf_A0": {
+      "id": "Mf_A0",
+      "src": "splendid",
+      "p": "samples/Mf A0.m4a",
+      "o": "samples/Mf A0.ogg",
+      "d": 0.0,
+      "bytes": 233168,
+      "gain": 0.6466,
+      "cap": 12,
+      "duration": 12
+    },
+    "Mf_B0": {
+      "id": "Mf_B0",
+      "src": "splendid",
+      "p": "samples/Mf B0.m4a",
+      "o": "samples/Mf B0.ogg",
+      "d": 0.0,
+      "bytes": 218223,
+      "gain": 0.8484,
+      "cap": 12,
+      "duration": 12
+    },
+    "MF_D1": {
+      "id": "MF_D1",
+      "src": "splendid",
+      "p": "samples/MF D1.m4a",
+      "o": "samples/MF D1.ogg",
+      "d": 0.0,
+      "bytes": 205380,
+      "gain": 0.5511,
+      "cap": 12,
+      "duration": 12
+    },
+    "MF_F1": {
+      "id": "MF_F1",
+      "src": "splendid",
+      "p": "samples/MF F1.m4a",
+      "o": "samples/MF F1.ogg",
+      "d": 0.0,
+      "bytes": 207661,
+      "gain": 0.5388,
+      "cap": 12,
+      "duration": 12
+    },
+    "MF_A1": {
+      "id": "MF_A1",
+      "src": "splendid",
+      "p": "samples/MF A1.m4a",
+      "o": "samples/MF A1.ogg",
+      "d": 0.0,
+      "bytes": 171184,
+      "gain": 0.5428,
+      "cap": 12,
+      "duration": 10.528
+    },
+    "MF_C2": {
+      "id": "MF_C2",
+      "src": "splendid",
+      "p": "samples/MF C2.m4a",
+      "o": "samples/MF C2.ogg",
+      "d": 0.0,
+      "bytes": 184936,
+      "gain": 0.5745,
+      "cap": 12,
+      "duration": 11.372
+    },
+    "MF_D2": {
+      "id": "MF_D2",
+      "src": "splendid",
+      "p": "samples/MF D2.m4a",
+      "o": "samples/MF D2.ogg",
+      "d": 0.0,
+      "bytes": 166443,
+      "gain": 0.5651,
+      "cap": 12,
+      "duration": 10.224
+    },
+    "MF_F2": {
+      "id": "MF_F2",
+      "src": "splendid",
+      "p": "samples/MF F2.m4a",
+      "o": "samples/MF F2.ogg",
+      "d": 0.0,
+      "bytes": 188560,
+      "gain": 0.5429,
+      "cap": 12,
+      "duration": 11.601
+    },
+    "MF_A2": {
+      "id": "MF_A2",
+      "src": "splendid",
+      "p": "samples/MF A2.m4a",
+      "o": "samples/MF A2.ogg",
+      "d": 0.0,
+      "bytes": 169265,
+      "gain": 0.5741,
+      "cap": 12,
+      "duration": 10.409
+    },
+    "MF_C3": {
+      "id": "MF_C3",
+      "src": "splendid",
+      "p": "samples/MF C3.m4a",
+      "o": "samples/MF C3.ogg",
+      "d": 0.0,
+      "bytes": 119106,
+      "gain": 0.5455,
+      "cap": 12,
+      "duration": 7.297
+    },
+    "MF_D3": {
+      "id": "MF_D3",
+      "src": "splendid",
+      "p": "samples/MF D3.m4a",
+      "o": "samples/MF D3.ogg",
+      "d": 0.0,
+      "bytes": 149730,
+      "gain": 0.6091,
+      "cap": 12,
+      "duration": 9.205
+    },
+    "MF_F3": {
+      "id": "MF_F3",
+      "src": "splendid",
+      "p": "samples/MF F3.m4a",
+      "o": "samples/MF F3.ogg",
+      "d": 0.0,
+      "bytes": 107752,
+      "gain": 0.5401,
+      "cap": 12,
+      "duration": 6.607
+    },
+    "MF_A3": {
+      "id": "MF_A3",
+      "src": "splendid",
+      "p": "samples/MF A3.m4a",
+      "o": "samples/MF A3.ogg",
+      "d": 0.0,
+      "bytes": 107773,
+      "gain": 0.5404,
+      "cap": 12,
+      "duration": 6.627
+    },
+    "MF_C4": {
+      "id": "MF_C4",
+      "src": "splendid",
+      "p": "samples/MF C4.m4a",
+      "o": "samples/MF C4.ogg",
+      "d": 0.0,
+      "bytes": 70841,
+      "gain": 0.552,
+      "cap": 12,
+      "duration": 4.322
+    },
+    "Mf_D4": {
+      "id": "Mf_D4",
+      "src": "splendid",
+      "p": "samples/Mf D4.m4a",
+      "o": "samples/Mf D4.ogg",
+      "d": 0.0,
+      "bytes": 88564,
+      "gain": 0.5624,
+      "cap": 12,
+      "duration": 5.412
+    },
+    "Mf_F4": {
+      "id": "Mf_F4",
+      "src": "splendid",
+      "p": "samples/Mf F4.m4a",
+      "o": "samples/Mf F4.ogg",
+      "d": 0.0,
+      "bytes": 113447,
+      "gain": 0.5575,
+      "cap": 12,
+      "duration": 6.963
+    },
+    "Mf_A4": {
+      "id": "Mf_A4",
+      "src": "splendid",
+      "p": "samples/Mf A4.m4a",
+      "o": "samples/Mf A4.ogg",
+      "d": 0.0,
+      "bytes": 100898,
+      "gain": 0.5524,
+      "cap": 12,
+      "duration": 6.193
+    },
+    "Mf_B4": {
+      "id": "Mf_B4",
+      "src": "splendid",
+      "p": "samples/Mf B4.m4a",
+      "o": "samples/Mf B4.ogg",
+      "d": 0.0,
+      "bytes": 74433,
+      "gain": 0.5527,
+      "cap": 12,
+      "duration": 4.532
+    },
+    "Mf_D_5": {
+      "id": "Mf_D_5",
+      "src": "splendid",
+      "p": "samples/Mf D#5.m4a",
+      "o": "samples/Mf D#5.ogg",
+      "d": 0.0,
+      "bytes": 60300,
+      "gain": 0.5465,
+      "cap": 12,
+      "duration": 3.68
+    },
+    "Mf_F_5": {
+      "id": "Mf_F_5",
+      "src": "splendid",
+      "p": "samples/Mf F#5.m4a",
+      "o": "samples/Mf F#5.ogg",
+      "d": 0.0,
+      "bytes": 57012,
+      "gain": 0.5404,
+      "cap": 12,
+      "duration": 3.466
+    },
+    "Mf_A5": {
+      "id": "Mf_A5",
+      "src": "splendid",
+      "p": "samples/Mf A5.m4a",
+      "o": "samples/Mf A5.ogg",
+      "d": 0.0,
+      "bytes": 43884,
+      "gain": 0.5343,
+      "cap": 12,
+      "duration": 2.656
+    },
+    "Mf_C6": {
+      "id": "Mf_C6",
+      "src": "splendid",
+      "p": "samples/Mf C6.m4a",
+      "o": "samples/Mf C6.ogg",
+      "d": 0.0,
+      "bytes": 40069,
+      "gain": 0.5304,
+      "cap": 12,
+      "duration": 2.424
+    },
+    "Mf_D_6": {
+      "id": "Mf_D_6",
+      "src": "splendid",
+      "p": "samples/Mf D#6.m4a",
+      "o": "samples/Mf D#6.ogg",
+      "d": 0.0,
+      "bytes": 40828,
+      "gain": 0.5477,
+      "cap": 12,
+      "duration": 2.47
+    },
+    "Mf_F_6": {
+      "id": "Mf_F_6",
+      "src": "splendid",
+      "p": "samples/Mf F#6.m4a",
+      "o": "samples/Mf F#6.ogg",
+      "d": 0.0,
+      "bytes": 39013,
+      "gain": 0.5365,
+      "cap": 12,
+      "duration": 2.357
+    },
+    "Mf_A6": {
+      "id": "Mf_A6",
+      "src": "splendid",
+      "p": "samples/Mf A6.m4a",
+      "o": "samples/Mf A6.ogg",
+      "d": 0.0,
+      "bytes": 38527,
+      "gain": 0.5467,
+      "cap": 12,
+      "duration": 2.332
+    },
+    "Mf_C7": {
+      "id": "Mf_C7",
+      "src": "splendid",
+      "p": "samples/Mf C7.m4a",
+      "o": "samples/Mf C7.ogg",
+      "d": 0.0,
+      "bytes": 41609,
+      "gain": 0.519,
+      "cap": 12,
+      "duration": 2.525
+    },
+    "FF_B-1": {
+      "id": "FF_B-1",
+      "src": "splendid",
+      "p": "samples/FF B-1.m4a",
+      "o": "samples/FF B-1.ogg",
+      "d": 0.0,
+      "bytes": 212199,
+      "gain": 0.7461,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_D_0": {
+      "id": "FF_D_0",
+      "src": "splendid",
+      "p": "samples/FF D#0.m4a",
+      "o": "samples/FF D#0.ogg",
+      "d": 0.0,
+      "bytes": 202413,
+      "gain": 0.5496,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_F0": {
+      "id": "FF_F0",
+      "src": "splendid",
+      "p": "samples/FF F0.m4a",
+      "o": "samples/FF F0.ogg",
+      "d": 0.0,
+      "bytes": 230743,
+      "gain": 0.5393,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_A0": {
+      "id": "FF_A0",
+      "src": "splendid",
+      "p": "samples/FF A0.m4a",
+      "o": "samples/FF A0.ogg",
+      "d": 0.0,
+      "bytes": 200764,
+      "gain": 0.5713,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_B0": {
+      "id": "FF_B0",
+      "src": "splendid",
+      "p": "samples/FF B0.m4a",
+      "o": "samples/FF B0.ogg",
+      "d": 0.0,
+      "bytes": 191586,
+      "gain": 0.6931,
+      "cap": 12,
+      "duration": 11.782
+    },
+    "FF_D1": {
+      "id": "FF_D1",
+      "src": "splendid",
+      "p": "samples/FF D1.m4a",
+      "o": "samples/FF D1.ogg",
+      "d": 0.0,
+      "bytes": 206568,
+      "gain": 0.5602,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_F1": {
+      "id": "FF_F1",
+      "src": "splendid",
+      "p": "samples/FF F1.m4a",
+      "o": "samples/FF F1.ogg",
+      "d": 0.0,
+      "bytes": 211938,
+      "gain": 0.5287,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_A1": {
+      "id": "FF_A1",
+      "src": "splendid",
+      "p": "samples/FF A1.m4a",
+      "o": "samples/FF A1.ogg",
+      "d": 0.0,
+      "bytes": 205845,
+      "gain": 0.5164,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_C2": {
+      "id": "FF_C2",
+      "src": "splendid",
+      "p": "samples/FF C2.m4a",
+      "o": "samples/FF C2.ogg",
+      "d": 0.0,
+      "bytes": 191909,
+      "gain": 0.4917,
+      "cap": 12,
+      "duration": 11.818
+    },
+    "FF_D2": {
+      "id": "FF_D2",
+      "src": "splendid",
+      "p": "samples/FF D2.m4a",
+      "o": "samples/FF D2.ogg",
+      "d": 0.0,
+      "bytes": 202918,
+      "gain": 0.6215,
+      "cap": 12,
+      "duration": 12
+    },
+    "FF_F2": {
+      "id": "FF_F2",
+      "src": "splendid",
+      "p": "samples/FF F2.m4a",
+      "o": "samples/FF F2.ogg",
+      "d": 0.0,
+      "bytes": 142677,
+      "gain": 0.5577,
+      "cap": 12,
+      "duration": 8.774
+    },
+    "FF_A2": {
+      "id": "FF_A2",
+      "src": "splendid",
+      "p": "samples/FF A2.m4a",
+      "o": "samples/FF A2.ogg",
+      "d": 0.0,
+      "bytes": 143037,
+      "gain": 0.5652,
+      "cap": 12,
+      "duration": 8.782
+    },
+    "FF_C3": {
+      "id": "FF_C3",
+      "src": "splendid",
+      "p": "samples/FF C3.m4a",
+      "o": "samples/FF C3.ogg",
+      "d": 0.0,
+      "bytes": 104343,
+      "gain": 0.5438,
+      "cap": 12,
+      "duration": 6.399
+    },
+    "FF_D3": {
+      "id": "FF_D3",
+      "src": "splendid",
+      "p": "samples/FF D3.m4a",
+      "o": "samples/FF D3.ogg",
+      "d": 0.0,
+      "bytes": 106889,
+      "gain": 0.5363,
+      "cap": 12,
+      "duration": 6.552
+    },
+    "FF_F3": {
+      "id": "FF_F3",
+      "src": "splendid",
+      "p": "samples/FF F3.m4a",
+      "o": "samples/FF F3.ogg",
+      "d": 0.0,
+      "bytes": 100204,
+      "gain": 0.548,
+      "cap": 12,
+      "duration": 6.135
+    },
+    "FF_A3": {
+      "id": "FF_A3",
+      "src": "splendid",
+      "p": "samples/FF A3.m4a",
+      "o": "samples/FF A3.ogg",
+      "d": 0.0,
+      "bytes": 100201,
+      "gain": 0.5479,
+      "cap": 12,
+      "duration": 6.133
+    },
+    "FF_C4": {
+      "id": "FF_C4",
+      "src": "splendid",
+      "p": "samples/FF C4.m4a",
+      "o": "samples/FF C4.ogg",
+      "d": -0.0006,
+      "bytes": 62220,
+      "gain": 0.5496,
+      "cap": 12,
+      "duration": 3.805
+    },
+    "FF_D4": {
+      "id": "FF_D4",
+      "src": "splendid",
+      "p": "samples/FF D4.m4a",
+      "o": "samples/FF D4.ogg",
+      "d": 0.0,
+      "bytes": 90468,
+      "gain": 0.5524,
+      "cap": 12,
+      "duration": 5.543
+    },
+    "FF_F4": {
+      "id": "FF_F4",
+      "src": "splendid",
+      "p": "samples/FF F4.m4a",
+      "o": "samples/FF F4.ogg",
+      "d": 0.0,
+      "bytes": 70164,
+      "gain": 0.5411,
+      "cap": 12,
+      "duration": 4.276
+    },
+    "FF_A4": {
+      "id": "FF_A4",
+      "src": "splendid",
+      "p": "samples/FF A4.m4a",
+      "o": "samples/FF A4.ogg",
+      "d": 0.0,
+      "bytes": 56311,
+      "gain": 0.5603,
+      "cap": 12,
+      "duration": 3.424
+    },
+    "FF_B4": {
+      "id": "FF_B4",
+      "src": "splendid",
+      "p": "samples/FF B4.m4a",
+      "o": "samples/FF B4.ogg",
+      "d": 0.0,
+      "bytes": 59616,
+      "gain": 0.5404,
+      "cap": 12,
+      "duration": 3.631
+    },
+    "FF_D5": {
+      "id": "FF_D5",
+      "src": "splendid",
+      "p": "samples/FF D5.m4a",
+      "o": "samples/FF D5.ogg",
+      "d": 0.0,
+      "bytes": 73566,
+      "gain": 0.5321,
+      "cap": 12,
+      "duration": 4.49
+    },
+    "FF_F5": {
+      "id": "FF_F5",
+      "src": "splendid",
+      "p": "samples/FF F5.m4a",
+      "o": "samples/FF F5.ogg",
+      "d": 0.0,
+      "bytes": 41964,
+      "gain": 0.553,
+      "cap": 12,
+      "duration": 2.552
+    },
+    "FF_A5": {
+      "id": "FF_A5",
+      "src": "splendid",
+      "p": "samples/FF A5.m4a",
+      "o": "samples/FF A5.ogg",
+      "d": 0.0,
+      "bytes": 29956,
+      "gain": 0.5087,
+      "cap": 12,
+      "duration": 1.803
+    },
+    "pedalD1": {
+      "id": "pedalD1",
+      "src": "salamander",
+      "p": "Samples/pedalD1.flac",
+      "s": 0.0069,
+      "bytes": 824409,
+      "gain": 3.2131,
+      "cap": 0.72,
+      "duration": 0.72
+    },
+    "pedalU1": {
+      "id": "pedalU1",
+      "src": "salamander",
+      "p": "Samples/pedalU1.flac",
+      "s": 0.0003,
+      "bytes": 77855,
+      "gain": 7.6448,
+      "cap": 0.72,
+      "duration": 0.698
+    },
+    "pedalU2": {
+      "id": "pedalU2",
+      "src": "salamander",
+      "p": "Samples/pedalU2.flac",
+      "s": 0.0,
+      "bytes": 67694,
+      "gain": 14.6376,
+      "cap": 0.72,
+      "duration": 0.558
+    },
+    "rel1": {
+      "id": "rel1",
+      "src": "salamander",
+      "p": "Samples/rel1.flac",
+      "s": 0.0414,
+      "bytes": 65800,
+      "gain": 0.5228,
+      "cap": 0.48,
+      "duration": 0.415
+    },
+    "rel25": {
+      "id": "rel25",
+      "src": "salamander",
+      "p": "Samples/rel25.flac",
+      "s": 0.0514,
+      "bytes": 63836,
+      "gain": 0.4508,
+      "cap": 0.48,
+      "duration": 0.405
+    },
+    "rel49": {
+      "id": "rel49",
+      "src": "salamander",
+      "p": "Samples/rel49.flac",
+      "s": 0.0063,
+      "bytes": 65187,
+      "gain": 0.28,
+      "cap": 0.48,
+      "duration": 0.45
+    },
+    "rel73": {
+      "id": "rel73",
+      "src": "salamander",
+      "p": "Samples/rel73.flac",
+      "s": 0.043,
+      "bytes": 65240,
+      "gain": 0.3487,
+      "cap": 0.48,
+      "duration": 0.413
+    }
+  },
+  "mechanical": {
+    "pedalDown": [
+      "pedalD1"
+    ],
+    "pedalUp": [
+      "pedalU1",
+      "pedalU2"
+    ],
+    "keyRelease": [
+      "rel1",
+      "rel25",
+      "rel49",
+      "rel73"
+    ]
+  }
+}

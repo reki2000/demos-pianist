@@ -187,12 +187,12 @@ window.DrumsEngine = (() => {
 
   // Closed thin revolved shell around local Y axis from profile rings [r, y, nySign].
   // Profile runs top-center -> outer rim -> tiny rolled edge -> underside -> bottom-center.
-  function buildCymbalMesh(rOuter, rBell, hBell, bowDrop = 0.018, segs = 32) {
+  function buildCymbalMesh(rOuter, rBell, hBell, bowDrop = 0.018, segs = 48) {
     const topPts = [];
-    const nTop = 8;
-    for (let i = 0; i <= nTop; i++) {
-      const f = i / nTop;
-      const r = f * rOuter;
+    // Sample the bell and the bow separately so the bell's edge is a clean circle.
+    const nBell = 8, nBow = 14;
+    for (let i = 0; i <= nBell + nBow; i++) {
+      const r = i <= nBell ? rBell * i / nBell : rBell + (rOuter - rBell) * (i - nBell) / nBow;
       topPts.push([r, cymbalTopLocalY(r, rOuter, rBell, hBell, bowDrop) - CYM_THICK * 0.5]);
     }
     const thick = CYM_THICK;
@@ -891,26 +891,22 @@ window.DrumsEngine = (() => {
     // Seated pelvis + tilted torso + suit jacket + shoulders
     const turn = S.torsoTurn || 0;
     const ct = Math.cos(turn);
-    R.piece('torso', [0, 0.61, 0.055], [0.155, 0.085, 0.115], suit);
+    R.piece('torso', [0, 0.61, 0.055], [0.138, 0.085, 0.108], suit);
     R.piece('jacket', [0, 0.87, 0.042], [0.185, 0.245, 0.125], suit, 0.06, turn, 0);
 
     // Legs (2-link IK from hip -> knee -> ankle) + formal shoes seated on pedals
     for (const [leg, foot] of [[S.legL, S.footL], [S.legR, S.footR]]) {
-      R.segment(leg.shoulder, leg.elbow, 0.062, suit);
-      R.piece('joint', leg.elbow, [0.052, 0.052, 0.052], suit);
-      R.segment(leg.elbow, leg.wrist, 0.044, suit);
+      window.Figure.leg(R, leg.shoulder, leg.elbow, leg.wrist, suit, .94);
       const shoeZ = mul(foot.boardDir, -1);
       const shoeX = unit(cross(foot.nUp, shoeZ));
       R.oriented('shoe', foot.midFoot, [0.050, 0.036, 0.132], ebony, 0.12, shoeX, foot.nUp, shoeZ);
     }
 
     // Shoulders, clavicles, neck & collar
-    R.segment([0.08 * ct, 1.06, 0.045], S.armL.shoulder, 0.045, suit);
-    R.segment([-0.08 * ct, 1.06, 0.045], S.armR.shoulder, 0.045, suit);
+    R.segment([0.08 * ct, 1.05, 0.045], S.armL.shoulder, 0.045, suit, 'bodyLimb');
+    R.segment([-0.08 * ct, 1.05, 0.045], S.armR.shoulder, 0.045, suit, 'bodyLimb');
     const neckBase = [0, 1.12, 0.035], neckTop = [S.head.pos[0], S.head.pos[1] - 0.045, S.head.pos[2]];
-    const collarTop = neckBase.map((v, i) => v + (neckTop[i] - v) * 0.34);
-    R.segment(neckBase, collarTop, 0.038, shirt);
-    R.segment(neckBase, neckTop, 0.034, skin);
+    window.Figure.neck(R, neckBase, neckTop, { attire: suit, shirt, skin });
 
     WH.drawHead(R, S.head, female, hairCol, { brows: true, ears: true });
     WH.drawArm(R, S.armL, S.handL, { suit, skin, shirt });

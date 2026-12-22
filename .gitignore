@@ -1,29 +1,18 @@
-# Build outputs (python pack-v8.py)
-piano-recital.html
-piano-recital.zip
-piano-recital-v*.html
-piano-recital-v*.zip
-v8-verification.json
+# Build outputs (npm run pack, tools/render-audio-preview.py, tests/audio-test.cjs)
+build/
 
-# Test and verification outputs
-verification.json
-audio-verification.json
-string-audio-verification.json
-geometry-verification.json
-bow-hold-verification.json
-violin-left-hand-verification.json
-audio-render-fixture.json
-audio-render-verification.json
-piano-audio-preview-v*.mp3
-piano-audio-preview-v*.wav
-render-check/*.gif
-render-check/*.png
+# Test and verification outputs (npm test, npm run test:browser, npm run pack)
+docs/verification/*-verification.json
+docs/verification/verification.json
+
+# Capture outputs
+data/render-check/*.gif
+data/render-check/*.png
 
 # CI site staging
 _site/
 __pycache__/
+node_modules/
 
-violin-skin-verification.json
-bow-skin-verification.json
-hand-surface-verification.json
-piano-hand-verification.json
+# Download cache of tools/build-sample-catalog.py
+data/audio-source/sample-cache/

@@ -1,6 +1,6 @@
 'use strict';
-/* Jazz Drum Kit GM percussion mapping, swing rhythm builder, and two original
- * 32-bar solo jazz drum compositions (Midnight Ride & Four-Way Conversation). */
+/* Jazz Drum Kit GM percussion mapping, swing rhythm builder, and original
+ * solo jazz drum compositions (Midnight Ride, Four-Way Conversation & Low Tide). */
 window.DRUMS_DATA = (() => {
   const GM_MAP = {
     36: { midi: 36, name: 'Kick',      code: 'BD', target: 'kick',     defaultLimb: 'RF', slot: 1,  head: 'solid',   stem: 'down' },
@@ -49,6 +49,8 @@ window.DRUMS_DATA = (() => {
     const notes = [];
     const hits = [];
     for (const h of raw) {
+      // a foot already playing this stroke (feathered time under a written figure)
+      if ((h.limb === 'RF' || h.limb === 'LF') && h.t - lastLimbTime[h.limb] < 0.045) continue;
       if (h.t - lastLimbTime[h.limb] < 0.045) {
         throw new Error(`Limb conflict in ${id}: ${h.limb} at t=${h.t} (prev=${lastLimbTime[h.limb]}, midi=${h.midi})`);
       }
@@ -105,237 +107,200 @@ window.DRUMS_DATA = (() => {
     }
   }
 
-  // Piece 1: Midnight Ride (132 BPM, 32 bars A-A-B-A jazz drum solo)
+  /* Written bars: "beat code" tokens. Each code is one drum on one limb, so the
+   * arms never cross: LH snare s, high tom h, crash c; RH high tom H, floor tom
+   * f, ride r, bell b, closed hat x, open hat o; RF kick k; LF hat pedal p.
+   * A trailing ! accents, a trailing . ghosts. Bars are separated by |. */
+  const CODES = { s: [38, 'LH', 86], h: [48, 'LH', 88], c: [49, 'LH', 104], H: [48, 'RH', 88], f: [41, 'RH', 90], r: [51, 'RH', 82], b: [53, 'RH', 90], x: [42, 'RH', 76], o: [46, 'RH', 90], k: [36, 'RF', 84], p: [44, 'LF', 74] };
+  function play(add, bar, text, { gain = 0, only = null } = {}) {
+    text.split('|').forEach((line, i) => {
+      for (const token of line.trim().split(/\s+/)) {
+        const m = /^([\d./]+)([a-zA-Z])([!.]?)$/.exec(token);
+        const [num, den] = m[1].split('/').map(Number), beat = den ? num / den : num;
+        const [midi, limb, vel] = CODES[m[2]];
+        if (only && !only.includes(m[2])) continue;
+        add(bar + i, beat, midi, Math.max(30, Math.min(118, vel + gain + (m[3] === '!' ? 14 : m[3] === '.' ? -34 : 0))), midi === 46 ? 0.72 : midi === 49 ? 2 : 0.35, limb);
+      }
+    });
+  }
+  // Time under a solo: hat foot on 2 and 4, kick feathered.
+  const feet = (add, bar, bars, gain = 0) => { for (let i = 0; i < bars; i++) play(add, bar + i, '0k. 1p 2k. 3p', { gain }); };
+  // Ride time with comping chosen from `comps`.
+  const timeBars = (add, bar, bars, comps, bell = false, gain = 0) => {
+    for (let i = 0; i < bars; i++) { rideBar(add, bar + i, bell); add(bar + i, 0, 36, 70 + gain, 0.35); play(add, bar + i, comps[i % comps.length], { gain }); }
+  };
+  const hatBars = (add, bar, bars, comps) => {
+    for (let i = 0; i < bars; i++) {
+      if (i % 4 === 2) hhBar(add, bar + i, 1.5, true); else if (i % 4 === 3) hhBar(add, bar + i, 3.5, false); else hhBar(add, bar + i);
+      play(add, bar + i, comps[i % comps.length]);
+    }
+  };
+  const ending = (add, bar) => {
+    add(bar, 0, 49, 114, 2.8, 'LH'); add(bar, 0, 53, 108, 2.4, 'RH'); add(bar, 0, 36, 112, 0.5, 'RF'); add(bar, 0, 44, 86, 0.3, 'LF');
+  };
+
+  // Piece 1: Midnight Ride (132 BPM, 80 bars). The theme is a two-bar snare
+  // call with its answer; it is developed, carried round the toms, traded
+  // against time, set against three-beat and half-time pulses, and brought home.
   const midnightRide = buildSong({
     id: 'midnight-ride',
     title: 'Midnight Ride',
     composer: 'Fnesemu Jazz Trio',
-    opus: '32-Bar Medium Swing Solo · 132 BPM',
+    opus: 'Drum solo · theme, toms, trades, climax · 132 BPM',
     bpm: 132,
     swing: 0.62,
-    totalBars: 32,
+    totalBars: 80,
     compose(add) {
-      // Bars 0..7 (A1): Crossed Hi-Hat & Snare pocket + explicit Open HH chokes
-      for (let b = 0; b < 8; b++) {
-        if (b === 0) add(0, 0, 49, 102, 2.2, 'LH'); // crash downbeat
-        if (b === 2) {
-          // 46 Open HH on 1.5 choked by 44 Pedal HH on beat 2 (idx 1..3)
-          hhBar(add, b, 1.5, true);
-        } else if (b === 5) {
-          // 46 Open HH on 3.5 choked by 42 Closed HH on next bar beat 0
-          hhBar(add, b, 3.5, false);
-        } else {
-          hhBar(add, b);
-        }
-        // Feathered kick & subtle snare comping under HH
-        add(b, 0, 36, 76, 0.35);
-        add(b, 2, 36, 74, 0.35);
-        if (b % 2 === 0 && b > 0) add(b, 0.5, 38, 66, 0.3);
-        add(b, 2.5, 38, b === 7 ? 94 : 72, 0.32);
-        if (b === 3) {
-          add(b, 3, 48, 86, 0.35, 'LH');
-          add(b, 3.5, 36, 84, 0.35);
-        }
-        if (b === 7) {
-          add(b, 3, 48, 88, 0.35, 'LH');
-          add(b, 3.5, 38, 92, 0.35, 'LH');
-        }
+      const theme = '0s! .5s. 1.5s! 2.5s 3s. | .5s! 1s. 2s! 3.5s!';
+      const answer = '0s! 1/1s. 1.5s. 2s! 3s 3.5s | .5s 1.5s! 2.5s. 3s!';
+      // 0-7 the groove is set up on the hats
+      play(add, 0, '0c');
+      hatBars(add, 0, 8, ['0k 2k 2.5s.', '0k 2k 2.5s', '0k 1.5s. 2k', '0k 2k 3s']);
+      // 8-23 theme on the snare, then varied
+      for (let i = 0; i < 8; i += 4) { play(add, 8 + i, theme); play(add, 10 + i, i ? answer : theme, { gain: i }); }
+      feet(add, 8, 8);
+      play(add, 16, '.5s! 1s. 2s! 3s 3.5s. | 1s! 1.5s. 2.5s! 3s.');
+      play(add, 18, '0s! .5s. 1s. 1.5s! 2.5s 3.5s! | 0s. .5s! 1.5s. 2s! 3s!');
+      play(add, 20, theme, { gain: 8 }); play(add, 22, '0s! 1/3s. 2/3s. 1s! 2s. 7/3s. 8/3s! | 0s! 1s! 2s 2.5s 3s! 3.5s!');
+      feet(add, 16, 8, 4);
+      for (const bar of [11, 15, 19]) play(add, bar, '1.5k 2.5k');
+      // 24-39 the same theme round the kit
+      play(add, 24, '0s! .5s. 1.5h! 2.5s 3s. | .5f! 1h. 2s! 3.5f!');
+      play(add, 26, '0h! .5h. 1.5f! 2.5h 3s. | .5s! 1h. 2f! 3.5s!');
+      play(add, 28, '0s! .5h 1f 1.5s! 2.5h 3f | .5s 1h 1.5f 2s! 3.5f!');
+      play(add, 30, '0h 1/1h 1.5s! 2f 3f! | 0s 1/3s 2/3h 1h 4/3h 5/3f 2f! 3s 3.5f!');
+      play(add, 32, '0c 0k! .5s. 1.5h! 2.5f 3s. | .5h 1s. 2f! 3.5h!');
+      play(add, 34, '0f! .5f. 1.5s! 2.5s 3h. | .5h! 1f. 2h! 3s 3.5f!');
+      play(add, 36, '0s! .5s 1h! 1.5h 2f! 2.5f 3s! 3.5h | 0f 1s! 1.5s 2h 2.5h 3f! 3.5f');
+      play(add, 38, '0h .5f 1s 1.5h 2f 2.5s 3h 3.5f | 0s! 1/3s 2/3s 1h! 4/3h 5/3h 2f! 7/3f 8/3f 3s! 3.5k!');
+      feet(add, 24, 16, 2);
+      // 40-55 trading fours with the time
+      for (const [bar, solo] of [[40, '0s! .5h 1f 2s! 2.5s 3.5h | 0f! 1h 1.5s 2.5f 3s! | 0h! .5h 1.5f! 2h 3s 3.5s | 0f .5s 1h 1.5f 2s! 3f! 3.5k!'],
+        [48, '0f! .75s 1.5h 2.25f 3s! | .25s .75s 1.5h 2h 2.5f 3.5s! | 0s 1/3h 2/3f 1s 4/3h 5/3f 2s 7/3h 8/3f 3s! | 0c 0k! 1.5s 2.5h 3f! 3.5f']]) {
+        timeBars(add, bar, 4, ['1s. 2.5s', '1.5s 3s.', '2.5s', '.5s. 3.5s!'], bar > 44);
+        play(add, bar + 4, solo); feet(add, bar + 4, 4, 6);
       }
-      // Wait: check b===7! Above hhBar placed RH on 3.5, and LF pedal doesn't conflict, LH placed on tomH(3) and if we want tomF on 3.5 without RH HH conflict:
-      // Actually b=7 hhBar stopped at 3.5 with RH on 42. Using LH on 48 (3) and nothing conflicting with 3.5: let's put 41 (Floor Tom) in dedicated fill bars cleanly!
-
-      // Bars 8..15 (A2): Ride pattern + snare/kick comping + Crash/Tom turnaround
-      for (let b = 8; b < 16; b++) {
-        if (b === 8) add(8, 0, 49, 104, 2.2, 'LH');
-        rideBar(add, b, false);
-        add(b, 0, 36, 78, 0.35);
-        if (b % 2 === 0) {
-          add(b, 1.5, 38, 76, 0.32, 'LH');
-          add(b, 2.5, 36, 80, 0.35);
-        } else {
-          add(b, 1, 38, 70, 0.3, 'LH');
-          add(b, 2, 36, 76, 0.35);
-          add(b, 3, 38, 84, 0.32, 'LH');
-        }
-        if (b === 15) {
-          // Clear 2-beat tom fill (beats 2..3.5): alternating LH High Tom & RH Floor Tom (skip ride beats 3 & 3.5? Ride already added!)
-          // So put LH fills around RH ride, OR build dedicated bridge fill in bars 16..23!
-          add(b, 2.5, 48, 88, 0.35, 'LH');
-        }
+      // 56-63 metric contrast: three-beat groups over four, then half time
+      for (let beat = 0, i = 0; beat < 16; beat += 1.5, i++) {
+        const figure = [['s!', 's.'], ['h!', 's.'], ['f!', 's.']][i % 3];
+        for (const [k, dt] of [[0, 0], [1, 0.5]]) if (beat + dt < 16) play(add, 56 + Math.floor((beat + dt) / 4), `${(beat + dt) % 4}${figure[k]}`, { gain: i });
       }
-
-      // Bars 16..23 (B Bridge): Ride Bell chorus + melodic High/Floor tom & snare dialogue
-      for (let b = 16; b < 24; b++) {
-        if (b === 16) add(16, 0, 49, 106, 2.4, 'LH');
-        if (b < 20) {
-          rideBar(add, b, true); // Ride Bell 53 on 1 & 3!
-          add(b, 0, 36, 86, 0.35);
-          add(b, 1.5, 38, 84, 0.35, 'LH');
-          add(b, 2.5, 38, 88, 0.35, 'LH');
-          add(b, 3, 36, 86, 0.35);
-        } else if (b < 22) {
-          // Crossover Hi-Hat barks w/ 46 -> 42 and 46 -> 44 chokes + kick-snare interplay
-          hhBar(add, b, b === 20 ? 1.5 : 3.5, b === 20);
-          add(b, 0, 36, 84, 0.35);
-          add(b, 1, 38, 88, 0.32, 'LH');
-          add(b, 2.5, 36, 86, 0.35);
-          add(b, 3, 38, 90, 0.32, 'LH');
-        } else if (b === 22) {
-          // Melodic tom break (no ride overlap!)
-          add(b, 0, 48, 92, 0.45, 'LH');
-          add(b, 0, 36, 86, 0.35);
-          add(b, 0.5, 48, 88, 0.4, 'RH');
-          add(b, 1, 38, 94, 0.4, 'LH');
-          add(b, 1, 44, 80, 0.25);
-          add(b, 1.5, 41, 90, 0.45, 'RH');
-          add(b, 2, 41, 94, 0.55, 'RH');
-          add(b, 2.5, 38, 86, 0.35, 'LH');
-          add(b, 3, 41, 92, 0.5, 'RH');
-          add(b, 3, 44, 80, 0.25);
-          add(b, 3.5, 36, 94, 0.4);
-        } else {
-          // b === 23: crisp snare + tom cadence into A3
-          add(b, 0, 38, 96, 0.4, 'LH');
-          add(b, 0.5, 48, 92, 0.4, 'RH');
-          add(b, 1, 41, 94, 0.45, 'RH');
-          add(b, 1, 44, 82, 0.25);
-          add(b, 1.5, 38, 90, 0.35, 'LH');
-          add(b, 2, 48, 94, 0.4, 'RH');
-          add(b, 2.5, 41, 96, 0.45, 'RH');
-          add(b, 3, 38, 100, 0.45, 'LH');
-          add(b, 3, 44, 84, 0.25);
-          add(b, 3.5, 36, 96, 0.4);
-        }
+      feet(add, 56, 4, 8);
+      for (let i = 60; i < 64; i++) {
+        play(add, i, '0b! 1r 2b! 3r 0k! 2s! 1p 3p');
+        play(add, i, i % 2 ? '1.5s. 3s. 3.5k' : '1k. 2.5s. 3.5s.');
       }
-
-      // Bars 24..31 (A3 Out-Chorus): Ride climax, triplets, crash stabs & button ending
-      for (let b = 24; b < 31; b++) {
-        if (b === 24 || b === 28) add(b, 0, 49, 108, 2.5, 'LH');
-        rideBar(add, b, b >= 28);
-        add(b, 0, 36, 88, 0.35);
-        add(b, 1.5, 38, 86, 0.35, 'LH');
-        if (b % 2 === 1) {
-          // Swing triplet snare comping
-          add(b, 2.0, 38, 82, 0.28, 'LH');
-          add(b, 2.667, 36, 90, 0.35);
-          add(b, 3.5, 38, 92, 0.35, 'LH');
-        } else {
-          add(b, 2.5, 36, 86, 0.35);
-        }
-      }
-      // Bar 31: Final big band shout + button crash
-      add(31, 0, 51, 96, 0.85, 'RH');
-      add(31, 0, 36, 98, 0.45, 'RF');
-      add(31, 1, 48, 94, 0.4, 'LH');
-      add(31, 1, 44, 82, 0.25, 'LF');
-      add(31, 1.5, 41, 96, 0.4, 'RH');
-      add(31, 2, 38, 102, 0.4, 'LH');
-      add(31, 2.5, 36, 100, 0.4, 'RF');
-      add(31, 3, 49, 112, 2.8, 'LH');
-      add(31, 3, 53, 106, 2.2, 'RH');
-      add(31, 3, 36, 108, 0.5, 'RF');
+      // 64-75 climax on ride and bell
+      play(add, 64, '0c'); play(add, 68, '0c');
+      timeBars(add, 64, 4, ['1.5s 2.5k', '1s. 2k 3s!', '.5s 2.5s!', '1.5s 3.5s!'], true, 6);
+      timeBars(add, 68, 4, ['1.5s 2k 8/3s 3.5k', '.5s. 1s! 2.5s 3.5s!', '1.5s! 2.5k 3s.', '2s! 7/3s 8/3s 3.5s!'], true, 12);
+      play(add, 72, '0s! .5s 1h! 1.5h 2f! 2.5f 3h 3.5s | 0s! .5h 1f 1.5s! 2h 2.5f 3s! 3.5h | 0f! .5f 1s! 1.5s 2h! 2.5h 3f! 3.5f | 0s! 1/3s 2/3s 1h 4/3h 5/3h 2f 7/3f 8/3f 3s! 3.5s!', { gain: 12 });
+      feet(add, 72, 4, 14);
+      // 76-79 the theme once more, and the button
+      play(add, 76, theme, { gain: 10 }); feet(add, 76, 2, 6);
+      play(add, 78, '0s! .5h 1f! 2s 2.5k! | 0s! .5s 1h 1.5f 2k!', { gain: 12 });
+      ending(add, 79.75);
     },
   });
 
-  // Remove the duplicate 3.5 tomF inside b===7 from Midnight Ride? Let's fix b===7 cleanly by editing compose inline before shipping!
-  // Let's check midnightRide's raw build: oh! Look at line 104 above: `if (b === 7) { add(b, 3, 48, 88, 0.35, 'LH'); add(b, 3.5, 41, 90, 0.35, 'LH'); }`
-  // Wait: putting Floor Tom on `'LH'` at b=7 beat 3.5 crosses `+X` LH all the way to `-X` Floor Tom while RH is on `+X` HH! That would awkwardly twist arms! Let's fix b=7 to play Snare (38) on beat 3.5 with LH, while b=22..23 & b=31 have RH on Floor Tom cleanly!
-
-  // Piece 2: Four-Way Conversation (164 BPM, 32 bars uptempo jazz independence)
+  // Piece 2: Four-Way Conversation (164 BPM, 96 bars): four limbs as four
+  // voices. The snare states a question, kick and hats answer it, the toms
+  // join, then fours, cross-rhythm, half time and a shout to finish.
   const fourWay = buildSong({
     id: 'four-way-conversation',
     title: 'Four-Way Conversation',
     composer: 'Fnesemu Jazz Trio',
-    opus: '32-Bar Uptempo Independence · 164 BPM',
+    opus: 'Drum solo · independence, toms, trades, climax · 164 BPM',
     bpm: 164,
     swing: 0.62,
-    totalBars: 32,
+    totalBars: 96,
     compose(add) {
-      // Bars 0..7: Brisk ride swing + conversational kick & snare + HH chicks
-      for (let b = 0; b < 8; b++) {
-        if (b === 0) add(0, 0, 49, 104, 2.2, 'LH');
-        rideBar(add, b, b === 4);
-        if (b % 2 === 0) {
-          add(b, 0, 36, 84, 0.35);
-          add(b, 1.5, 38, 80, 0.3, 'LH');
-          add(b, 3, 36, 86, 0.35);
-        } else {
-          add(b, 0.5, 38, 78, 0.3, 'LH');
-          add(b, 2, 36, 84, 0.35);
-          add(b, 2.5, 38, 88, 0.3, 'LH');
-          if (b === 7) add(b, 3.5, 38, 94, 0.35, 'LH');
-        }
+      const ask = '0s! 1s 1.5s! 3s. | .5s 2s! 2.5s.';
+      // 0-15 time, with the left hand and right foot talking
+      play(add, 0, '0c'); timeBars(add, 0, 8, ['0k 1.5s 3k', '.5s 2k 2.5s', '1.5s 2.5k', '.5s. 1s 3k 3.5s']);
+      hatBars(add, 8, 8, ['0k 1.5s 2.5k 3s', '0k 1s. 2.5s', '0k 1.5s 3.5k', '0k 2s 2.5k']);
+      // 16-31 the question on the snare, answered by kick and hats
+      for (let i = 0; i < 16; i += 4) {
+        play(add, 16 + i, ask, { gain: i / 2 }); feet(add, 16 + i, 2);
+        play(add, 18 + i, i % 8 ? '0k! .5k 1.5x! 2p 3k 3.5x | 0x .5k 1.5k 2o! 3p' : '0k! 1.5k 2.5x! 3k | .5x 1k 2o! 3p');
       }
-
-      // Bars 8..15: Tight crossed Hi-Hat groove w/ Open HH barks choked by Pedal HH & Closed HH
-      for (let b = 8; b < 16; b++) {
-        if (b === 9) hhBar(add, b, 1.5, true);       // 46 -> 44 choke
-        else if (b === 12) hhBar(add, b, 3.5, false); // 46 -> 42 choke at bar 13 beat 0
-        else hhBar(add, b);
-
-        add(b, 0, 36, 86, 0.35);
-        add(b, 1.5, 38, 82, 0.3, 'LH');
-        add(b, 2.5, 36, 88, 0.35);
-        add(b, 3, 38, 86, 0.3, 'LH');
-        if (b === 15) add(b, 3.5, 48, 92, 0.35, 'LH');
+      // 32-47 the toms join the conversation
+      play(add, 32, '0c 0k! 1s! 1.5h! 3f. | .5f 2h! 2.5s.');
+      play(add, 34, '0h! 1h 1.5f! 3s. | .5s 2f! 2.5h.');
+      play(add, 36, '0s! .5h 1f 2s! 2.5h 3f | 0h! 1s 1.5f 2.5h 3.5s!');
+      play(add, 38, '0f! 1f 1.5h! 2.5s 3h | 0s .5s 1h 1.5h 2f 2.5f 3s! 3.5h');
+      play(add, 40, '0h! 1.5s 2h 3f! | .5s 1h 2.5f 3.5s!');
+      play(add, 42, '0s! 1/3h 2/3f 2s! 7/3h 8/3f | 0f 1/3h 2/3s 1f! 2s! 3h! 3.5f!');
+      play(add, 44, '0f! .5s 1h 1.5f 2s! 2.5h 3f 3.5s | 0h .5f 1s 1.5h 2f 2.5s 3h 3.5f');
+      play(add, 46, '0s! .5s 1h! 1.5h 2f! 2.5f 3s! 3.5s | 0h 1f 2s! 2.5k! 3s! 3.5k!');
+      feet(add, 32, 16, 4);
+      // 48-63 fours: time, then the drums alone, twice
+      for (const [bar, solo] of [[48, '0b! .5h 1f 1.5s 2b 2.5h 3f | 0h! .75s 1.5f 2.25h 3s! | 0s .5s 1h 2f! 2.5s 3.5h | 0f! 1h! 2s! 2.5s 3f! 3.5k!'],
+        [56, '0s! 1/3s 2/3s 1h 4/3h 5/3h 2f! 3s! | 0h .75h 1.5f 2.25f 3s 3.5s | 0f! .5s 1.5h! 2f 3h 3.5s | 0c 0k! 1.5s 2h 2.5f 3s! 3.5h']]) {
+        timeBars(add, bar, 4, ['1s. 2.5s', '1.5s 3s', '.5s 2.5k', '3.5s!'], bar > 52);
+        play(add, bar + 4, solo); feet(add, bar + 4, 4, 8);
       }
-
-      // Bars 16..23: Melodic Tom & Snare solo exchange + Ride Bell punctuation
-      for (let b = 16; b < 24; b++) {
-        if (b === 16) add(16, 0, 49, 108, 2.4, 'LH');
-        if (b < 20) {
-          // 16..19: Syncopated tom-snare phrasing with LF chick anchoring time
-          add(b, 0, 53, 96, 0.7, 'RH');
-          add(b, 0, 36, 92, 0.35);
-          add(b, 0.5, 48, 88, 0.35, 'LH');
-          add(b, 1, 41, 92, 0.4, 'RH');
-          add(b, 1, 44, 82, 0.25);
-          add(b, 1.5, 38, 90, 0.35, 'LH');
-          add(b, 2, 53, 94, 0.7, 'RH');
-          add(b, 2.5, 48, 90, 0.35, 'LH');
-          add(b, 3, 41, 94, 0.4, 'RH');
-          add(b, 3, 44, 84, 0.25);
-          add(b, 3.5, 36, 90, 0.35);
-        } else {
-          // 20..23: Fast 4-way trading phrases
-          add(b, 0, 48, 92, 0.35, 'LH');
-          add(b, 0, 36, 90, 0.35);
-          add(b, 0.5, 41, 94, 0.35, 'RH');
-          add(b, 1, 38, 96, 0.35, 'LH');
-          add(b, 1, 44, 84, 0.25);
-          add(b, 1.5, 53, 96, 0.5, 'RH');
-          add(b, 2, 36, 92, 0.35);
-          add(b, 2.5, 38, 90, 0.3, 'LH');
-          add(b, 3, 51, 94, 0.45, 'RH');
-          add(b, 3, 44, 84, 0.25);
-          add(b, 3.5, 38, 96, 0.35, 'LH');
-        }
+      // 64-71 three against four
+      for (let beat = 0, i = 0; beat < 32; beat += 1.5, i++) {
+        const figure = [['s!', 's.'], ['f!', 's.'], ['h!', 's.']][Math.floor(i / 2) % 3];
+        for (const [k, dt] of [[0, 0], [1, 0.5]]) if (beat + dt < 32) play(add, 64 + Math.floor((beat + dt) / 4), `${(beat + dt) % 4}${figure[k]}`, { gain: Math.round(i / 2) });
       }
-
-      // Bars 24..31: Climax on Ride/Bell + double-limb punctuation + big finish
-      for (let b = 24; b < 31; b++) {
-        if (b === 24 || b === 28) add(b, 0, 49, 108, 2.4, 'LH');
-        rideBar(add, b, b >= 26);
-        add(b, 0, 36, 90, 0.35);
-        add(b, 1, 38, 86, 0.3, 'LH');
-        add(b, 2, 36, 90, 0.35);
-        add(b, 2.5, 38, 92, 0.3, 'LH');
-        if (b === 30) add(b, 3.5, 48, 96, 0.35, 'LH');
-      }
-      // Bar 31: Final Break + Crash
-      add(31, 0, 48, 96, 0.35, 'LH');
-      add(31, 0, 36, 98, 0.4, 'RF');
-      add(31, 0.5, 41, 96, 0.35, 'RH');
-      add(31, 1, 38, 102, 0.35, 'LH');
-      add(31, 1, 44, 84, 0.25, 'LF');
-      add(31, 1.5, 41, 96, 0.35, 'RH');
-      add(31, 2, 38, 104, 0.35, 'LH');
-      add(31, 2.5, 36, 102, 0.4, 'RF');
-      add(31, 3, 49, 114, 2.8, 'LH');
-      add(31, 3, 53, 108, 2.4, 'RH');
-      add(31, 3, 36, 110, 0.5, 'RF');
+      feet(add, 64, 8, 6);
+      // 72-79 half time on the bell, a breath before the climb
+      for (let i = 72; i < 80; i++) play(add, i, i % 2 ? '0b! 1r 2b! 3r 0k 2s! 1.5s. 3.5k 1p 3p' : '0b! 1r 2b! 3r 0k! 2s! 3s. 1p 3p', { gain: (i - 72) });
+      // 80-91 climax
+      play(add, 80, '0c'); play(add, 84, '0c');
+      timeBars(add, 80, 8, ['1s 2k 2.5s', '.5s 1.5k 3s!', '1.5s 2k 3.5s', '1s! 2.5s! 3k'], true, 12);
+      play(add, 88, '0s! .5h 1f 1.5s! 2h 2.5f 3s! 3.5h | 0h! .5h 1s 1.5s 2f! 2.5f 3h! 3.5h | 0s! 1h! 2f! 2.5s 3h 3.5f | 0s! 1/3s 2/3s 1h 4/3h 5/3h 2f 7/3f 8/3f 3s! 3.5s!', { gain: 12 });
+      feet(add, 88, 4, 14);
+      // 92-95 the question once more, and the answer together
+      play(add, 92, ask, { gain: 12 }); feet(add, 92, 2, 8);
+      play(add, 94, '0h! 1f! 2s! 2.5k! | 0s! .5s 1f! 2k!', { gain: 14 });
+      ending(add, 95.75);
     },
   });
 
-  return { GM_MAP, formatNote, songs: [midnightRide, fourWay] };
+  // Piece 3: Low Tide (12/8, dotted quarter = 56, 36 bars). Each beat is three
+  // pulses, written as thirds. Soft and sparse: cymbal swells, toms answering
+  // one another, a slow build in the middle and a long fade.
+  const lowTide = buildSong({
+    id: 'low-tide',
+    title: 'Low Tide',
+    composer: 'Fnesemu Jazz Trio',
+    opus: 'Slow drum piece in 12/8 · soft cymbals and toms · ♩. = 56',
+    bpm: 56,
+    swing: 2 / 3,
+    totalBars: 36,
+    compose(add) {
+      const soft = (bar, text, gain = -28) => play(add, bar, text, { gain });
+      const hat = (bar, bars, gain = -30) => { for (let i = 0; i < bars; i++) soft(bar + i, '1p 3p', gain); };
+      // 0-3 cymbals alone
+      soft(0, '0c 2b', -46); soft(1, '1r 8/3r 3r', -34); soft(2, '0b 2r 11/3r', -34); soft(3, '1r 2b 10/3f 11/3f', -32);
+      // 4-11 the floor tom speaks, the high tom answers
+      const call = '0f 0k 2/3f. 2r | 1h 5/3h. 2b 3s.';
+      const reply = '0r 1f 5/3f. 2f | 0b 2/3h. 1h 3r 11/3s.';
+      soft(4, call); soft(6, reply); soft(8, call, -24); soft(10, '0r 2/3s. 1h 2f 8/3h. | 0f 1r 2h 7/3h. 8/3f 3f!');
+      hat(4, 8);
+      // 12-19 a slow pulse on the ride, toms moving under it
+      const under = ['0k 1s. 8/3h. 3s.', '2/3h. 1s. 2k 3h', '0k 1s. 5/3h 2h 3s.', '1s. 7/3h. 8/3h 3s. 11/3s.'];
+      for (let i = 12; i < 20; i++) { soft(i, '0r 2/3r. 1r 2b 8/3r. 3r', -30 + (i - 12)); soft(i, under[i % 4], -28 + (i - 12) * 2); soft(i, '1p 3p', -28); }
+      // 20-27 the swell: rolling triplets across the drums
+      soft(20, '0c 0k 1/3s. 2/3h. 1f 2b 7/3h 8/3f', -18);
+      soft(21, '0f 1/3f. 2/3h 1s 2b 3h 10/3h 11/3f', -16);
+      soft(22, '0h 1/3h. 2/3s 1h 4/3h 5/3f 2b 3k', -14);
+      soft(23, '0s 1/3h 2/3f 1s. 4/3h 5/3f 2r 3s 10/3h 11/3f', -12);
+      soft(24, '0c 0k 2/3s. 1h 2b 8/3h. 3f', -6);
+      soft(25, '0f 1r 4/3h 5/3h 2f 2k 3s 10/3h 11/3f', -8);
+      soft(26, '0b 2/3h 1f 2s 7/3h 8/3f 3k', -12);
+      soft(27, '0r 1f 2h 3f', -20);
+      hat(20, 8, -24);
+      // 28-35 the call again, thinner each time, out on the cymbal
+      soft(28, call, -30); soft(30, reply, -34); hat(28, 6, -36);
+      soft(32, '0b 2f 8/3h.', -34); soft(33, '1r 3f.', -36); soft(34, '0h 2f 2k', -38);
+      add(34, 3, 46, 40, 1, 'RH'); add(35, 0, 44, 44, 0.3, 'LF');
+      add(35, 1, 49, 50, 3, 'LH'); add(35, 1, 36, 46, 0.5, 'RF'); add(35, 1, 42, 30, 0.3, 'RH');
+    },
+  });
+
+  return { GM_MAP, formatNote, songs: [midnightRide, fourWay, lowTide] };
 })();

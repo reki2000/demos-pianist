@@ -258,56 +258,63 @@ window.CelloModel = (() => {
     return (2*t*t*t - 3*t*t + 1)*a[1] + (t*t*t - 2*t*t + t)*h*tangent(i) +
       (-2*t*t*t + 3*t*t)*b[1] + (t*t*t - t*t)*h*tangent(i + 1);
   };
-  // One watertight mesh, not hundreds of intersecting capped primitives.
-  // 48 axial intervals and shared, area-weighted vertex normals
-  // eliminate the old coplanar intersections/z-fighting and station stripes.
-  // Side ribs taper monotonically: 118 mm neck -> 124 mm endpin.
-  // Top/back arches rise 30/29 mm above their respective rib-edge planes.
+  // One mesh, built once. Side ribs taper from 118 mm (neck) to 124 mm (endpin);
+  // the top and back arch 30 / 29 mm above their rib-edge planes.
   const BODY_MESH = (() => {
-    const vertices = [], normals = [], faces = [], across = 12;
-    // Include the original extrema exactly, not merely the nearest grid ring.
-    const stations = [...new Set([
-      ...Array.from({ length: 49 }, (_, i) => 0.400 - bodySpec.length * i / 48),
-      ...BODY_SLICES.map(s => s[0])
-    ].map(d => Number(d.toFixed(9))))].sort((a, b) => b - a);
-    const rings = stations.length - 1;
-    const samples = [];
-    for (let j = 0; j <= across; j++) samples.push(['top', j / across]);
-    samples.push(['right', 1 / 3], ['right', 2 / 3]);
-    for (let j = across; j >= 0; j--) samples.push(['back', j / across]);
-    samples.push(['left', 2 / 3], ['left', 1 / 3]);
-    const sides = samples.length;
-    for (let i = 0; i <= rings; i++) {
-      const d = stations[i], t = (0.400 - d) / bodySpec.length;
-      const width = bodyWidth(d), rib = 0.118 + 0.006 * t;
-      const envelope = Math.pow(Math.sin(Math.PI * t), 0.8);
-      for (const [kind, s] of samples) {
-        let x, z;
-        if (kind === 'top' || kind === 'back') {
-          x = width * (2 * s - 1);
-          const arch = Math.sin(Math.PI * s) * envelope;
-          z = kind === 'top' ? -0.030 + 0.030 * arch : -0.030 - rib - 0.029 * arch;
-        } else { x = width * (kind === 'right' ? 1 : -1); z = -0.030 - rib * s; }
-        vertices.push(add(add(add(AB, mul(u, d)), mul(v, x)), mul(n, z)));
-        normals.push([0, 0, 0]);
-      }
+    const lowT = -0.355, highT = 0.400;
+    // The drawn outline: round bouts through the declared maxima and waist, with
+    // small corners. It stays near bodyWidth, which planning uses.
+    const swell = (w, x) => Math.max(0.030, w * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, x), 2.5)), 1 / 2.1));
+    const ease = x => x * x * (3 - 2 * x), corner = (d, at) => 0.011 * Math.exp(-Math.abs(d - at) / 0.011);
+    const widthOf = d => (d < -0.175 ? swell(0.2185, (-0.175 - d) / 0.180) : d > 0.196 ? swell(0.171, (d - 0.196) / 0.204)
+      : d < -0.005 ? 0.1145 + 0.104 * ease((-0.005 - d) / 0.170) + corner(d, -0.088) : 0.1145 + 0.0565 * ease((d + 0.005) / 0.201) + corner(d, 0.082));
+    const along = d => (highT - d) / bodySpec.length;
+    const envelope = d => Math.pow(Math.max(0, Math.sin(Math.PI * along(d))), 0.8);
+    const rise = (d, s, side) => (side > 0 ? 0.030 : 0.029) * envelope(d) * Math.sin(Math.PI * (s + 1) / 2);
+    const rib = d => 0.118 + 0.006 * along(d);
+    const level = (side, d) => (side > 0 ? -0.030 : -0.030 - rib(d));
+  // Plates are sampled from the planning surface itself, with normals from its
+  // derivatives; a rounded lip turns each edge into the ribs (inset 0.9 mm), so
+  // no normal is shared across a corner.
+  const rings = [...new Set([...Array.from({ length: 33 }, (_, i) => -0.355 + bodySpec.length * (0.6 * i / 39 + 0.4 * (0.5 - 0.5 * Math.cos(Math.PI * i / 39)))), -0.353, -0.349, -0.343, -0.335, -0.100, -0.094, -0.088, -0.082, -0.076, 0.070, 0.076, 0.082, 0.088, 0.094, 0.388, 0.394, 0.398].map(d => +d.toFixed(6)))].sort((a, b) => a - b);
+  const spread = (j, n) => Math.sin((j / n - 0.5) * Math.PI) * 0.6 + (2 * j / n - 1) * (1 - 0.6); // -1..1, denser at the edges
+  const flat = [], put = (p, n) => flat.push({ p, n });
+  const strip = (cols, at) => { // at(station, column 0..cols) -> { p, n }
+    for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < cols; j++) {
+      const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+      for (const q of [a, b, c, a, c, d]) put(q.p, q.n);
     }
-    const triangle = (a, b, c) => {
-      const N = cross(sub(vertices[b], vertices[a]), sub(vertices[c], vertices[a]));
-      faces.push([a, b, c]);
-      for (const k of [a, b, c]) normals[k] = add(normals[k], N);
-    };
-    for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) {
-      const a = i * sides + j, b = i * sides + (j + 1) % sides, c = b + sides, d = a + sides;
-      triangle(a, c, b); triangle(a, d, c);
-    }
-    // Closed end faces have separate flat normals, not smoothed across the rim.
+  };
+  const memo = fn => { const seen = new Map(); return (i, j) => { const key = i * 64 + j; let q = seen.get(key); if (!q) seen.set(key, q = fn(i, j)); return q; }; };
+  const plate = (cols, side) => memo((i, j) => { // side +1 top, -1 back
+    const t = rings[i], s = spread(j, cols), e = 1e-4;
+    const at = (t, s) => [t, widthOf(t) * s, level(side, t) + side * rise(t, s, side)];
+    const tc = Math.max(lowT + 2e-3, Math.min(highT - 2e-3, t)), sc = Math.max(-0.985, Math.min(0.985, s));
+    const du = sub(at(tc + e, sc), at(tc - e, sc)), dv = sub(at(tc, sc + e), at(tc, sc - e));
+    let n = norm(cross(du, dv)); if (n[2] * side < 0) n = mul(n, -1);
+    return { p: at(t, s), n };
+  });
+  strip(18, plate(18, 1));
+  strip(14, plate(14, -1));
+  for (const x of [-1, 1]) {
+    // Outline slope, for normals that follow the bouts.
+    const out = i => { const t = rings[i], a = Math.max(lowT, t - 1e-3), b = Math.min(highT, t + 1e-3); return norm([-(widthOf(b) - widthOf(a)) / (b - a), x, 0]); };
+    const edge = (i, dw, inset, tilt) => { const t = rings[i], o = out(i); return { p: [t, x * (widthOf(t) - inset), dw], n: norm([o[0], o[1], tilt]) }; };
+    const top = i => level(1, rings[i]), under = i => level(-1, rings[i]);
+    const lip = [i => edge(i, top(i), 0, 1.6), i => edge(i, top(i) - 0.0009, 0, 0), i => edge(i, top(i) - 0.0020, 0.0009, -0.5)];
+    const heel = [i => edge(i, under(i) + 0.0020, 0.0009, 0.5), i => edge(i, under(i) + 0.0009, 0, 0), i => edge(i, under(i), 0, -1.6)];
+    const chain = [...lip, ...heel];
+    strip(chain.length - 1, (i, j) => (j === 2 || j === 3 ? { ...chain[j](i), n: out(i) } : chain[j](i)));
+  }
+    const world = p => add(add(add(AB, mul(u, p[0])), mul(v, p[1])), mul(n, p[2]));
+    const turn = p => add(add(mul(u, p[0]), mul(v, p[1])), mul(n, p[2]));
     const data = [];
-    for (const face of faces) for (const k of face) data.push(...vertices[k], ...norm(normals[k]));
-    for (const i of [0, rings]) {
-      const first = i * sides, centre = vertices.slice(first, first + sides).reduce((a, b) => add(a, mul(b, 1 / sides)), [0, 0, 0]);
-      const N = mul(u, i === 0 ? 1 : -1);
-      for (let j = 0; j < sides; j++) for (const p of [centre, vertices[first + j], vertices[first + (j + 1) % sides]]) data.push(...p, ...N);
+    for (const q of flat) data.push(...world(q.p), ...norm(turn(q.n)));
+    for (const i of [0, rings.length - 1]) { // flat end blocks
+      const d = rings[i], w = widthOf(d), face = mul(u, i ? 1 : -1), centre = [d, 0, level(1, d) - rib(d) / 2];
+      const loop = [...Array.from({ length: 19 }, (_, j) => [d, w * spread(j, 18), level(1, d) + rise(d, spread(j, 18), 1)]),
+        ...Array.from({ length: 15 }, (_, j) => [d, w * spread(14 - j, 14), level(-1, d) - rise(d, spread(14 - j, 14), -1)])];
+      for (let j = 0; j < loop.length; j++) for (const q of [centre, loop[j], loop[(j + 1) % loop.length]]) data.push(...world(q), ...face);
     }
     return new Float32Array(data);
   })();
@@ -319,7 +326,7 @@ window.CelloModel = (() => {
   function drawCello(R, opts = {}) {
     const C = COLORS;
     const axisAt = d => add(AB, mul(u, d)); // d>0 toward nut, along the plate line
-    if (R.mesh) R.mesh(BODY_MESH, C.varnish);
+    if (R.mesh) R.mesh(BODY_MESH, C.varnish, undefined, 0.28);
     else {
       // Older primitive-only hosts/recorders retain a diagnostic fallback.
       // Visual hosts should implement the optional mesh(data, color) API.
@@ -330,22 +337,21 @@ window.CelloModel = (() => {
       }
     }
     // Endpin from the bottom edge to the floor.
-    R.segment(ENDPIN.start, ENDPIN.end, 0.006, [0.55, 0.55, 0.58], 'limb');
+    R.segment(add(axisAt(-0.345), mul(n, -0.088)), ENDPIN.end, 0.006, [0.55, 0.55, 0.58], 'limb');
     // Neck + heel + scroll: on the neck axis, which parallels the
     // fingerboard; the pegbox/scroll balls sit on its extension.
     drawNeckBoard(R);
     // Bridge: feet, waist and heart, with the 400 mm stop centred at AB.
     const bridgeC = add(AB, mul(n, 0.042));
-    slab(R, 'box', bridgeC, [0.105, 0.034, 0.086], C.bridge);
-    R.piece('cushion', add(bridgeC, mul(n, 0.045)), [0.072, 0.015, 0.022], C.bridge, RX, 0, RZ);
+    slab(R, 'box', bridgeC, [0.088, 0.011, 0.086], C.bridge);
+    R.piece('cushion', add(bridgeC, mul(n, 0.045)), [0.046, 0.0045, 0.016], C.bridge, RX, 0, RZ);
     for (const side of [-1, 1]) {
-      const foot = add(add(AB, mul(v, side * 0.062)), mul(n, 0.036));
-      R.piece('box', foot, [0.035, 0.018, 0.006], C.bridge, RX, 0, RZ);
-      R.segment(add(foot, mul(n, 0.006)), add(foot, mul(n, 0.042)), 0.006, C.bridge, 'limb');
+      const foot = add(add(AB, mul(v, side * 0.040)), mul(n, 0.004));
+      R.piece('box', foot, [0.026, 0.015, 0.010], C.bridge, RX, 0, RZ);
     }
     // Tailpiece and saddle.
     slab(R, 'box', add(axisAt(-0.205), mul(n, 0.014)), [0.072, 0.19, 0.016], C.ebony);
-    R.piece('cushion', add(axisAt(-0.405), mul(n, 0.010)), [0.042, 0.018, 0.006], C.ebony, RX, 0, RZ);
+    R.piece('cushion', add(axisAt(-0.349), mul(n, -0.027)), [0.022, 0.007, 0.006], C.ebony, RX, 0, RZ);
     // F holes: 140 mm stems at the bridge station, with the upper and
     // lower hooks separated from the string plane so they remain legible
     // in front, side and rear three-quarter views.
@@ -361,7 +367,13 @@ window.CelloModel = (() => {
     // Pegbox, scroll and four pegs.  These are separate from SCROLL's
     // historical anchor points; no fingering or collision coordinate moves.
     R.segment(SCROLL[0], SCROLL[1], 0.038, C.varnishDark, 'limb');
-    R.ball(SCROLL[1], [0.042, 0.052, 0.042], C.varnishDark);
+    // Scroll: a round volute with its eye standing proud of each cheek.
+    const axis = norm(sub(SCROLL[1], SCROLL[0])), face = norm(sub(n, mul(axis, dot(n, axis)))), side = norm(cross(axis, face));
+    const disc = (along, out, radius, half) => {
+      const c = add(SCROLL[1], add(mul(axis, along), mul(face, out)));
+      R.segment(sub(c, mul(side, half)), add(c, mul(side, half)), radius, C.varnishDark, 'column');
+    };
+    disc(0.022, 0, 0.038, 0.020); disc(0.025, 0.003, 0.025, 0.026); disc(0.027, 0.005, 0.012, 0.032);
     R.ball(SCROLL[0], [0.028, 0.070, 0.026], C.varnishDark);
     for (let i = 0; i < 4; i++) {
       const p = add(SCROLL[0], mul(neckDirV, 0.014 + i * 0.018));

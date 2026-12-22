@@ -11,7 +11,7 @@ const { u, w, n, NUT } = GM;
 const { add, mul, sub, cross, dot } = window.Kin;
 const spruce = [.72, .55, .32], spruceLight = [.80, .63, .38], mahogany = [.30, .15, .08], darkWood = [.16, .09, .05],
   fretboardC = [.09, .06, .045], steel = [.75, .76, .78], brass = [.63, .46, .2], boneC = [.88, .85, .78],
-  skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.05, .05, .065], shirt = [.84, .83, .80], hair = [.07, .055, .048], lash = [.20, .12, .10];
+  skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.05, .05, .065], shirt = [.84, .83, .80], hair = [.07, .055, .048];
 
 // A continuous top/back/rib surface replaces overlapping ellipsoid slices.
 // Dimensions follow a 650 mm full-size classical guitar (Yamaha CG reference).
@@ -53,7 +53,7 @@ function drawGuitar(R, pose, t) {
   const sp = (s, d, lift) => GM.stringPoint(s, d, lift);
   // Physical body frame, joined at fret 12 with the bridge at 650 mm.
   const RX = Math.atan2(u[2], -n[2]), RZ = Math.atan2(w[1], w[0]);
-  if(R.mesh){R.mesh(BODY_MESH.top,spruce);R.mesh(BODY_MESH.back,mahogany);R.mesh(BODY_MESH.ribs,mahogany);}
+  if(R.mesh){R.mesh(BODY_MESH.top,spruce,undefined,.2);R.mesh(BODY_MESH.back,mahogany,undefined,.28);R.mesh(BODY_MESH.ribs,mahogany,undefined,.28);}
   else for(const [part,color] of [['top',spruce],['back',mahogany],['ribs',mahogany]])R.dynamicMesh('guitar-body-'+part,BODY_MESH[part],color);
   // Soundhole + rosette (hole above the waist, clear of the 20th-fret extension; the disc
   // sits just above the top plate, below the strings).
@@ -165,51 +165,32 @@ function drawPerformer(R, pose, t) {
   R.box(POSTURE.stool, [.27, .14, .30], [.10, .08, .06], .2); // footstool
   // Legs: left thigh raised cleanly under the guitar waist, right leg down.
   const { hipL, kneeL, hipR, kneeR } = POSTURE;
-  R.segment(hipL, kneeL, .056, suit); R.segment(hipR, kneeR, .056, suit);
-  R.ball(kneeL, [.050, .050, .050], suit); R.ball(kneeR, [.050, .050, .050], suit);
-  R.segment(kneeL, POSTURE.ankleL, .044, suit); R.segment(kneeR, POSTURE.ankleR, .044, suit);
+  window.Figure.leg(R, hipL, kneeL, POSTURE.ankleL, suit, .92); window.Figure.leg(R, hipR, kneeR, POSTURE.ankleR, suit, .92);
   R.piece('shoe', POSTURE.shoeL, [.055, .045, .11], [.015, .012, .014], 0, 0, 0);
   R.piece('shoe', POSTURE.shoeR, [.055, .045, .11], [.015, .012, .014], 0, 0, 0);
   // Torso + neck + head (expressive upper-body phrasing when pose.expression is present).
   const expr = pose.expression;
-  const hf = headFrame(pose), hp = hf.point, hs = hf.scale;
+  const hf = headFrame(pose), hp = hf.point;
   if (expr) {
     const T = expr.torso, br = 1 + T.breath * 0.012;
     R.piece('torso', [0, 0.77, 0.04], [.192, .165, .135], suit);
     R.piece('jacket', T.pos, [.225 * br, .295, .152 * br], suit, T.pitch, T.yaw, T.roll);
     const neckTop = add(hf.centre, hf.rot([0, -0.048, -0.004]));
-    const collarTop = T.neckBase.map((v, i) => v + (neckTop[i] - v) * 0.28);
-    R.segment(T.neckBase, collarTop, .045, shirt);
-    R.segment(T.neckBase, neckTop, .040, skin);
+    window.Figure.neck(R, T.neckBase, neckTop, { attire: suit, shirt, skin });
   } else {
     R.piece('jacket', [0, 1.165, 0.03], [.205, .295, .148], suit, lean, 0, sway);
   }
-  R.setFaceDetail?.(true);
-R.piece('head', hf.centre, HEAD_S, skin, hf.rx, hf.ry, hf.rz);
-  const hairPos = expr ? add(hf.centre, hf.rot([0, 0.004, 0])) : [0.008, 1.645, 0.012];
-  const hairScale = expr ? [.086, .112, .096] : [.086, .105, .096];
-  R.piece('hair', hairPos, hairScale, hair, hf.rx, hf.ry, hf.rz);
-  // Face, mirrored from the demos-pianist performer: serene lowered
-  // eyes (lash segments), soft brows, ears, a nose piece and lips, at
-  // the pianist's local coordinates scaled by FS (see headFrame).
-  R.piece('nose', hp([0, -.012, .122]), hs([.016, .034, .02]), skinLight, hf.rx, hf.ry, hf.rz);
-  for (const sx of [-1, 1]) {
-    const ex = sx * .04, lid = .012;
-    R.segment(hp([ex - .017, lid + .002, .113]), hp([ex, lid - .003, .12]), .0016, lash);
-    R.segment(hp([ex, lid - .003, .12]), hp([ex + .017, lid + .001, .114]), .0016, lash);
-    R.segment(hp([ex - .02, .04, .118]), hp([ex + .018, .043, .118]), .0023, hair);
-    R.piece('joint', hp([sx * .109, -.008, -.008]), hs([.012, .03, .022]), skin, hf.rx, hf.ry, hf.rz);
-  }
-  R.segment(hp([-.02, -.074, .113]), hp([.02, -.074, .113]), .0031, [.62, .38, .33]);
-  R.segment(hp([-.012, -.083, .11]), hp([.012, -.083, .11]), .0026, [.70, .48, .40]);
-R.setFaceDetail?.(false);
+  // The shared performer face at the pianist-style local coordinates (see headFrame);
+  // headFrame's rotation is the one R.piece applies, so features and skull agree.
+  window.PerformerFace?.draw(R, { point: hp, size: HEAD_S, rot: [hf.rx, hf.ry, hf.rz], skin: skinLight, hair, female: false });
   // Arms (exact two-bone chains from the pose).
   for (const arm of pose.arms) {
-    if (expr) R.ball(arm.shoulder, [.046, .046, .046], suit);
-    R.segment(arm.shoulder, arm.elbow, .047, suit);
-    const v=arm.elbow.map((v,i)=>v-arm.wrist[i]),l=Math.hypot(...v),cuff=arm.wrist.map((v,i)=>v+0.040*(arm.elbow[i]-v)/l);
-    R.segment(arm.elbow,cuff,.044,suit,'forearm');R.segment(cuff,arm.wrist,.028,shirt);
-    R.ball(arm.elbow, [.044, .044, .044], suit);
+    // Clavicle from below the collar into the shoulder, then one radius to the elbow.
+    const base = expr ? expr.torso.neckBase : [0, 1.42, .02];
+    R.segment([base[0] + (arm.shoulder[0] - base[0]) * .3, base[1] - .065, base[2] + .01], arm.shoulder, .047, suit, 'bodyLimb');
+    R.ball(arm.shoulder, [.047, .047, .047], suit);
+    const far = h => Math.hypot(...h.wrist.map((v, i) => v - arm.wrist[i])), hand = pose.hands ? pose.hands.reduce((a, b) => far(b) < far(a) ? b : a) : {};
+    window.BowHand.sleeve(R, arm, hand, { suit, shirt });
   }
   if(pose.hands){window.GuitarHandSkin.draw(R,pose.hands,skin);}
   else {

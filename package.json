@@ -1,0 +1,16 @@
+{
+  "name": "pianist",
+  "private": true,
+  "description": "WebGL 3D recital with synchronized audio and score",
+  "scripts": {
+    "start": "node tools/serve.cjs",
+    "test": "node tests/run.cjs",
+    "test:browser": "node tests/run.cjs --browser",
+    "pack": "python3 tools/pack-v8.py",
+    "catalog": "node tools/repertoire-catalog.cjs",
+    "loudness": "node tools/measure-loudness.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

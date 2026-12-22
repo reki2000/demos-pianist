@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rdf:RDF xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=".">
+    <mp:title>The Stars and Stripes Forever</mp:title>
+    <mp:composer>SousaJP</mp:composer>
+    <mp:opus />
+    <mp:lyricist />
+    <mp:for>Piano</mp:for>
+    <mp:date>1896</mp:date>
+    <mp:style>March</mp:style>
+    <mp:metre />
+    <mp:arranger />
+    <mp:source>Cincinnati: The John Church Company, 1897</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+    <mp:lyFile>TheStarsAndStripesForever.ly</mp:lyFile>
+    <mp:midFile>TheStarsAndStripesForever.mid</mp:midFile>
+    <mp:psFileA4>TheStarsAndStripesForever-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>TheStarsAndStripesForever-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>TheStarsAndStripesForever-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>TheStarsAndStripesForever-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>TheStarsAndStripesForever-preview.svg</mp:pngFile>
+    <mp:pngHeight>0</mp:pngHeight>
+    <mp:pngWidth>0</mp:pngWidth>
+    <mp:id>Mutopia-2017/11/06-626</mp:id>
+    <mp:maintainer>Benjamin Bloomfield</mp:maintainer>
+    <mp:maintainerEmail>bhb123@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb />
+    <mp:moreInfo />
+    <mp:lilypondVersion>2.18.2</mp:lilypondVersion>
+  </rdf:Description>
+</rdf:RDF>

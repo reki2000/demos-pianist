@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Tambourin</mp:title>
+    <mp:composer>RameauJP</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Harpsichord, Piano</mp:for>
+    <mp:date>1724</mp:date>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Durand, 1895</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>tambourin.ly</mp:lyFile>
+    <mp:midFile>tambourin.mid</mp:midFile>
+    <mp:psFileA4>tambourin-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>tambourin-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>tambourin-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>tambourin-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>tambourin-preview.svg</mp:pngFile>
+    <mp:pngHeight>0</mp:pngHeight>
+    <mp:pngWidth>0</mp:pngWidth>
+
+    <mp:id>Mutopia-2015/01/17-487</mp:id>
+    <mp:maintainer>Ludovic Sardain</mp:maintainer>
+    <mp:maintainerEmail>ludovicsardain@hotmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb/>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.19.15</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

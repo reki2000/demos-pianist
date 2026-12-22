@@ -1,227 +1,72 @@
 'use strict';
-/* Public-domain full-length classical repertoire for Concert Flute and Oboe.
+/* Full movements from freely licensed scores (THIRD-PARTY-NOTICES.md) for Concert Flute and Oboe.
  * Note format matches the recital host: [timeSec, durSec, midiPitch, velocity]. */
 window.WOODWIND_SONGS = (() => {
-  const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  function midi(name) {
-    const m = /^([A-G])([#b]?)(\d)$/.exec(name);
-    return (Number(m[3]) + 1) * 12 + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
-  }
-  function seq(bpm, items) {
-    const spb = 60 / bpm, notes = [];
-    let beat = 0;
-    for (const it of items) {
-      const [n, dur, vel = 82] = it;
-      if (n !== 'R') notes.push([+(beat * spb).toFixed(4), +(dur * spb * 0.94).toFixed(4), typeof n === 'number' ? n : midi(n), vel]);
-      beat += dur;
+  // Full movements, rebuilt by tools/repertoire-full.cjs from data/repertoire-sources/.
+  const FULL = /*FULL*/(function unpack(root) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', T = [];
+  for (let i = 0; i < 64; i++) T[A.charCodeAt(i)] = i;
+  const nums = q => {
+    const n = q.n, s = q.s, o = new Array(n), P = q.d ? Math.pow(10, q.d) : 1, x = q.x || [];
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      let v = 0, m = 1, c;
+      do { c = T[s.charCodeAt(p++)]; v += (c & 31) * m; m *= 32; } while (c & 32);
+      v = v % 2 ? -(v + 1) / 2 : v / 2;
+      if (q.o === 1 && i) v += o[i - 1];
+      else if (q.o === 2 && i) v += i > 1 ? 2 * o[i - 1] - o[i - 2] : o[0];
+      o[i] = v;
     }
-    return { notes, duration: +(beat * spb + 0.8).toFixed(3) };
-  }
-
-  // ---- FLUTE REPERTOIRE (Full-Length Movements) ----
-  // 1. J. S. Bach — Badinerie (BWV 1067, B minor, 2/4 — Complete Binary Form A-A-B-B, ~1:24)
-  const badinerieA = [
-    ['B5', 0.5, 88], ['D6', 0.25, 84], ['B5', 0.25, 82],
-    ['F#5', 0.5, 86], ['B5', 0.25, 84], ['F#5', 0.25, 80], ['D5', 0.5, 84], ['F#5', 0.25, 82], ['D5', 0.25, 78],
-    ['B4', 1.0, 86], ['F#4', 0.5, 76], ['B4', 0.5, 80], ['D5', 0.5, 82], ['B4', 0.5, 80],
-    ['C#5', 0.5, 82], ['B4', 0.5, 78], ['C#5', 0.5, 82], ['B4', 0.5, 78],
-    ['A#4', 0.5, 84], ['C#5', 0.5, 82], ['F#5', 1.0, 90],
-    ['B5', 0.5, 90], ['D6', 0.25, 86], ['B5', 0.25, 84],
-    ['F#5', 0.5, 88], ['B5', 0.25, 86], ['F#5', 0.25, 82], ['D5', 0.5, 84], ['F#5', 0.25, 82], ['D5', 0.25, 80],
-    ['B4', 0.5, 82], ['D5', 0.5, 84], ['G5', 0.5, 88], ['E5', 0.5, 84],
-    ['C#5', 0.5, 84], ['E5', 0.5, 86], ['A5', 0.5, 90], ['F#5', 0.5, 86],
-    ['D5', 0.25, 84], ['E5', 0.25, 84], ['F#5', 0.25, 86], ['G5', 0.25, 88], ['A5', 0.25, 90], ['B5', 0.25, 92], ['C#6', 0.25, 94], ['D6', 0.25, 96],
-    ['B5', 0.5, 92], ['G5', 0.5, 86], ['E5', 0.5, 84], ['C#5', 0.5, 82],
-    ['D5', 1.0, 88], ['F#5', 0.5, 84], ['A5', 0.5, 88],
-    ['D6', 0.5, 94], ['C#6', 0.25, 90], ['B5', 0.25, 88], ['A5', 0.5, 88], ['G5', 0.25, 84], ['F#5', 0.25, 82],
-    ['E5', 0.5, 86], ['G5', 0.25, 86], ['E5', 0.25, 82], ['C#5', 0.5, 82], ['E5', 0.25, 84], ['C#5', 0.25, 80],
-    ['A4', 0.5, 80], ['C#5', 0.5, 84], ['E5', 0.5, 86], ['G5', 0.5, 88],
-    ['F#5', 0.5, 88], ['E5', 0.25, 84], ['D5', 0.25, 82], ['C#5', 0.5, 84], ['F#5', 0.5, 88],
-  ];
-  const badinerieB = [
-    ['F#5', 0.5, 86], ['A5', 0.25, 86], ['F#5', 0.25, 84], ['D5', 0.5, 84], ['F#5', 0.25, 84], ['D5', 0.25, 80],
-    ['A4', 1.0, 82], ['D5', 0.5, 84], ['F#5', 0.5, 86],
-    ['G5', 0.5, 88], ['B5', 0.25, 90], ['G5', 0.25, 86], ['E5', 0.5, 86], ['G5', 0.25, 86], ['E5', 0.25, 82],
-    ['C#5', 1.0, 84], ['E5', 0.5, 84], ['A5', 0.5, 88],
-    ['B5', 0.25, 90], ['C#6', 0.25, 92], ['D6', 0.25, 94], ['E6', 0.25, 96], ['F#6', 0.5, 98], ['D6', 0.5, 92],
-    ['B5', 0.5, 90], ['G#5', 0.5, 88], ['E5', 0.5, 84], ['B5', 0.5, 88],
-    ['C#6', 0.5, 92], ['A#5', 0.5, 90], ['F#5', 0.5, 86], ['C#6', 0.5, 90],
-    ['D6', 0.5, 94], ['B5', 0.5, 90], ['F#5', 0.5, 86], ['D5', 0.5, 84],
-    ['G5', 0.25, 88], ['F#5', 0.25, 86], ['E5', 0.25, 84], ['D5', 0.25, 82], ['C#5', 0.25, 84], ['D5', 0.25, 84], ['E5', 0.25, 86], ['C#5', 0.25, 84],
-    ['D5', 0.5, 86], ['F#5', 0.5, 88], ['B5', 0.5, 92], ['D6', 0.5, 96],
-    ['C#6', 0.25, 92], ['B5', 0.25, 90], ['A#5', 0.25, 88], ['G#5', 0.25, 86], ['F#5', 0.5, 86], ['E5', 0.5, 84],
-    ['D5', 0.25, 84], ['E5', 0.25, 86], ['F#5', 0.25, 88], ['G5', 0.25, 88], ['E5', 0.5, 84], ['C#5', 0.5, 84],
-    ['F#5', 0.25, 88], ['E5', 0.25, 86], ['D5', 0.25, 84], ['C#5', 0.25, 82], ['B4', 0.5, 86], ['A#4', 0.5, 84],
-    ['B4', 1.5, 92],
-  ];
-  const badinerie = seq(124, [...badinerieA, ...badinerieA, ...badinerieB, ...badinerieB, ['B4', 1.5, 94]]);
-
-  // 2. C. W. Gluck — Dance of the Blessed Spirits (Full A-B-A' Concert Movement, ~2:18)
-  const gluckA = [
-    ['A5', 1.5, 76], ['G5', 0.5, 74], ['F5', 1.0, 78],
-    ['E5', 1.0, 74], ['D5', 0.5, 72], ['C5', 0.5, 72], ['D5', 1.0, 74],
-    ['C5', 1.5, 74], ['Bb4', 0.5, 72], ['A4', 1.0, 70],
-    ['G4', 2.0, 72], ['R', 1.0],
-    ['C5', 1.0, 74], ['F5', 1.0, 80], ['A5', 1.0, 84],
-    ['G5', 1.5, 82], ['F5', 0.5, 78], ['E5', 1.0, 76],
-    ['D5', 1.0, 76], ['G5', 1.0, 82], ['Bb5', 1.0, 86],
-    ['A5', 2.0, 84], ['G5', 1.0, 78],
-    ['F5', 1.5, 80], ['E5', 0.5, 76], ['D5', 1.0, 74],
-    ['C5', 1.0, 74], ['D5', 0.5, 76], ['E5', 0.5, 78], ['F5', 1.0, 80],
-    ['G5', 1.5, 82], ['A5', 0.5, 84], ['Bb5', 1.0, 86],
-    ['A5', 1.5, 84], ['G5', 0.5, 80], ['F5', 1.0, 78],
-    ['E5', 1.0, 74], ['F5', 0.5, 76], ['G5', 0.5, 78], ['A5', 1.0, 82],
-    ['G5', 1.0, 78], ['F5', 1.0, 76], ['E5', 1.0, 74],
-    ['F5', 3.0, 80],
-  ];
-  const gluckB = [
-    ['A5', 1.5, 80], ['Bb5', 0.5, 82], ['C6', 1.0, 86],
-    ['D6', 1.5, 88], ['C6', 0.5, 84], ['Bb5', 1.0, 82],
-    ['A5', 1.0, 80], ['G5', 0.5, 78], ['F5', 0.5, 76], ['E5', 1.0, 76],
-    ['D5', 2.0, 74], ['R', 1.0],
-    ['D5', 1.0, 74], ['F5', 1.0, 78], ['A5', 1.0, 82],
-    ['G5', 1.5, 80], ['F5', 0.5, 78], ['E5', 1.0, 76],
-    ['F5', 1.0, 78], ['E5', 0.5, 76], ['D5', 0.5, 74], ['C#5', 1.0, 76],
-    ['D5', 2.0, 78], ['R', 1.0],
-    ['F5', 1.5, 80], ['G5', 0.5, 82], ['A5', 1.0, 84],
-    ['Bb5', 1.5, 86], ['A5', 0.5, 84], ['G5', 1.0, 82],
-    ['C6', 1.5, 88], ['Bb5', 0.5, 84], ['A5', 1.0, 82],
-    ['G5', 2.0, 80], ['C5', 1.0, 76],
-  ];
-  const gluck = seq(72, [...gluckA, ...gluckB, ...gluckA, ['A5', 1.5, 78], ['G5', 0.5, 76], ['F5', 1.0, 78], ['G5', 1.0, 76], ['E5', 1.0, 74], ['F5', 4.0, 82]]);
-
-  // 3. C. Debussy — Syrinx (L. 129 — Complete 35-Measure Solo Flute Masterwork, ~2:12)
-  const syrinx1 = [
-    ['Bb5', 1.0, 76], ['A5', 0.25, 74], ['B5', 0.25, 76], ['A5', 0.5, 74], ['Gb5', 0.25, 72], ['Ab5', 0.25, 74], ['Gb5', 0.5, 72],
-    ['F5', 1.5, 74], ['E5', 0.25, 72], ['F#5', 0.25, 74], ['E5', 0.5, 72], ['Db5', 0.5, 70],
-    ['Bb4', 1.5, 72], ['R', 0.5], ['Db5', 0.5, 72], ['Eb5', 0.5, 74],
-    ['F5', 1.0, 78], ['Gb5', 0.5, 80], ['Ab5', 0.5, 82], ['Bb5', 1.0, 86],
-    ['C6', 0.5, 88], ['Db6', 0.5, 90], ['Bb5', 1.0, 84], ['Ab5', 0.5, 80], ['Gb5', 0.5, 78],
-    ['F5', 1.5, 76], ['Eb5', 0.5, 74], ['Db5', 1.0, 72],
-  ];
-  const syrinx2 = [
-    ['Bb4', 1.0, 70], ['C5', 0.5, 72], ['Db5', 0.5, 74], ['Eb5', 0.5, 76], ['F5', 0.5, 78],
-    ['Gb5', 1.0, 80], ['Ab5', 1.0, 82], ['Bb5', 1.0, 84],
-    ['G5', 1.0, 80], ['F#5', 0.25, 78], ['G#5', 0.25, 80], ['F#5', 0.5, 78], ['E5', 0.5, 76], ['D5', 0.5, 74],
-    ['C#5', 1.5, 74], ['B4', 0.5, 72], ['A4', 1.0, 70],
-    ['C5', 0.5, 72], ['Eb5', 0.5, 76], ['Gb5', 0.5, 80], ['A5', 0.5, 84], ['C6', 1.0, 88],
-    ['Bb5', 0.5, 86], ['Ab5', 0.5, 84], ['Gb5', 0.5, 80], ['F5', 0.5, 78], ['Eb5', 1.0, 76],
-    ['Db5', 1.5, 74], ['Eb5', 0.5, 76], ['F5', 1.0, 78],
-    ['Gb5', 0.5, 82], ['Ab5', 0.5, 84], ['Bb5', 0.5, 86], ['C6', 0.5, 90], ['Db6', 1.0, 92],
-    ['Eb6', 1.0, 94], ['Db6', 0.5, 88], ['C6', 0.5, 86], ['Bb5', 1.0, 84],
-  ];
-  const syrinx3 = [
-    ['Bb5', 1.0, 78], ['A5', 0.25, 74], ['B5', 0.25, 76], ['A5', 0.5, 74], ['Gb5', 0.25, 72], ['Ab5', 0.25, 74], ['Gb5', 0.5, 72],
-    ['F5', 1.5, 74], ['Eb5', 0.5, 72], ['Db5', 1.0, 70],
-    ['C5', 0.5, 70], ['Db5', 0.5, 72], ['Eb5', 0.5, 74], ['F5', 0.5, 76], ['Gb5', 1.0, 78],
-    ['F5', 0.5, 74], ['Eb5', 0.5, 72], ['Db5', 0.5, 70], ['C5', 0.5, 68], ['Bb4', 1.0, 68],
-    ['Db5', 1.5, 70], ['C5', 0.5, 68], ['Bb4', 1.0, 66],
-    ['Ab4', 0.5, 64], ['Bb4', 0.5, 66], ['Db5', 2.0, 68], ['Bb4', 3.0, 64],
-  ];
-  const syrinx = seq(54, [...syrinx1, ...syrinx2, ...syrinx3]);
-
-  // ---- OBOE REPERTOIRE (Full-Length Movements) ----
-  // 1. A. Marcello — Oboe Concerto in D minor, II. Adagio (Complete Full Movement, ~2:22)
-  const marcelloA = [
-    ['R', 1.0], ['A5', 1.5, 82], ['G5', 0.25, 78], ['F5', 0.25, 76],
-    ['E5', 1.0, 80], ['D5', 0.5, 78], ['C#5', 0.5, 76], ['D5', 1.0, 80],
-    ['E5', 1.5, 82], ['F5', 0.25, 82], ['G5', 0.25, 84], ['F5', 0.5, 80], ['E5', 0.5, 78],
-    ['D5', 1.5, 80], ['C#5', 0.5, 76], ['A4', 1.0, 74],
-    ['F5', 1.5, 84], ['E5', 0.25, 80], ['D5', 0.25, 78], ['C5', 1.0, 78],
-    ['Bb4', 1.0, 76], ['A4', 0.5, 74], ['G4', 0.5, 72], ['A4', 1.0, 76],
-    ['Bb4', 1.0, 78], ['C5', 0.5, 80], ['D5', 0.5, 82], ['E5', 0.5, 84], ['F5', 0.5, 86],
-    ['G5', 1.5, 88], ['F5', 0.5, 84], ['E5', 1.0, 82],
-  ];
-  const marcelloB = [
-    ['A5', 1.0, 88], ['Bb5', 0.5, 90], ['A5', 0.5, 86], ['G5', 0.5, 84], ['F5', 0.5, 82],
-    ['E5', 1.0, 82], ['F5', 0.5, 80], ['D5', 0.5, 78], ['C#5', 1.0, 78],
-    ['D5', 1.5, 80], ['E5', 0.25, 80], ['F5', 0.25, 82], ['E5', 0.5, 78], ['D5', 0.5, 76],
-    ['C#5', 1.0, 76], ['A4', 2.0, 78],
-    ['Bb5', 1.5, 90], ['A5', 0.25, 86], ['G5', 0.25, 84], ['F5', 1.0, 84],
-    ['G5', 1.5, 86], ['F5', 0.25, 82], ['E5', 0.25, 80], ['D5', 1.0, 82],
-    ['E5', 1.0, 82], ['F5', 0.5, 84], ['G5', 0.5, 86], ['A5', 0.5, 88], ['Bb5', 0.5, 90],
-    ['G5', 1.5, 88], ['F5', 0.5, 84], ['E5', 1.0, 82],
-  ];
-  const marcelloC = [
-    ['A5', 1.5, 88], ['G5', 0.25, 84], ['F5', 0.25, 82], ['E5', 0.5, 82], ['D5', 0.5, 80],
-    ['C#5', 1.0, 80], ['D5', 0.5, 82], ['E5', 0.5, 84], ['F5', 1.0, 86],
-    ['G5', 1.0, 88], ['F5', 0.5, 84], ['E5', 0.5, 82], ['D5', 0.5, 80], ['C#5', 0.5, 78],
-    ['D5', 1.5, 82], ['E5', 0.5, 80], ['C#5', 1.0, 78],
-    ['D5', 3.0, 84],
-  ];
-  const marcello = seq(56, [...marcelloA, ...marcelloB, ...marcelloA, ...marcelloC]);
-
-  // 2. J. S. Bach — Sinfonia from Cantata BWV 156 (Full Arioso Movement, ~2:08)
-  const ariosoA = [
-    ['A5', 2.0, 82], ['G5', 0.5, 78], ['F5', 0.5, 78], ['E5', 0.5, 76], ['D5', 0.5, 76],
-    ['C5', 1.5, 78], ['D5', 0.25, 76], ['E5', 0.25, 78], ['F5', 1.0, 82], ['G5', 1.0, 84],
-    ['A5', 1.0, 86], ['Bb5', 0.5, 88], ['A5', 0.5, 84], ['G5', 0.5, 82], ['F5', 0.5, 80], ['E5', 0.5, 78], ['D5', 0.5, 76],
-    ['C5', 2.0, 78], ['R', 0.5], ['C5', 0.5, 76], ['D5', 0.5, 78], ['E5', 0.5, 80],
-    ['F5', 1.5, 84], ['G5', 0.5, 86], ['A5', 1.0, 88], ['Bb5', 1.0, 90],
-    ['C6', 1.5, 92], ['Bb5', 0.5, 88], ['A5', 1.0, 86], ['G5', 1.0, 82],
-    ['F5', 1.0, 80], ['E5', 0.5, 78], ['D5', 0.5, 76], ['C5', 1.0, 76], ['Bb4', 0.5, 74], ['A4', 0.5, 72],
-    ['G4', 1.0, 74], ['A4', 0.5, 76], ['Bb4', 0.5, 78], ['C5', 1.0, 80], ['E5', 1.0, 82],
-  ];
-  const ariosoB = [
-    ['F5', 2.0, 84], ['E5', 0.5, 80], ['D5', 0.5, 78], ['C5', 0.5, 78], ['Bb4', 0.5, 76],
-    ['A4', 1.5, 76], ['Bb4', 0.25, 78], ['C5', 0.25, 80], ['D5', 1.0, 82], ['E5', 1.0, 84],
-    ['F5', 1.0, 86], ['G5', 0.5, 88], ['F5', 0.5, 84], ['E5', 0.5, 82], ['D5', 0.5, 80], ['C#5', 1.0, 80],
-    ['D5', 2.0, 82], ['R', 0.5], ['D5', 0.5, 80], ['E5', 0.5, 82], ['F5', 0.5, 84],
-    ['G5', 1.5, 86], ['A5', 0.5, 88], ['Bb5', 1.0, 90], ['A5', 1.0, 88],
-    ['G5', 1.5, 86], ['F5', 0.5, 84], ['E5', 1.0, 82], ['D5', 1.0, 80],
-    ['C5', 1.0, 80], ['F5', 1.0, 84], ['A5', 1.0, 88], ['G5', 1.0, 84],
-  ];
-  const arioso = seq(58, [...ariosoA, ...ariosoB, ...ariosoA, ['F5', 4.0, 86]]);
-
-  // 3. W. A. Mozart — Oboe Quartet in F major, K. 370 (I. Allegro — Exposition, Development, Recapitulation, ~2:18)
-  const mozExp = [
-    ['C6', 1.5, 88], ['A5', 0.5, 84], ['F5', 1.0, 82], ['C5', 1.0, 80],
-    ['D5', 0.5, 80], ['E5', 0.5, 82], ['F5', 0.5, 84], ['G5', 0.5, 86], ['A5', 1.0, 88], ['G5', 1.0, 84],
-    ['F5', 0.5, 82], ['E5', 0.5, 80], ['D5', 0.5, 80], ['C5', 0.5, 78], ['Bb4', 1.0, 80], ['G4', 1.0, 78],
-    ['A4', 0.5, 78], ['C5', 0.5, 80], ['F5', 0.5, 84], ['A5', 0.5, 88], ['G5', 2.0, 86],
-    ['C6', 1.5, 90], ['Bb5', 0.5, 86], ['A5', 0.5, 84], ['G5', 0.5, 82], ['F5', 0.5, 80], ['E5', 0.5, 80],
-    ['D5', 0.5, 82], ['F5', 0.5, 84], ['Bb5', 0.5, 88], ['D6', 0.5, 92], ['C6', 1.0, 90], ['A5', 1.0, 86],
-    ['G5', 0.5, 84], ['A5', 0.5, 86], ['Bb5', 0.5, 88], ['G5', 0.5, 84], ['F5', 0.5, 82], ['G5', 0.5, 84], ['A5', 0.5, 86], ['F5', 0.5, 82],
-    ['E5', 0.5, 80], ['F5', 0.5, 82], ['G5', 0.5, 84], ['E5', 0.5, 80], ['C5', 1.0, 80], ['R', 1.0],
-    ['G5', 1.5, 86], ['E5', 0.5, 82], ['C5', 1.0, 80], ['G5', 1.0, 86],
-    ['A5', 0.5, 88], ['G5', 0.5, 86], ['F5', 0.5, 84], ['E5', 0.5, 82], ['D5', 1.0, 82], ['C5', 1.0, 82],
-  ];
-  const mozDev = [
-    ['A5', 1.5, 86], ['F5', 0.5, 84], ['D5', 1.0, 82], ['A4', 1.0, 80],
-    ['Bb4', 0.5, 82], ['C5', 0.5, 84], ['D5', 0.5, 86], ['E5', 0.5, 88], ['F5', 1.0, 88], ['E5', 1.0, 86],
-    ['D5', 0.5, 84], ['C#5', 0.5, 82], ['D5', 0.5, 84], ['E5', 0.5, 86], ['F5', 0.5, 88], ['G5', 0.5, 90], ['A5', 1.0, 92],
-    ['Bb5', 1.0, 92], ['G5', 0.5, 88], ['E5', 0.5, 84], ['C#5', 1.0, 84], ['A4', 1.0, 80],
-    ['D5', 0.5, 84], ['F5', 0.5, 86], ['A5', 0.5, 90], ['D6', 0.5, 94], ['C6', 0.5, 90], ['Bb5', 0.5, 88], ['A5', 0.5, 86], ['G5', 0.5, 84],
-    ['F5', 0.5, 84], ['G5', 0.5, 86], ['A5', 0.5, 88], ['Bb5', 0.5, 90], ['C6', 1.0, 92], ['G5', 1.0, 86],
-  ];
-  const mozCoda = [
-    ['F5', 0.5, 84], ['A5', 0.5, 88], ['C6', 1.0, 92], ['Bb5', 0.5, 88], ['G5', 0.5, 84], ['E5', 1.0, 82],
-    ['F5', 0.5, 84], ['G5', 0.5, 86], ['A5', 0.5, 88], ['Bb5', 0.5, 90], ['C6', 0.5, 92], ['A5', 0.5, 88], ['F5', 0.5, 86], ['C5', 0.5, 82],
-    ['D5', 0.5, 84], ['Bb5', 0.5, 90], ['A5', 0.5, 88], ['G5', 0.5, 86], ['F5', 1.0, 88], ['E5', 1.0, 86],
-    ['F5', 3.0, 92],
-  ];
-  const mozart = seq(116, [...mozExp, ...mozExp, ...mozDev, ...mozExp, ...mozCoda]);
-
-  const makeSong = (id, title, composer, opus, bpm, fifths, numerator, denominator, data) => ({
-    id, title, composer, opus, bpm,
-    duration: data.duration,
-    notes: data.notes,
-    tempos: [{ time: 0, beat: 0, bpm }],
-    signatures: [{ beat: 0, numerator, denominator }],
-    keySignature: { fifths },
-    keySignatures: [{ beat: 0, fifths }],
-  });
-
-  return {
-    flute: [
-      makeSong('badinerie', 'Badinerie', 'Johann Sebastian Bach', 'Suite No. 2, BWV 1067 — Complete', 124, 2, 2, 4, badinerie),
-      makeSong('blessed-spirits', 'Dance of the Blessed Spirits', 'Christoph Willibald Gluck', 'Orfeo ed Euridice — Complete', 72, -1, 3, 4, gluck),
-      makeSong('syrinx', 'Syrinx', 'Claude Debussy', 'L. 129 — Complete Score', 54, -5, 3, 4, syrinx),
-    ],
-    oboe: [
-      makeSong('marcello-adagio', 'Oboe Concerto — Adagio', 'Alessandro Marcello', 'in D minor, S.Z799 — Complete', 56, -1, 3, 4, marcello),
-      makeSong('bach-arioso', 'Sinfonia (Arioso)', 'Johann Sebastian Bach', 'Cantata BWV 156 — Complete', 58, -1, 4, 4, arioso),
-      makeSong('mozart-quartet', 'Oboe Quartet in F', 'Wolfgang Amadeus Mozart', 'K. 370 — Allegro (Complete)', 116, -1, 4, 4, mozart),
-    ],
+    if (q.d) for (let i = 0; i < n; i++) o[i] /= P;
+    if (q.e) {
+      // Values a few ulps off their decimal (0.1 + 0.2 style sums): step the
+      // decoded double by that many units in its last place.
+      const e = nums({ n, s: q.e }), f = new Float64Array(1), u = new Uint32Array(f.buffer);
+      for (let i = 0; i < n; i++) if (e[i]) {
+        f[0] = o[i]; const lo = u[0] + e[i], c = Math.floor(lo / 4294967296);
+        u[0] = lo - c * 4294967296; u[1] += c; o[i] = f[0];
+      }
+    }
+    for (let i = 0; i < x.length; i += 2) o[x[i]] = x[i + 1];
+    return o;
   };
+  const node = v => {
+    if (v === null || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(node);
+    switch (v.$) {
+      case undefined: { const o = {}; for (const k in v) o[k] = node(v[k]); return o; }
+      case 'o': { const o = {}; for (const k in v.v) o[k] = node(v.v[k]); return o; }
+      case 'n': return nums(v);
+      case 'b': return node(v.i).map(Boolean);
+      case 's': return node(v.i).map(i => v.d[i]);
+      case 'a': {
+        const cols = v.c.map(node), o = new Array(v.n);
+        for (let i = 0; i < v.n; i++) { const r = new Array(v.w); for (let j = 0; j < v.w; j++) r[j] = cols[j][i]; o[i] = r; }
+        return o;
+      }
+      case 'v': {
+        const lens = node(v.l), flat = node(v.f), o = new Array(lens.length);
+        for (let i = 0, p = 0; i < lens.length; i++) { o[i] = flat.slice(p, p + lens[i]); p += lens[i]; }
+        return o;
+      }
+      case 'r': {
+        const lens = node(v.l), cols = v.c.map(node), at = cols.map(() => 0), o = new Array(lens.length);
+        for (let i = 0; i < lens.length; i++) { const r = new Array(lens[i]); for (let j = 0; j < lens[i]; j++) r[j] = cols[j][at[j]++]; o[i] = r; }
+        return o;
+      }
+      case 't': {
+        const cols = v.c.map(node), at = cols.map(() => 0), shape = v.x ? node(v.x) : null, o = new Array(v.n);
+        for (let i = 0; i < v.n; i++) {
+          const r = {}, h = v.h[shape ? shape[i] : 0];
+          for (let j = 0; j < h.length; j++) { const k = h[j]; r[v.k[k]] = cols[k][at[k]++]; }
+          o[i] = r;
+        }
+        return o;
+      }
+    }
+    throw new Error('unknown packed node ' + v.$);
+  };
+  return node(root);
+})({"flute":{"$":"t","n":4,"k":["id","title","composer","opus","bpm","duration","notes","signatures","keySignature"],"h":[[0,1,2,3,4,5,6,7,8]],"c":[["bach-partita-bourree","faure-pavane","quantz-capriccio","mozart-andante-k315"],["Partita in A minor — Bourrée anglaise","Pavane","Capriccio in D","Andante in C for Flute and Orchestra"],["Johann Sebastian Bach","Gabriel Fauré","Johann Joachim Quantz","Wolfgang Amadeus Mozart"],["BWV 1013, IV · solo flute","Op. 50 · flute part of an arrangement for flute and guitar","Giedde collection I,17 · solo flute","K. 315 · solo part; tuttis: first violin line"],[88,66,108,46],[96.4545,153.7273,93.7778,256],{"$":"v","l":[412,177,620,537],"f":{"$":"a","n":1746,"w":4,"c":[{"$":"n","n":1746,"d":4,"o":2,"s":"Ai1GvqDByqDvqDByqDCBi1Gz/JCBCABCBCBCBCB0qDzqDCwqDxqDCwqDxqDCwqDi1Gx/JBCBCABCBCBCBCBCABCBCBCBCBCABCBCBCwqDxqDCwqDvqDByqDi1Gx/JAwqDxqDCwqDxqDCwqDi1Gh1GvqDByqDCzqDCwqDAAxqDCABCBCBCBCB0qDBAxqDCwqDAkqNjqNvqDB0qDzqDCwqDxqDCwqDi1Gx/JByqDAAvqDABCwqDAxqDCwqDvqDByqDvqDByqDk1G1/JCwqDxqDCwqDxqDCwqDi1Gx/JBCBCABCBCBCBCBCABCBCBCBCBCABCBCBCwqDAvqDByqDAyqDj1GCAwqDxqDCwqDxqDCwqDi1Gx/JByqDvqDB0qDzqDCwqDAAxqDCABCBCBCBCBCABCBCBCBCBCABCBCBCBCB0qDBAxqDCwqDAAvqDByqDvqDByqDCBAxqDCBCwqDvqDByqDvqDByqDAvqDABCwqDxqDCwqDxqDCwqDAAAACBAAAAAvqDBCBCByqDvqDAwqDAxqDCwqDxqDCwqDAAi1Gx/JABCBCBCBCBCAByqDvqDByqDvqDB0qDzqDCwqDwqD/0GBCAByqDvqDBCByqDvqDAwqDAAAAAAAAAvqDABCBCBCBCBCABCBCBCBCBCABCBCwqDAxqDCABCBz1w3Buts4Bp0as0ar0akuEBCBomWn0aguECBCk4Rj4Ryk+Br+nBn0ao0an0aguECBCmmWp0akuEBCBo4Rn4R2k+Bt+nBn0ao0ap0akuEBCBomWn0aguECBCk4Rj4Ryk+Br+nBn0ao0an0aguECBCmmWn0aguEACBk8IAyo1Bt+nBn0akqN56LAA4+CBCBo4Rn4RomWn0akqN56LAC0+CCBCk4Rl4Rk8I36LBA+2Un4Rk8I56LCB82Uj4RsssBhrvBBAkkoEl/uDp0aq0an0aiuEBCBomWn0aguECBCmmWp0a4yiCt+nBn0ao0an0aguECBCmmWp0akuEBCBo4Rn4R2k+Bt+nBp0as0ar0akuEBCBomWn0aguECBCmmWn0a0yiCr+nBn0ao0an0aguECBCmmWp0akuEBCBk8IA/1x7C00i7CAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAgyNl7K52CAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAA1uCymC4nTz/SABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAA62C52CBCAAA62C52CABCAA62C52CAABCA62C52CAAABCAAAAAAABCAAAAA62C72CCAAAA0/Sz/SAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAA42C32CAAAAA42C32CAAAAA62C72CCAAAA62C52CBCAAAAAAABCAAAAAAABCAAAAAAA0/Sz/SBCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABkyNn7K72CCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCAAAAAAABCA62C52CAAABC62C52CAAAAB82C52CAAAAA42C32CAAAAAABCAAAAAAABCAAAAAAABCAt4y1Bqz51B3rG8lDAsjTx3MA4rGx3MAAAAw9Pr2UA84EA6rGy3Mv9P3rG8lDBwjT/uN7oLu0F9lDAspWx9P3rG8lDBCAAAAA4rG23Mx9P3rG8hBCAsnVz3M7rGCujTrpWCBACBCBCBCB+lD6rG3xJA+lDAujTx9P5rG+lDA2xJx3MBCBACB+lDA03Mz3M9lDACB+lDA03Mz3MBCAAAAmvZrjTABhjHl9Ew0F9lDCBCBC2ipD58lDAA0tsCvzvCrXn3Bw0F7lDBACBCopWx3M3xJCBCopWx3M4rGt9PB4xJAA8lDz3MCBACBCBCBCu9Px3MAAA4rGpX7oL8oL7oLu0F8lD5rGy9Pz3MAAg+nBtytB8lDypiBlvZ3xJACBspWz3M3xJACBspW13M3rGAAA8lDjjHl3Bu0F9lD6rG7lDAA9lDCBCBCBA0zvC1tsCBCujTBx3MAy3MnpWBCBqpWx3M5rGAsjTx3MsjTlvZAAAAy3Mx3MAAujTBx3MB23MrpWCBCopWx3M5rGAy3Mx3MAAAAy3Mx3MAAAAy3Mt9PB+lDAAAy3Mx3MAAAB6xJ13MCBACBC8lDB6xJ13MACBCBCq/1CxzvC3rG6lDCujTz3MB8rGz3MABgmD7rGujTr2UC64EB8rG03Mx9P5rG+lDAujT/uN9oLw0F7lDBspWx9P5rG+lDAAAAABC6rGy3Mt9P7rGgiBAAqnVx3M5rGAsjTnpWBCBCBACBCBC6lD8rG1xJB+lDAsjTt9P7rG+lDA2xJz3MCBCBCB+lDA2xJz3MCBCBCB+lDAy3Mx3MAAA6rGBC5rG9lDCBCBACBCBCBCBACu9Pt9PB6ipD78lDAA0tsCztsCAA9lDACBspWz3M3xJACBspWz3M4rGt9PB4xJBC8lDx3MBCBCBACBCBy9Pz3MABCu0F7oL8oL7oL8oL9oLw0FAA03Mz3MBCi+nBxytB+lDypiBlvZ1xJBCBqpWx3M1xJBACopWx3M1xJBACopWx3MAABC6rGz3My3Mt9PBs/1CxzvC3rG8lDAsjTx3MA9lD5rGCBCBCBAC4rGjjHl3Bs0F5lDB4xJAy3M"},{"$":"n","n":1746,"d":4,"o":1,"s":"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"},{"$":"n","n":1746,"o":1,"s":"4ENECBDBCOAXCBYXCBUTCBQBFQHFQFFQFHOAFGFHJKIGJKJFHIGGBGFHJKIGJGFFHIGKdCEAEECBCUhBOKIDEdGKUBDDORBDEQPCIHFAGFFAGFHYDBDDEFCOFDDAEEDDESdGGGBDDBCFICECBDBCJYAPCEDBDEHUADIHFJKGIJKJFHIGGDIHFJKGIJKJFHIGGDEEXKBCJNeTEEACEAECARCEACEAECMNQBDDBDBCRgBDDBDBCNeBDDBDBPgBDDBDBCHBCSFFGNQdKUBNKBCJNYCEDETIGGFCdYECBCTIGGFEHSBBLMBBLMBCBDDBDBDEHYNECBDBCOAXCBYXCBUTCBQBFQHFSHFSHHSAJDDBDJKBCGIABCKNBMBLBMBCBDDBDBCEFHEECEFGGAFGGAFGGAGNHBDGBDBCFECEDBCFECBDEHEBHYCEEDDEFCEDBCFEBCNECEDBCFECBDEHEBHQEECBDEHEEHBCFABCOEEDECEDGBFDDECBCEEDGBHBDBCECBDBCECBKDEDBCECEDBCFECBDEHEBHYCEEDDEFCEDBCFEBCNECEDBCFECBDEHEBHQEECBDEHEEHBCFABCfYBDDDBDDgBDDBDDDBeDBDDBDDiBBDDDBDDODBDDBDDSDDBDDDBQBDDDBDDmBEHJFYHJFHIGKIHIHEFHJYFHJFGKIGFGFCFFHUFFHJKIGGFGFEHKFKFKHBDKJFHJKIGGFFHJKIGEHBCIHONIHBCIHONSJFHJKIGGFFHJKIGEHBCIHONIHBCIHONKBDDDBDDcDBDDDBDcDDBDDDBaBDDDBDDBQAIHONNOAKJSRPQAIHONTSAGFMLCOFHJSHJFQJFHOFHYBDDDBDDIGFHIGFHKIHJKIHJOGFNOGFNKIHJKIHJIGFHIGFHKIHJKIHJOGFNOGFNKIHJKIHJSGFHIGFHKIHJKIHJOGFFGGFNKIHJKIHJIGFHIGFHKIHJKIHJOGFNOGFNKIHJKIHJSHAIHONEFAGFQPCFAGFONEHAIHONEGIDDBDBCECBDBDDECEDBDDBCNYBDDDBDDgBDDBDDDBeDBDDBDDiBBDDDBDDODBDDBDDSDDBDDDBQBDDDBDDOEHBCIHBCFECEEECFEHDEIHDEFCEEECEFCFDEGFDEHEEECEEHEFDEGFDEHEECEECFERASRYXONAONUTSRASRYXONAONUTSQJFHOFHJSHJFQJFHYBDDDBDDcCEFHECCACEEHOEDBDADAAKFHAEDBDAEHBDQFDBQDDCGAKFHAAAMACBBBBCEDDDBDDICFADAAOABADGBGDBDADASDDBDDDYFFLBGKIGDBDDABDDBCEDAAKIGEDADBDDEEDDBDECBDDDBCEDDCHEECEEECEEDDODBFCODDBDEHOBBBDDEDBDECBDDDEEDDBFCGIDFGDBDDIGKJEECEECEAAACRCECABGFDBGDAAAABCGBAKBCHRCECABGFDBGDAGAAABADAAADSDDBBACAAAAGDAABCEDBCOBAADECBDECPCEFHECCACEEHOEDBDADAAKFHAEDBDAEHBDQFDBQDDCGAKFHAAAMACBBBBCEDDDBDDICFADAAACCYDDBDDBDADYDBDDBDDADYIDDDCDDBFCEDECEDGCEDDDBDDEDBHKIGCCECEEDDBDECBDDDBCEDDCHEECEEECEEDDDBBACKDBDDDBGABBBDDEDBDECBDDDEEDDBDECBDCCCBBgBNEDEDICEFHECCACBCEEDEECJIDDDBDAD"},{"$":"n","n":1746,"o":1,"s":"qFZGMHBSNWJPAIIRAQFPAIBBFcTDYLBeTDUJDEGPHGWPHGCPHEULAGINFIaLFEGLFGWJVAOLCSRDKCXKUBBWjBGQGBGLIEVFMBENIGNCGQVCEGNQQTGLCKRSTAIFEWRBMETEMFOXDILFULEOHBSNFaHLCMNDORFWNBIGNDIYLFIENFGYNDGEPHGWNHECPHEWLBEQXcTEERUNCMJAUVCKNLCQHCYPEMBKHBGLDBORNWGPBFQPHYKLAAQRJWILABQPFBKCKXCADFHQKPISNERkBRCBMZEWPFKhBeNEAOVIYLDONeTITYVGVWPQJBBSRBKFFkBdEKLDORQNPCMIPESDLCICADeXFWPFeZHWNJABMLFcRCGQJAULBLYVBNWPQJBBSRBEMLFEUPCDMFAFWPBFOHBCITMLGAQdCWLMFORGJMLQVINMROaLOFOTIJKJOTGLMRSELMFORGJMLQVINMROWLMFQTILMJMVGLKJKWJMFBCUTKHEPOTMJFCUTMDGHQJDEMLQNDCMPYXDDQURMJOTGLKNQTMJOFMWPMLQVILKNORKHOFUDRMJOTGLKNQTMJOFMSPMLQVGLMNMRIHMBEVABBGHBBIOBBGHDBSEBBEHADIOADEHBBOHBBEJBBGCBDEJBDQHBBCJBDGMUXFDYJFDGDGGOLGDWVFFYJFFGFIGKJEDUVDFULDFEDGCKJEFUXGDMJGFBGIXDDACGGOLDFACGGUVACMLKJQNBCMLKJgBZDFAAGEMNDFBAGEUXBAKLKJOPBAKLIJYRBBEFBBeLABEHBBmBTBAEJBAcLBBEHBDSHAMLKJABAMNKJGHAKLIJDCBIJIJSHBFAIDFGCFDCEDDkBTBEHADIQNDFKBDFSFFHOBFHcNFJQDDJQFFHMBFHYNDDMADDSDDHOADFcNBJQBBJSDFFMAFFeNDFMBDFQDFHMAFHcPDFKBFJQDHHOBFHWLDDMBBFSDDFOAFFeNDHQBDJSDFFOBDHgBXAKJIJMNAKLMLSVBKLKJMRAKLIJUNGBGHBAMFCAEHBBWPEBEHBBMABADEJBBGMBDEJBDQCDBEJBDGOBDCJBDOFBBEHABIEBBGHDBSFADEHADICUXAAMLBCGHACKDADUXDCMNBCEJCCIDCFSTBCMJBEGFCEIBEFWVBEKJBEEFCCKDCDUdASRQRUTAOPOPedBSTQPSTBOPOPeFFDCEBFEEDHEFHBMAADEHADIUCUVFASTDBCSTKKDABURCAaXFBAQTDADHORMBKJMBSPIAaXDBBQJBFBBBQPEBBBABIDEBSTCCKSTADEBEDBBQVAGDDBDQTSCDFSLIGOJDDDBSVDBACDKAIGWbDADBDONEBBESNCADAQTCMNMTHCCACCCSNEBBOAAOPMADADWXKDBBOfCOZSNCADAQNCDBDMRCEGPCBDDQGGSPEECEECUNBASZCLQOTGDBAWTABOXDAURCMAEORMPKETEFBHSTCKCAURAAACSVMDDBBSRBDBBURAEACEBACcRACBEAADEUrBBUTDKWPEAEUVICDBDSXFDaVDIEQRBAGFQTKDGLMDOTBDaVDAIUHAEABBSREDBDADGDAFSVBFBSPUABABBABSTSABBDABDSTQEDDORFFDMPEBECEBOHEBBBABQNBKbGEUACEUPCBDDOPABDHMNCMHSPBCEAECEUPCBDDBBQREBDDFBOLCEAAQPEOlBMPCBDJMNEBBGUPAAAESRIL0BfMRCOGCUVFASTBKLACCDCCUXIDABIHIH"}]}},{"$":"a","n":4,"w":1,"c":[{"$":"t","n":4,"k":["beat","numerator","denominator"],"h":[[0,1,2]],"c":[[0,0,0,0],[2,4,4,2],[4,4,4,4]]}]},{"$":"t","n":4,"k":["fifths"],"h":[[0]],"c":[[0,3,2,0]]}]},"oboe":[{"id":"handel-larghetto","title":"Sonata in F — Larghetto","composer":"George Frideric Handel","opus":"HWV 369, I · recorder sonata, solo line on oboe","bpm":72,"duration":111,"notes":{"$":"a","n":127,"w":4,"c":[{"$":"n","n":127,"d":4,"o":2,"s":"6oQ8oQBw6wBt6wBB8oQ7oQACBACBukI5oQ6oQ7oQwkIniEtkI0mMCBw6wBt6wBB8oQ7oQACB8oQ7oQAukI5oQ8+4Bt6wBBliEtkIq4sBzxgBBukI5oQBC6oQ5oQBC6oQ5oQBCskICBACBrkIB8oQ5oQskIliErkIymMAliErkIymMrkIBoiErkIskItkI0mMCBArkIABCskICBq4sB9+4B2mMmtYzxgBskIrkIB8oQ5oQskICBACBukI5oQskIrkIB8oQ5oQskICniEtkIkh9Bt6wBvkICAB8oQ5oQ"},{"$":"n","n":127,"d":4,"o":1,"s":"6uPAw9lBv9lBA4uP3uPAAAAAAs3H5uPu3Ht3Hu3H17Dt3HsvJ4jCAw9lBv9lBA4uP3uPAAA4uP3uPAs3HzwQ62nBx9eA17Dt3HkzLAAs3H5uPAA6uP5uPAA6uP5uPAAu3HAAAAAt3HA6uPzwQo5I17Dt3HkzLA17Dt3HkzLt3HA47DroIsoIroIikM3jCA4jCt3HAAAu3H3jCAu0sB5j2BkzLmmXz9eu3Ht3HA6uP5uP2zFA4jCAAAs3H5uPu3Ht3H5hB0wQzwQo5IA17Dt3H2wqBx9et3HAAA6uPzwQ62nB"},{"$":"n","n":127,"o":1,"s":"qECEAEECEEHKFKFDDFNECBACEAEECEEHFECFDASDFDDYFCBCFEDEHEDEFCKBDDBCEFDAQBCTSDEVWDDABAHAAEDDBDcAADDKFEDDBCPAAQPKDEHBDADAYBDDSDNKPECA"},{"$":"n","n":127,"o":1,"s":"2EGSHCMTKDBYNKILHPFAHOFGSHCMTKDBMDOPLQHCMTEUFKPDLSDAJYHAJUFBGTDILEDUCFIBAJKHDCLEJQLEQFCFHQGAIdEMIBKTEHGPDSRKOBHKTGLQADNOSBPadIFQ"}]},"signatures":[{"beat":0,"numerator":3,"denominator":4}],"keySignature":{"fifths":-1}},{"id":"devienne-rondeau","title":"Oboe Sonata in F — Rondeau","composer":"François Devienne","opus":"Op. 70 No. 2 · oboe part","bpm":126,"duration":169.8095,"notes":{"$":"a","n":854,"w":4,"c":[{"$":"n","n":854,"d":4,"o":2,"s":"A60E60E50EA60E50EA40E30EA60E50EAAAAAAtqC/QpoBq5BCBCBCBCBCBCBCBCBACBo/G50EA60E50EA60E50EA60E50EAAAABCrqCBuqCrqCBuqCAAAArqCBuqCtqCCsqCtqCCsqCtqCCsqCtqCCsqCtqCCqqCpqCBuqCrqCBuqCrqCBuqCrqCBCBCBCBACBCBCBCBCsqCtqCCBCBCsqCtqCACBCBCBCBCBCBuqC60E50EAAAAAtqCCBCBCBCBCBACBCBCBCBCBCBCBCBCB8oQ7oQCBCBCBC4oQ3oQBCBCBCBuqCAAA60EA60EzpJ60EA40E9zLBCBCBCBCBi0Lh0LCsqC60E50EA60En/GCsqC40E30EA60El/GBCBCBCBCBACBCBCBCBCBCBCBC+zLxpJ0pJ/zLBuqCAAAjiBxwCooBCsqCA0pJzpJ0pJ1pJ2pJzpJAAAA0pJzpJ0pJh0LCsqCAAAjiBzwCsoBBuqCA0pJzpJ60E50EA60E50EA60E50EA40E30EhiB1wC4yDhiB1wC4yDA0pJ3rKxwC2yDjiBxwC2yDA0pJzpJtqCCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBuqCArqCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBAC6oQAjiBhvQkvQjvQivQ/uQkxRt+NtqCCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCm/G50Eu+Nv+N80E50EA60E50EA60E50EA60E50EA0pJzpJBCAAAhiB1wC4yDrqCBi0LzpJ60E50EA60E50EA40E30EA60E50EA0pJzpJAAAtqCCg0LzpJAABCrqCBCBCBCBCBCBCBCBCBACBCBCg0LzpJtqCCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBozSlzSBCBCBCmzSnzSCBCBCBqzSpzSACBCBCBCBCBCBCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBCBCBCsqCAtqCCBCBCBCBACBuqCAs8MjvQmxR8kzBpjhC60E50EA60E50EA60E50EA60E70EC0pJzpJAAAAAjiBxwCooBCBCg0LzpJ60E50EB80E50EA60E50EA60E50EA0pJzpJA60E50Es+N30EzpJu+N50EzpJu+NBr+NAAArqCBCBCBCBACBCBCBCBCBCBCBCBCBCBACBo/G50E"},{"$":"n","n":854,"d":4,"o":1,"s":"stEstErtErT4gFrtEAstErtErT4gFrtEArTAAsTA1mClQxlB41BAAAAAAAAAAAAAAAAAAAi0GrtErT4gFrtEAstErtErT4gFrtEArTAAAsT1mCA2mC1mCAqzBAAAsT1mCA2mC1mCAqzBpzBA2mC1mCAqzBpzBA2mC1mCAqzBpzBA2mC1mCAqzBpzBA2mC1mCAAAAAAAAAAAAAAAAAqzBpzBAAAAA2mC1mCAAAAAAAAAAAAA2mCstErtErTsTrTsTA1mCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAi0Gh0GAAAAAAAi0Gh0GAAAAAAA2mCAAAstEAArtEstEAstEthL1J2JAAAAAAAuhLthLA2mCstErtEAstEh0GA2mCstErtEAstEh0G1J2J1J2J1J2J1J2J1J2J1J2J1J2J1J2J1J2J1J2J1J2J1J2JAi0GrtE46IthLA2mCAAArgBptCgnBA2mCAstErtE46I36I46I36IAAAAstErtE46IthLA2mCAAArgBptCgnBA2mCAstErtEstErtErT4gFrtErT4gFrtErT4gFrtEpvBr+B2tDpvBr+B2tDAstE18Fr+B2tDpvBr+B2tDAstErtE1mCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2mCA1mCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6uPAvoOptCqtCptCqtCptC2tDA1mCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAi0GrtEArT4gFrtErT4gFrtErT4gFrtErT4gFrtEA46I36IAAAArT9br+B2tD1mCAi0G3gF4gFrtErT4gFrtErT4gFrtErT4gFrtEA46I36IAAA1mCAuhL36IAAAA1mCAAAAAAAAAAAAAA1J2JAAAAAAAi0GrtE1mCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1J2JAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAi0Gh0GAAAAAAi0Gh0GAAAAAAi0Gh0GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2mCA1mCAAAAAAAAAAA2mCA2nMr1P61Q36I3gF4gFrtErT4gFrtErT4gFrtErT4gFrtEA46I36IAAAArT9br+BgnBAAAi0G3gF4gFrtErT4gFrtErT4gFrtErT4gFrtEA46I36IrT4gFrtEkoN36IrtEkoN36IrtEkoNrtCjuLAAsT1mCAAAAAA1J2JAAAAAAAAAAAAAAAAAAAAAAAi0GrtEA"},{"$":"n","n":854,"o":1,"s":"wESDDABHUBDADJYAAATEEGDBCEGDBDGBDDBHBCEECEEDDABHUBDADJYAAAADBCFECAAAABDEHIDAFCOFCAFEHIDAFCOFCAFEHEECEDBDDBDECCCECFDAIDDEFCXEECEEECEECEEDBBBDAKAFfEECEEECEECEEDDBDDBDDDBGKIDGLGDCCEDDBDDKCCEDDBDDKIHIHIHJSHJKIADBCDBCFDIGDTgBCJFGDTgBCJFGADABADAEACABADAEACABADADBHKEDBCEECEDBCEFHYFDFGDBCFNKEDBCEECEDBCEFGGBDADIADDABGADBADDBQADBADDBQDEEDDBDDBCEDBDDDBGKIGFHJFGKIGFHJUFBCFHBCUFBCFHBCKBCEEDECEDEECXBGKJFGKJDIGFFGGFDIGFFGKJDGIHFGMLBGFGKJBCEDDBDDBDDOEJCGCECGTIDDIGDBGGBDGIDDBDDBDDDBDDBCEECCCCCECEEDDIAHFABSABDADIKDDBDDBAADBCBQAHFABSABDADIKDDBDECEDBDDDBICBCECBGDBDGBDDABKDDBCFDANIGFHIGFHIGKIBCHBGGFFHBCDEEDDBDDBGKJFGKJFGKIGFGGBHBCJBCFHIKDADBDDIGFHIGFHIGKIBCHDFBCEDBCGBDDBDBDDYBCIHBCXYBCIHBCKGBCFEHEFKBCHEFCFKDEFCFEHIGDBCFEHIGDBCFEHIGDBCFEHIGDBDDDBHEECEEECEECEXCCEDBCECEECEEXDSDDIAHFABSABDADIKDDBDDBAADBCEFQAHFABSABDADIKDDABBCABCABCAAAACBCEDBDDABDDDBDDBDDEECEECEEECCCCCDD"},{"$":"n","n":854,"o":1,"s":"gFBESPCMDDMTJICOHWdOFEBBUPEBINEDOVBHIJACSNEESPCMDDMTJICOHWPIJCOPCIJOTGNAKLAMLEeVEKLCONBINAaXAIPAKNEEOLAAQRBEMHCCUVDKFDBSVAJJCASNGCODCEWTAKITIDQZNJCASNGCODCEWTABILADQTBEQFDEINDFEOLAAQTIECMNDBOVGMTUTMAOFHLQLCAKHAAUVAaNDDaTABLBAkBNEGNADKLBDSPBAINAFQLCCMJCBUTAQLQVDKLSNGIJEWTQBKXEJKHWTMLQVDKLSNGIJEWTaNDMTJUNESPCWRDIJDMVUPBMFDSPgBVEMNDBOVDAMNDDOTAGUDGBMVDGQDGDMXMDIJDFOROFGJFHQPKAOFEBWNCAMFCCTEQRFEYZDEMPFCWVAGQLBGaXBGQPDGaZBEEFGHQRADGNDDORBWGNABCOAIFDDDWNDDMFDDUJBAKLAAQTBAILBCWPCAKHACSPAHMSPDORDcTHMNEaJSTIPOVGLDOPCmBPDORDcTHMNEaJSTIPURAGPKHSRGMJCCUTEBINEDOVADQNFBSVAaXGOLFGWVFGMBEBSZBCOPFHONBGOLAAQTAGQPDGYXFEQDCDUNDFGJHDSTDISLCBSRBGOLFGWVFGMBEBSZDFIJADONGAKLABSTAQKHGFSRNOIJGHQRGAKHBEONDKIJFCMRFEIFBCQNDGOLACMNFEOLDCMPHEMNBBMLDGQJABQRBDOFCCUNAEMJCBRAKNBBUPGEOFEEROBJaVLKNGgBNAQRFWNEPMJSRMHDASNDYVLKNGgBNAQRFWNEPOMREOVFcREHINOLAOFBAQRAAILBBQVBAIJAAUPAAMJAASNCHS"}]},"signatures":[{"beat":0,"numerator":2,"denominator":4}],"keySignature":{"fifths":-1}},{"id":"rameau-tambourin","title":"Tambourin","composer":"Jean-Philippe Rameau","opus":"Pièces de clavecin (1724) · upper voice on oboe","bpm":176,"duration":85.5455,"notes":{"$":"a","n":313,"w":4,"c":[{"$":"n","n":313,"d":4,"o":2,"s":"AyqDBCByqDAACBAxqDCBCwqDAAAi1Gx/JABCwqDAAAAAvqDBCByqDCzqDCBCy/Jz/JCAByqDAAACBxqDCBCwqDAAAAAACBAAAAAAAAACBAAxqDCBCwqDAAAACzqDCBCwqDAAAi1Gx/JBCB0qDBAAAAvqDBCByqDAvqDBCAwqDAAAAAAAAACBAAAAAAvqDBCByqDCBAAAxqDCAByqDAAACBxqDCBCBCBCABCBCBCBCBCABCBCwqDxqDCy/Jx/JBCByqDACBAAxqDCBCwqDAAAk1G1/JCBCwqDAAAAAvqDBCB0qDBxqDCBCwqDAAi1Gh1GAk1Gj1GAi1Gh1GAi1Gh1GCBAAAAAAAAACBAAxqDCBCABCBCBCBCBCABCBCBCBCBCABCBCBCBCBCAwqDAAAi1Gx/JBCByqDACBAAxqDCBCwqDAvqDBCB"},{"$":"n","n":313,"d":4,"o":1,"s":"mlDAAAolD3b4bAAAnlDAAAolDAAAsqGzvJAAAolD3b4bAAAnlDAAAolDAnlDAAAo4Hn4HAAAolDAAAAAnlDAAAolDAAAAAAAAAAAAAAAAAAAAAnlDAAAolD3b4bAAAnlDAAAolDAAAsqGzvJAAAolD3b4bAAAnlDAAAolDAnlDAAAolDAAAA3b4bAA3b4bAA3b4bAAAnlDAAAolD3bAA4bAnlDAAAolD3bAA4bAnlDAAAAAAAAAAAAAAAAAAAAAAAolDnlDA0vJzvJAAAolD3b4bAAAnlDAAAolDAAAsqGzvJAAAolD3b4bAAAnlDAAAolDAnlDAAAolDAAsqGrqGAsqGrqGAsqGrqGAsqGrqGAAAAAAAAAAAAAAAnlDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAolDAAAsqGzvJAAAolD3b4bAAAnlDAAAolDAnlDAAA0vJ"},{"$":"n","n":313,"o":1,"s":"gEECBDOADDBDECEEKBCEbECBDOADDBDECEEKBCEFCAECBDJCBCBKECBDJCBCBQFHBQFHBQFHBDEHBDECBDOADDBDECEEKBCEbECBDOADDBDECEEKBCEFCJCBBCADBCADBCABDYXECBDJAAAiBXECBDJAAAiBXECBDECEEDDBDECEEDDEEDDEEDDBDECBDOADDBDECEEKBCEbECBDOADDBDECEEKBCEFCJQBNODJQBNODJKJQPKJYXKJQPKJYDDBCFEFCFEHCFEHEFCFECBDECBDECBDECBDECEEKBCEbECBDOADDBDECEEKBCEFC"},{"$":"n","n":313,"o":1,"s":"+ENKFIKOLCDKPIDMCINERNKFIKOLCDKPIDMCIRILKANKFKHQLIDSNGHINMPCJULCBaNADWPBHILFHGNKFIKOLCDKPIDMCINERNKFIKOLCDKPIDMCIRILKPKJGCOLEBMNCFKPBKHNKFIHQJGUDPIHGLKPCQHNKFIFKBWTEFIFIDWVEDMNCDURJIBNKFIKOLCDKPIDMCINERNKFIKOLCDKPIDMCIRILKPUJBYLDWNLURNQPULWRWRSRORSVQJJQPEBIHEBOPEBEFCDOPIHGHGHOPGJGHGJONKBOGOHIJPIHGEKRBHGNKBOGObKJO"}]},"signatures":[{"beat":0,"numerator":2,"denominator":2}],"keySignature":{"fifths":1}}]})/*END FULL*/;
+  return FULL;
 })();

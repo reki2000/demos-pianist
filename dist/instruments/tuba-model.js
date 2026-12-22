@@ -69,7 +69,7 @@ window.TubaEngine = (() => {
   // Precompute conical tube meshes once. Each ring stores position + normal;
   // normals include the conical slope, and triangle winding points outward.
   const tubeSegments=[];
-  function tube(path,radii,sides=16,closed=false) {
+  function tube(path,radii,sides=24,closed=false) {
     const rings=[],normals=[],data=[],n=path.length;
     let prevA=null;
     for(let i=0;i<n;i++) {
@@ -181,20 +181,18 @@ window.TubaEngine = (() => {
       for(const x of [-.18,.18])for(const z of [-.04,.25])R.segment([x,.45,z],[x,.02,z+.03],.017,ebony);
       for(const s of [-1,1]) {
         const hip=[s*.10,.55,.10],knee=[s*.18,.49,-.24],ankle=[s*.18,.07,-.22];
-        R.segment(hip,knee,.065,suit);R.segment(knee,ankle,.046,suit);
-        R.piece('joint',knee,[.052,.052,.052],suit);
+        window.Figure.leg(R,hip,knee,ankle,suit);
         R.piece('shoe',[s*.18,.035,-.30],[.054,.035,.13],ebony,0,Math.PI,0);
       }
     });
     R.withTransform(S.expression.frame,()=>{
-      R.piece('torso',[0,.59,.08],[.166,.10,.114],suit);
+      R.piece('torso',[0,.59,.08],[.140,.10,.106],suit);
       R.piece('jacket',[0,.87,.055],[.194,.25,.13],suit);
       R.piece('box',[0,1.005,-.075],[.07,.10,.009],shirt);
       for(const s of [-1,1])R.piece('joint',[s*.020,1.102,-.086],[.023,.012,.009],ebony);
-      R.segment([0,1.115,.01],[0,1.232,-.0205],.034,skin);
-      R.segment([0,1.113,.01],[0,1.14,.003],.040,shirt);
-      R.segment([.08,1.09,.02],S.armL.shoulder,.046,suit);
-      R.segment([-.08,1.09,.02],S.armR.shoulder,.046,suit);
+      window.Figure.neck(R,[0,1.115,.01],[0,1.232,-.0205],{attire:suit,shirt,skin});
+      R.segment([.08,1.08,.02],S.armL.shoulder,.045,suit,'bodyLimb');
+      R.segment([-.08,1.08,.02],S.armR.shoulder,.045,suit,'bodyLimb');
       WH.drawHead(R,S.head,false,WH.hairC,{brows:true,ears:true});
       WH.drawArm(R,S.armL,S.handL,{suit,skin,shirt});
       WH.drawArm(R,S.armR,S.handR,{suit,skin,shirt});

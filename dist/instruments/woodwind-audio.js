@@ -12,7 +12,7 @@ window.WoodwindAudio = (() => {
   function createVoice(kind, ctx, opts = {}) {
     const master = ctx.createGain();
     master.gain.value = (opts.volume ?? 0.7) * (kind === 'flute' ? 0.42 : 0.34);
-    master.connect(ctx.destination);
+    master.connect(opts.destination || ctx.destination);
     const noiseBuf = makeNoiseBuffer(ctx);
     const active = new Set();
 

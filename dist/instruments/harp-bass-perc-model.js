@@ -26,9 +26,8 @@ window.HarpBassPercEngine = (() => {
   const percSkins = new WeakMap();
   function getSkinPair(map, R, thumbRadii = HARP_TR_M) {
     let skins = map.get(R);
-    if (!skins && window.ViolinFingerSkin) {
-      skins = [window.ViolinFingerSkin.create(false, true, true, true), window.ViolinFingerSkin.create(false, true, false, true)];
-      for (const sk of skins) { sk.thumb.radii = thumbRadii; sk.thumb.skinBaseT = 0.65; }
+    if (!skins && window.HandMesh) {
+      skins = [window.HandMesh.create(), window.HandMesh.create()];
       map.set(R, skins);
     }
     return skins;
@@ -272,7 +271,7 @@ window.HarpBassPercEngine = (() => {
     R.box([-0.04, 0.05, -0.46], [0.34, 0.10, 0.72], gold, 0.6);
     for (let i = -3; i <= 3; i++) R.box([-0.04 + i * 0.042, 0.06, -0.08], [0.020, 0.012, 0.075], goldBright, 0.85);
     // Fluted golden pillar + crown
-    R.segment(pillarBot, pillarTop, 0.036, gold, 'limb');
+    R.segment(pillarBot, pillarTop, 0.036, gold, 'column', 0.8);
     R.ball(pillarTop, [.055, .070, .055], goldBright, 0.85);
     // Tapered spruce soundboard
     R.segment(baseBack, neckBack, 0.078, spruce, 'limb');
@@ -284,7 +283,7 @@ window.HarpBassPercEngine = (() => {
       const z = -0.82 + u * 0.72;
       const y = 1.80 * (1 - u) + 1.32 * u - Math.sin(u * Math.PI) * 0.14;
       neckPts.push([-0.04, y, z]);
-      if (i > 0) R.segment(neckPts[i - 1], neckPts[i], 0.026, gold, 'limb');
+      if (i > 0) R.segment(neckPts[i - 1], neckPts[i], 0.026, gold, 'bodyLimb', 0.8);
     }
     // 32 visible strings (diatonic C2..G6) with red C & blue F color coding + gold active pluck!
     const activeSet = new Set(S.active.map(n => n.pitch));
@@ -313,50 +312,118 @@ window.HarpBassPercEngine = (() => {
     R.box([0, 0.47, 0.24], [0.44, 0.045, 0.36], ebony);
     for (const sx of [-0.18, 0.18]) for (const sz of [0.10, 0.38]) R.segment([sx, 0.45, sz], [sx, 0, sz], 0.018, ebony);
     for (const s of [-1, 1]) {
-      R.segment([s * 0.11, 0.52, 0.20], [s * 0.15, 0.46, -0.14], 0.064, gown);
-      R.segment([s * 0.15, 0.46, -0.14], [s * 0.14, 0.05, -0.10], 0.052, gown);
+      const hip = [s * 0.10, 0.52, 0.20], knee = [s * 0.14, 0.47, -0.13], ankle = [s * 0.14, 0.06, -0.11];
+      R.segment(hip, knee, 0.072, gown, 'bodyLimb');
+      R.ball(knee, [.0715, .0715, .0715], gown);
+      window.BowHand.drape(R, knee, ankle, 0.072, gown);
       R.piece('shoe', [s * 0.14, 0.032, -0.16], [.044, .030, .122], ebony, 0, Math.PI, 0);
     }
     const sway = Math.sin(S.time * 1.1) * 0.018;
-    R.piece('torso', [sway * 0.5, 0.62, 0.20], [.148, .100, .108], gown);
+    R.piece('torso', [sway * 0.5, 0.62, 0.20], [.122, .100, .096], gown);
     R.piece('jacket', [sway, 0.89, 0.16], [.164, .252, .114], gown, 0.10, 0, 0);
     const headC = [0.02 + sway, 1.28, 0.09];
-    R.segment([sway, 1.12, 0.13], [headC[0], headC[1] - 0.04, headC[2]], 0.030, skin);
+    window.Figure.neck(R, [sway, 1.12, 0.13], [headC[0], headC[1] - 0.04, headC[2]], { female: true, attire: gown, skin });
     drawHead(R, headC, 0.18, Math.PI - 0.08, true);
 
     // Full 5-digit closed-skin harp hands (hoisted solver, 0 per-frame allocations)
     const handL = buildHarpHand(false, lhY, lhZ, S.time * 7.5);
     const handR = buildHarpHand(true, rhY, rhZ, S.time * 7.5 + 1.8);
     const shL = [0.162 + sway, 1.12, 0.12], shR = [-0.162 + sway, 1.12, 0.12];
-    R.segment([0.075 + sway, 1.11, 0.13], shL, 0.040, gown);
-    R.segment([-0.075 + sway, 1.11, 0.13], shR, 0.040, gown);
+    R.segment([0.075 + sway, 1.09, 0.13], shL, 0.045, gown, 'bodyLimb');
+    R.segment([-0.075 + sway, 1.09, 0.13], shR, 0.045, gown, 'bodyLimb');
     const armL = solveArm2(shL, handL.wrist, 0.275, 0.255, [0.85, -0.45, 0.2]);
     const armR = solveArm2(shR, handR.wrist, 0.275, 0.255, [-0.85, -0.45, 0.2]);
-    window.BowHand.drawArm(R, armL, handL, { suit: gown, skin, shirt: gown });
-    window.BowHand.drawArm(R, armR, handR, { suit: gown, skin, shirt: gown });
+    window.BowHand.sleeve(R, armL, handL, { suit: gown, skin, shirt: gown });
+    window.BowHand.sleeve(R, armR, handR, { suit: gown, skin, shirt: gown });
     const skins = getSkinPair(harpSkins, R, HARP_TR_F);
     if (skins && R.dynamicMesh) {
-      R.dynamicMesh('harp-hand-0', window.ViolinFingerSkin.update(skins[0], handL), skin);
-      R.dynamicMesh('harp-hand-1', window.ViolinFingerSkin.update(skins[1], handR), skin);
+      R.dynamicMesh('harp-hand-0', window.HandMesh.update(skins[0], handL), skin);
+      R.dynamicMesh('harp-hand-1', window.HandMesh.update(skins[1], handR), skin);
     }
   }
 
   // ---- 2. UPRIGHT DOUBLE BASS ----
+  // Body outline [height, half width]: lower bout, pointed C-bouts, upper bout, sloping shoulders.
+  const BASS_OUTLINE = [[.300, .030], [.315, .135], [.36, .232], [.45, .305], [.55, .330], [.66, .303], [.735, .250], [.765, .212],
+    [.80, .192], [.86, .190], [.92, .212], [.955, .258], [1.02, .268], [1.09, .258], [1.17, .214], [1.24, .146], [1.30, .072], [1.33, .030]];
+  function bassHalfWidth(y) {
+    const P = BASS_OUTLINE;
+    let i = 0; while (i < P.length - 2 && y > P[i + 1][0]) i++;
+    const slope = k => (P[Math.min(P.length - 1, k + 1)][1] - P[Math.max(0, k - 1)][1]) / (P[Math.min(P.length - 1, k + 1)][0] - P[Math.max(0, k - 1)][0]);
+    const h = P[i + 1][0] - P[i][0], t = clamp((y - P[i][0]) / h, 0, 1), t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * P[i][1] + (t3 - 2 * t2 + t) * h * slope(i) + (-2 * t3 + 3 * t2) * P[i + 1][1] + (t3 - t2) * h * slope(i + 1);
+  }
+  // The body leans with the instrument; -Z is the carved top (towards the audience).
+  const bassCentre = y => [.21 - .025 * (y - .55), y, -.24 + .077 * (y - .55)];
+  const bassArch = (y, s) => Math.sqrt(Math.max(0, 1 - s * s)) * Math.sin(Math.PI * clamp((y - .28) / 1.07, 0, 1)) ** .5;
+  // Point of the carved top (side -1) or back (side +1); s runs -1..1 across the width.
+  function bassPlate(y, s, side, lift = 0) {
+    const c = bassCentre(y), depth = side < 0 ? .092 + .040 * bassArch(y, s) : .082 + .024 * bassArch(y, s);
+    return [c[0] + s * bassHalfWidth(y), y, c[2] + side * (depth + lift)];
+  }
+  const BASS_MESHES = (() => {
+    const ys = Array.from({ length: 57 }, (_, i) => .30 + 1.03 * i / 56), across = 16;
+    const surface = (rows, cols, at, flip) => {
+      const V = Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => at(i, j)));
+      const N = V.map((row, i) => row.map((v, j) => {
+        const n = unit(cross(sub(V[Math.min(rows - 1, i + 1)][j], V[Math.max(0, i - 1)][j]), sub(row[Math.min(cols - 1, j + 1)], row[Math.max(0, j - 1)])));
+        return flip ? n.map(x => -x) : n;
+      }));
+      const data = [];
+      for (let i = 0; i < rows - 1; i++) for (let j = 0; j < cols - 1; j++)
+        for (const [a, b] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) data.push(...V[a][b], ...N[a][b]);
+      return data;
+    };
+    // Columns are denser towards the edges, where the arch turns down.
+    const s = j => Math.sin((j / across - .5) * Math.PI);
+    const top = surface(ys.length, across + 1, (i, j) => bassPlate(ys[i], s(j), -1), false);
+    const back = surface(ys.length, across + 1, (i, j) => bassPlate(ys[i], s(j), 1), true);
+    const ribs = [-1, 1].flatMap(x => surface(ys.length, 2, (i, j) => bassPlate(ys[i], x, j ? 1 : -1), x < 0));
+    return { top: new Float32Array(top), back: new Float32Array(back.concat(ribs)) };
+  })();
+  function drawBassBody(R) {
+    R.mesh?.(BASS_MESHES.top, [.58, .30, .10], undefined, 0.28);
+    R.mesh?.(BASS_MESHES.back, maple, undefined, 0.24);
+    const dark = [.07, .030, .014];
+    // Purfling just inside both plate edges.
+    for (const x of [-1, 1]) for (let i = 0; i < 44; i++) {
+      const y = .325 + .975 * i / 44, y2 = .325 + .975 * (i + 1) / 44, s = v => x * (1 - .011 / Math.max(.03, bassHalfWidth(v)));
+      R.bone(bassPlate(y, s(y), -1, .0012), bassPlate(y2, s(y2), -1, .0012), .0022, dark);
+    }
+    // f-holes: an S-curve with round eyes, following the arch.
+    for (const x of [-1, 1]) {
+      const path = Array.from({ length: 13 }, (_, i) => { const u = i / 12; return [.555 + .24 * u, x * (.150 - .085 * u + .022 * Math.sin(u * Math.PI * 2))]; });
+      const at = ([y, dx]) => bassPlate(y, dx / bassHalfWidth(y), -1, .0015);
+      for (let i = 0; i < 12; i++) R.bone(at(path[i]), at(path[i + 1]), .0042, dark);
+      for (const p of [path[0], path[12]]) R.ball(at(p), [.010, .010, .003], dark);
+    }
+  }
+  // Pegbox, spiral scroll and geared pegs above the neck.
+  function drawBassScroll(R) {
+    R.segment([.18, 1.75, -0.215], [.18, 1.865, -0.185], 0.026, maple, 'column', .25);
+    const spiral = Array.from({ length: 29 }, (_, i) => {
+      const u = i / 28, a = -1.3 + u * Math.PI * 3.3, r = .050 * (1 - .78 * u);
+      return [.18, 1.885 + Math.sin(a) * r, -0.170 + Math.cos(a) * r];
+    });
+    for (let i = 0; i < 28; i++) R.segment(spiral[i], spiral[i + 1], .019 * (1 - .5 * i / 28), maple, 'bodyLimb', .25);
+    R.ball(spiral[28], [.024, .011, .011], maple, .25);
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 ? 1 : -1, y = 1.765 + i * .027, z = -0.212 + i * .0075;
+      R.segment([.18, y, z], [.18 + side * .062, y, z], .0055, [.72, .73, .76], 'column', .75);
+      R.ball([.18 + side * .068, y, z], [.008, .019, .013], [.72, .73, .76], .75);
+    }
+  }
   function drawBass(R, S) {
     const isPizz = S.technique === 'pizz';
     // Towering upright contrabass (~1.95 m tall) leaning against bassist's left hip
-    const base = [0.22, 0.02, -0.26], top = [0.18, 1.90, -0.19];
-    R.segment(base, [0.21, 0.24, -0.25], 0.008, [.78, .80, .82], 'limb'); // endpin
-    // Carved spruce/maple body (lower bout, waist, upper bout)
-    R.piece('torso', [0.21, 0.58, -0.24], [.33, .28, .13], maple);
-    R.piece('torso', [0.20, 0.88, -0.22], [.24, .18, .12], maple);
-    R.piece('torso', [0.19, 1.10, -0.20], [.28, .20, .12], maple);
+    const base = [0.22, 0.02, -0.26];
+    R.segment(base, [0.21, 0.31, -0.25], 0.008, [.78, .80, .82], 'column', .8); // endpin
+    drawBassBody(R);
     // Bridge, tailpiece, ebony fingerboard, scroll
     R.box([0.20, 0.68, -0.37], [0.16, 0.02, 0.05], spruce);
     R.segment([0.21, 0.28, -0.35], [0.20, 0.62, -0.37], 0.028, ebony, 'limb');
     R.segment([0.19, 0.82, -0.33], [0.18, 1.78, -0.22], 0.034, ebony, 'limb');
-    R.segment([0.18, 1.75, -0.22], top, 0.022, maple, 'limb');
-    R.ball(top, [.042, .055, .048], maple);
+    drawBassScroll(R);
     const lead = S.leadNote || S.active[0] || S.last;
     const activeStr = (lead && S.time >= lead.t0 && S.time <= lead.t1) ? lead.string : -1;
     const nt = lead;
@@ -398,16 +465,11 @@ window.HarpBassPercEngine = (() => {
       R.bone(add(frog, [0, -0.014, 0]), add(tip, [0, -0.008, 0]), 0.0022, ivory);
     }
     // Standing bassist
-    for (const s of [-1, 1]) {
-      const hip = [s * 0.095 - 0.04, 0.96, 0.06], knee = [s * 0.11 - 0.04, 0.51, 0.02], ankle = [s * 0.12 - 0.04, 0.072, 0.04];
-      R.segment(hip, knee, 0.064, suit); R.segment(knee, ankle, 0.046, suit);
-      R.piece('shoe', [ankle[0], 0.036, -0.035], [.054, .038, .136], ebony, 0, Math.PI, 0);
-    }
-    R.piece('torso', [-0.04, 0.95, 0.06], [.166, .105, .114], suit);
+    window.Figure.standing(R, p => [p[0] - 0.04, p[1], p[2] + 0.045], suit, ebony);
+    R.piece('torso', [-0.04, 0.95, 0.06], [.134, .105, .102], suit);
     R.piece('jacket', [-0.04, 1.18, 0.05], [.196, .258, .134], suit, 0.05, isPizz ? -0.24 : -0.12, 0);
     const headC = [-0.02, 1.59, 0.00];
-    R.segment([-0.04, 1.43, 0.03], [headC[0], headC[1] - 0.04, headC[2]], 0.038, skin);
-    R.segment([-0.04, 1.43, 0.03], [-0.03, 1.46, 0.02], 0.042, shirt);
+    window.Figure.neck(R, [-0.04, 1.43, 0.03], [headC[0], headC[1] - 0.04, headC[2]], { attire: suit, shirt, skin });
     drawHead(R, headC, 0.16, Math.PI - 0.18, false);
     const bassVib = nt && nt.dur >= 0.4 && semi > 0 ? Math.sin(S.time * Math.PI * 2 * 4.6) * 0.009 : 0;
     const stopY = isPizz
@@ -419,20 +481,35 @@ window.HarpBassPercEngine = (() => {
     const wFb = dtPluck >= -0.06 && dtPluck <= 0.12 ? 1 : 0;
     const handR = S.handR || (isPizz ? buildBassPizzRightHand(strF, (nt?.i & 1) === 0 ? wFb : 0, (nt?.i & 1) === 1 ? wFb : 0) : buildBassRightHand(frog, bowDir));
     const shL = [0.15, 1.39, 0.02], shR = isPizz ? [-0.10, 1.34, -0.11] : [-0.20, 1.39, 0.02];
-    R.segment([0.05, 1.38, 0.04], shL, 0.046, suit);
-    R.segment(isPizz ? [-0.08, 1.37, -0.02] : [-0.11, 1.38, 0.04], shR, 0.046, suit);
+    R.segment([0.05, 1.37, 0.04], shL, 0.045, suit, 'bodyLimb');
+    R.segment(isPizz ? [-0.08, 1.36, -0.02] : [-0.11, 1.37, 0.04], shR, 0.045, suit, 'bodyLimb');
     const armL = solveArm2(shL, handL.wrist, 0.285, 0.265, [0.9, -0.3, 0.2]);
     const armR = solveArm2(shR, handR.wrist, 0.295, 0.275, isPizz ? [-0.85, -0.45, -0.1] : [-0.8, -0.5, 0.2]);
-    window.BowHand.drawArm(R, armL, handL, { suit, skin, shirt });
-    window.BowHand.drawArm(R, armR, handR, { suit, skin, shirt });
+    window.BowHand.sleeve(R, armL, handL, { suit, skin, shirt });
+    window.BowHand.sleeve(R, armR, handR, { suit, skin, shirt });
     const skins = getSkinPair(bassSkins, R, HARP_TR_M);
     if (skins && R.dynamicMesh) {
-      R.dynamicMesh('bass-hand-0', window.ViolinFingerSkin.update(skins[0], handL), skin);
-      R.dynamicMesh('bass-hand-1', window.ViolinFingerSkin.update(skins[1], handR), skin);
+      R.dynamicMesh('bass-hand-0', window.HandMesh.update(skins[0], handL), skin);
+      R.dynamicMesh('bass-hand-1', window.HandMesh.update(skins[1], handR), skin);
     }
   }
 
   // ---- 3. CONCERT PERCUSSION (MARIMBA / TIMPANI) ----
+  // Surface of revolution about Y from [radius, height] rings (radius of the head = 1).
+  function lathe(profile, sides = 48) {
+    const n = profile.length, data = [];
+    const vertex = (i, j) => {
+      const a = j / sides * Math.PI * 2, p = profile[Math.max(0, i - 1)], q = profile[Math.min(n - 1, i + 1)];
+      const nr = q[1] - p[1], ny = p[0] - q[0], l = Math.hypot(nr, ny) || 1;
+      data.push(profile[i][0] * Math.cos(a), profile[i][1], profile[i][0] * Math.sin(a), nr / l * Math.cos(a), ny / l, nr / l * Math.sin(a));
+    };
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < sides; j++) for (const [a, b] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) vertex(a, b);
+    return new Float32Array(data);
+  }
+  // Heights in metres below the rim (y = 0).
+  const KETTLE = lathe([[0, -.52], [.20, -.515], [.42, -.49], [.62, -.435], [.79, -.35], [.91, -.25], [.975, -.13], [1.0, -.02], [1.0, 0]]);
+  const HOOP = lathe([[.995, -.022], [1.045, -.020], [1.055, -.004], [1.045, .012], [1.015, .016], [.975, .008]]);
+  const SKIN_HEAD = lathe([[.975, .008], [.6, .011], [0, .012]]);
   function drawPercussion(R, S) {
     const isTimp = S.percKind === 'timpani';
     let lhTgt = [0.24, 0.98, -0.46], rhTgt = [-0.24, 0.98, -0.46];
@@ -448,10 +525,10 @@ window.HarpBassPercEngine = (() => {
         const [bx, by, bz] = barPos(p);
         const isSharp = [1, 3, 6, 8, 10].includes(p % 12);
         const hot = activeP.has(p);
-        R.box([bx, by + (isSharp ? 0.026 : 0), bz], [0.036, 0.018, isSharp ? 0.16 : 0.24], hot ? goldBright : rosewood);
+        R.box([bx, by + (isSharp ? 0.026 : 0), bz], [0.036, 0.018, isSharp ? 0.16 : 0.24], hot ? goldBright : rosewood, 0.3);
         if (!isSharp) {
           const resLen = 0.18 + (84 - p) * 0.011;
-          R.segment([bx, by - 0.03, bz], [bx, by - 0.03 - resLen, bz], 0.015, gold, 'limb');
+          R.segment([bx, by - 0.03, bz], [bx, by - 0.03 - resLen, bz], 0.015, gold, 'column', 0.8);
         }
       }
       // Mallet strike trajectories
@@ -476,10 +553,11 @@ window.HarpBassPercEngine = (() => {
       for (const d of drums) {
         const hot = [...activeP].some(p => drumFor(p) === d);
         // Copper kettle bowl (top at y=0.85, strictly below the flat drumhead!)
-        R.ball([d.x, 0.56, d.z], [d.r, 0.29, d.r], copper, 0.85);
-        // Steel counterhoop rim + flat taut drumhead on top (y=0.865)
-        R.oriented('sphere', [d.x, 0.855, d.z], [d.r * 1.03, 0.014, d.r * 1.03], [.22, .23, .26], 0.7, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
-        R.oriented('sphere', [d.x, 0.866, d.z], [d.r * 0.97, 0.007, d.r * 0.97], hot ? goldBright : drumHead, 0.08, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+        const frame = { U: [d.r, 0, 0], V: [0, 1, 0], W: [0, 0, d.r], O: [d.x, 0.855, d.z] };
+        R.mesh?.(KETTLE, copper, frame, 0.8);
+        // Steel counterhoop rim + flat taut drumhead on top (y=0.867)
+        R.mesh?.(HOOP, [.62, .64, .68], frame, 0.75);
+        R.mesh?.(SKIN_HEAD, hot ? goldBright : drumHead, frame, 0.08);
         for (let k = 0; k < 6; k++) {
           const a = k * Math.PI / 3;
           R.ball([d.x + Math.cos(a) * d.r * 1.04, 0.862, d.z + Math.sin(a) * d.r * 1.04], [.010, .016, .010], [.75, .77, .80], 0.8);
@@ -502,16 +580,11 @@ window.HarpBassPercEngine = (() => {
     }
 
     // Standing percussionist
-    for (const s of [-1, 1]) {
-      const hip = [s * 0.095, 0.96, 0.10], knee = [s * 0.105, 0.51, 0.08], ankle = [s * 0.11, 0.072, 0.10];
-      R.segment(hip, knee, 0.064, suit); R.segment(knee, ankle, 0.046, suit);
-      R.piece('shoe', [ankle[0], 0.036, 0.02], [.054, .038, .136], ebony, 0, Math.PI, 0);
-    }
-    R.piece('torso', [0, 0.95, 0.10], [.166, .105, .114], suit);
+    window.Figure.standing(R, p => [p[0], p[1], p[2] + 0.092], suit, ebony);
+    R.piece('torso', [0, 0.95, 0.10], [.134, .105, .102], suit);
     R.piece('jacket', [0, 1.18, 0.09], [.196, .258, .134], suit, 0.08, 0, 0);
     const headC = [0, 1.57, 0.03];
-    R.segment([0, 1.43, 0.07], [headC[0], headC[1] - 0.04, headC[2]], 0.038, skin);
-    R.segment([0, 1.43, 0.07], [0, 1.46, 0.06], 0.042, shirt);
+    window.Figure.neck(R, [0, 1.43, 0.07], [headC[0], headC[1] - 0.04, headC[2]], { attire: suit, shirt, skin });
     drawHead(R, headC, 0.28, Math.PI, false);
 
     // Arms + articulated 5-digit closed-skin hands gripping the birch mallets
@@ -522,16 +595,16 @@ window.HarpBassPercEngine = (() => {
     const handL = buildMalletHand(false, wristL, tipL);
     const handR = buildMalletHand(true, wristR, tipR);
     const shL = [0.185, 1.38, 0.06], shR = [-0.185, 1.38, 0.06];
-    R.segment([0.085, 1.37, 0.08], shL, 0.046, suit);
-    R.segment([-0.085, 1.37, 0.08], shR, 0.046, suit);
+    R.segment([0.085, 1.37, 0.08], shL, 0.045, suit, 'bodyLimb');
+    R.segment([-0.085, 1.37, 0.08], shR, 0.045, suit, 'bodyLimb');
     const armL = solveArm2(shL, wristL, 0.275, 0.255, [0.7, -0.8, 0.2]);
     const armR = solveArm2(shR, wristR, 0.275, 0.255, [-0.7, -0.8, 0.2]);
-    window.BowHand.drawArm(R, armL, handL, { suit, skin, shirt });
-    window.BowHand.drawArm(R, armR, handR, { suit, skin, shirt });
+    window.BowHand.sleeve(R, armL, handL, { suit, skin, shirt });
+    window.BowHand.sleeve(R, armR, handR, { suit, skin, shirt });
     const skins = getSkinPair(percSkins, R, HARP_TR_M);
     if (skins && R.dynamicMesh) {
-      R.dynamicMesh('perc-hand-0', window.ViolinFingerSkin.update(skins[0], handL), skin);
-      R.dynamicMesh('perc-hand-1', window.ViolinFingerSkin.update(skins[1], handR), skin);
+      R.dynamicMesh('perc-hand-0', window.HandMesh.update(skins[0], handL), skin);
+      R.dynamicMesh('perc-hand-1', window.HandMesh.update(skins[1], handR), skin);
     }
     // Birch mallet shafts extending cleanly through the grip + yarn/felt mallet heads
     const buttL = sub(handL.gripPt, mul(unit(sub(tipL, handL.gripPt)), 0.09));

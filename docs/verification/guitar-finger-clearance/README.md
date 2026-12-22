@@ -21,12 +21,12 @@ Reports: [fingering fixtures](fingering.json), [finger separation](clearance.jso
 | Asturias, 158.83869 s | ![Before handoff](before-handoff.png) | ![After handoff](after-handoff.png) |
 
 ```sh
-node guitar-fingering-hand-test.cjs
-node precompute-guitar-plans.cjs
-GUITAR_HAND_WORK=/tmp/guitar-hand-build node precompute-guitar-hands.cjs
-node refine-guitar-clearance.cjs
-node guitar-finger-clearance-test.cjs
-node guitar-hand-test.cjs
-node guitar-skin-test.cjs
-node guitar-continuity-test.cjs
+node tests/guitar-fingering-hand-test.cjs
+node tools/precompute-guitar-plans.cjs
+GUITAR_HAND_WORK=/tmp/guitar-hand-build node tools/precompute-guitar-hands.cjs
+node tools/refine-guitar-clearance.cjs
+node tests/guitar-finger-clearance-test.cjs
+node tests/guitar-hand-test.cjs
+node tests/guitar-skin-test.cjs
+node tests/guitar-continuity-test.cjs
 ```

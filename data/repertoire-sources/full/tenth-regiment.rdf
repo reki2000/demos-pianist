@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Tenth Regiment March</mp:title>
+    <mp:composer>HallRB</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Concert Band: Flutes, Oboe, Bassoon, Clarinets, Bass Clarinet, Alto Sax, Tenor Sax, Baritone Sax, Trumpets, Cornets, Horns, Trombones, Euphonium, Basses, Drums, Bells, Timpani</mp:for>
+    <mp:date/>
+    <mp:style>March</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Carl Fischer, 1895</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>TenthRegimentMarch-lys.zip</mp:lyFile>
+    <mp:midFile>TenthRegimentMarch-mids.zip</mp:midFile>
+    <mp:psFileA4>TenthRegimentMarch-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>TenthRegimentMarch-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>TenthRegimentMarch-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>TenthRegimentMarch-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>TenthRegimentMarch-preview.svg</mp:pngFile>
+    <mp:pngHeight>0</mp:pngHeight>
+    <mp:pngWidth>0</mp:pngWidth>
+
+    <mp:id>Mutopia-2016/12/31-2157</mp:id>
+    <mp:maintainer>Garrett Fitzgerald</mp:maintainer>
+    <mp:maintainerEmail/>
+    <mp:maintainerWeb/>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.18.2</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

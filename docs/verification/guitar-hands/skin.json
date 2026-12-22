@@ -1,9 +1,9 @@
 {
-  "handPoses": 46526,
+  "handPoses": 48226,
   "renderedSkinPenetration": {
-    "body": 0.00082290337023074,
-    "board": 0,
-    "neck": 0.0007907237506558141
+    "body": 0,
+    "board": 0.00020000000000005604,
+    "neck": 0
   },
   "limitMm": 1,
   "runtimeFits": 0

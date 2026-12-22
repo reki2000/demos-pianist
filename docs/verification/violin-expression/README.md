@@ -76,17 +76,15 @@ Verification:
 Refit the elbow track from the shipped combined hand cache, then verify:
 
 ```sh
-node precompute-violin-orientation.cjs
-node violin-expression-test.cjs
-node violin-left-hand-test.cjs
-node violin-skin-test.cjs
-node hand-surface-test.cjs
-node bow-hold-test.cjs
-node bow-skin-test.cjs
-node geometry-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node violin-expression-browser-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node violin-skin-browser-test.cjs
-python pack-v8.py
+node tools/precompute-violin-orientation.cjs
+node tests/violin-expression-test.cjs
+node tests/violin-left-hand-test.cjs
+node tests/hand-mesh-test.cjs
+node tests/bow-hold-test.cjs
+node tests/geometry-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/violin-expression-browser-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/violin-skin-browser-test.cjs
+python tools/pack-v8.py
 ```
 
 Hand fitting runs only in the offline builders. Playback interpolates the
