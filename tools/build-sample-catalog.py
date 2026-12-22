@@ -45,6 +45,8 @@ SOURCES = {
   # Fusion band: electric guitar, electric bass, Rhodes electric piano.
   'eguitar': dict(repo='freepats/electric-guitar-FSBS-clean', sha='192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91', name='FreePats Electric Guitar FSBS (clean)',
                   license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html'),
+  'swag': dict(repo='sfzinstruments/karoryfer.swagbass', sha='9d10fcae71af1975988ddecd5af1c95d372c7355', name='Karoryfer Swagbass',
+               license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://github.com/sfzinstruments/karoryfer.swagbass'),
   'growly': dict(repo='sfzinstruments/karoryfer.growlybass', sha='4f483268fc66b5a6d5781d421c0d11b8d08d3fc6', name='Karoryfer Growlybass (electric bass)',
                  license='Royalty-free for commercial and non-commercial use (LICENSE: CC0 1.0)', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://github.com/sfzinstruments/karoryfer.growlybass'),
   'rhodes': dict(repo='sfzinstruments/jlearman.jRhodes3d', sha='4508215a0ec6613a2af19d6f4dc7b329e0e7bba0', name="jRhodes3d — Jeff Learman's 1977 Rhodes Mark I",
@@ -274,6 +276,9 @@ KINDS['eguitar'] = dict(src='eguitar', mode='decay', rel=.2, damp=.4, zones=[(p,
 # Electric bass: the library names notes an octave above sounding pitch (its "e2" is the open E, MIDI 28).
 KINDS['ebass'] = dict(src='growly', mode='decay', rel=.1, damp=.2, zones=[(p, note_midi(m.group('n')) - 12, m.group('v'), None)
   for p, m in pick('growly', 'sustain', r'(?P<n>[a-g]b?\d)_(?P<v>p|f|ff)_rr1\.wav')])
+# Slap bass: the thumb's thump on muted strings, alone for dead notes and under every slapped and popped note.
+KINDS['bassthump'] = dict(src='swag', mode='oneshot', rel=.08, pitched=False, trim=-11, zones=[(p, None, 'f', dict(rr=int(m.group('r'))))
+  for p, m in pick('swag', 'noises', r'noise_mutedslap_rr(?P<r>[1-5])\.wav')])
 # Rhodes: three of the five velocity layers, mono set.
 KINDS['epiano'] = dict(src='rhodes', mode='decay', rel=.3, damp=.5, zones=[(p, int(m.group('m')), 'v' + m.group('v'), None)
   for p, m in pick('rhodes', 'jRhodes3d-mono', r'A_(?P<m>\d{3})__[A-G]s?\d_(?P<v>[234])\.flac') if 36 <= int(m.group('m')) <= 91])

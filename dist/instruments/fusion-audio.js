@@ -7,10 +7,10 @@
  *   v.start(kind, midi, velocity, when, duration, { pan, gain });
  *   v.stopAll(); v.setVolume(x); v.stats.liveNotes
  *
- * kinds: 'eguitar', 'ebass', 'epiano', 'lead', 'pad'. Every node of a note is
+ * kinds: 'eguitar', 'ebass' (fingers) and its 'slap', 'pop' and 'dead' notes, 'epiano', 'lead', 'pad'. Every node of a note is
  * disconnected when its last source ends. */
 window.FusionAudio = (() => {
-  const KINDS = ['eguitar', 'ebass', 'epiano', 'lead', 'pad'];
+  const KINDS = ['eguitar', 'ebass', 'slap', 'pop', 'dead', 'epiano', 'lead', 'pad'];
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -78,6 +78,16 @@ window.FusionAudio = (() => {
         tone.frequency.setTargetAtTime(Math.max(220, f * 4), now, 0.09);
         osc('sawtooth', f, gainNode(0.45, tone), stop);
         osc('sine', f, gainNode(0.8, env), stop);
+      } else if (kind === 'slap' || kind === 'pop' || kind === 'dead') {
+        // a bright, quickly darkening string and the knock of the thumb or of the string on the frets
+        const dead = kind === 'dead', pop = kind === 'pop', stop = shape(v * (dead ? 0.7 : 1.1), 0.002, dead ? 0.03 : 0.3, dead ? 0.02 : 0.35, 0.06);
+        env.connect(out);
+        const tone = filter('lowpass', dead ? 900 : Math.min(9000, f * (pop ? 60 : 45)), 1.4, env);
+        tone.frequency.setTargetAtTime(Math.max(pop ? 700 : 350, f * 6), now + 0.01, 0.07);
+        osc('sawtooth', f, gainNode(dead ? 0.15 : 0.5, tone), stop);
+        if (!dead) osc('sine', f, gainNode(pop ? 0.35 : 0.75, env), stop);
+        const knock = own(ctx.createGain()); knock.gain.setValueAtTime(pop ? 0.35 : 0.6, now); knock.gain.setTargetAtTime(0, now + 0.004, 0.012); knock.connect(env);
+        const thump = osc('triangle', pop ? 1900 : 420, knock, stop); thump.frequency.setTargetAtTime(pop ? 900 : 110, now, 0.012);
       } else if (kind === 'epiano') {
         // 1:1 FM body and a fast-decaying 1:14 tine
         const stop = shape(v, 0.005, 0.8, 0.25, 0.18);

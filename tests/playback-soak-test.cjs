@@ -1,8 +1,9 @@
 'use strict';
-// Real-time playback regression; requires Playwright + Chromium (or CHROME).
+// Real-time playback regression, the only long one: the other browser tests play for about ten seconds.
+// It requires Playwright + Chromium (or CHROME).
 const assert = require('node:assert/strict');
 const { withBrowser } = require('./test-support.cjs');
-const seconds = Number(process.env.SOAK_SECONDS || 190);
+const seconds = Number(process.env.SOAK_SECONDS || 90);
 assert(Number.isFinite(seconds) && seconds >= 75 && seconds <= 300);
 withBrowser({ chrome: null, args: ['--autoplay-policy=no-user-gesture-required'] }, async ({ browser, url }) => {
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } });

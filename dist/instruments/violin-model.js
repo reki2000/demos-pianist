@@ -137,6 +137,7 @@ const BODY_MESH = (() => {
   }
   return new Float32Array(data);
 })();
+let HEAD = null, BOARD = null;
 function drawViolin(R, F, activeStrings) {
   const { point } = F;
   if (R.mesh) R.mesh(BODY_MESH, varnish, F, 0.28);
@@ -147,32 +148,18 @@ function drawViolin(R, F, activeStrings) {
     const pts=[q(-.0375,.044),q(-.030,.037),q(0,.0345),q(.030,.033),q(.0375,.026)];
     for(let i=0;i<4;i++) R.bone(pts[i],pts[i+1],.0018,[.04,.018,.008]);
   }
-  // Fingerboard: two boxes along its sloped axis (wFB falls as u grows,
-  // so the board's long axis is U tilted by dw/du along W).
-  const slope = -0.0125 / STRING_LENGTH;
-  const Ufb = norm(add(F.U, mul(F.W, slope)));
-  const Wfb = cross(F.V, Ufb);
-  const fbSeg = (u0, u1, hw) => {
-    const um = (u0 + u1) / 2;
-    const base = point(um, 0, wFB(um) - 0.0032);
-    R.oriented('box', base, [u1 - u0, 0.0064, hw * 2], fbWood, 0, Ufb, Wfb, F.V);
-  };
-  fbSeg(0.058, 0.21, 0.0225); fbSeg(0.21, 0.328, 0.0165);
-  // Neck under the fingerboard + heel.
-  R.oriented('box', point(0.263, 0, wFB(0.263) - 0.0115), [0.130, 0.016, 0.023], varnishDark, 0, Ufb, Wfb, F.V);
+  // Fingerboard tapering to the 24 mm nut, and the rounded neck under it, joining the pegbox.
+  BOARD ||= (() => {
+    const us = Array.from({ length: 10 }, (_, i) => 0.058 + 0.030 * i), half = u => 0.0212 - 0.0095 * (u - 0.058) / 0.27, top = wFB;
+    const board = us.map(u => { const h = half(u), w = top(u); return [[-h, w - 0.0064], [h, w - 0.0064], [h, w - 0.0012], [h - 0.0015, w - 0.0002], [h * 0.5, w], [-h * 0.5, w], [-h + 0.0015, w - 0.0002], [-h, w - 0.0012]]; });
+    const un = us.filter(u => u > 0.19), neck = un.map(u => { const h = half(u) - 0.0002; return Array.from({ length: 17 }, (_, j) => { const a = Math.PI * j / 16; return [h * Math.cos(a), top(u) - 0.0062 - 0.0146 * Math.sin(a) ** 0.8]; }); });
+    return { board: window.StringHeads.loft(us, board), neck: window.StringHeads.loft(un, neck) };
+  })();
+  if (R.mesh) { R.mesh(BOARD.board, fbWood, F, 0.1); R.mesh(BOARD.neck, varnishDark, F, 0.2); }
   R.oriented('sphere', point(0.195, 0, -0.018), [0.018, 0.024, 0.018], varnishDark, 0, F.U, F.W, F.V);
-  // Nut, pegbox, scroll, pegs.
-  R.oriented('box', point(0.330, 0, wFB(0.328) + 0.002), [0.003, 0.003, 0.013], maple, 0, F.U, F.W, F.V);
-  R.oriented('box', point(0.368, 0, wFB(0.328) - 0.004), [0.036, 0.009, 0.011], fbWood, 0, F.U, F.W, F.V);
-  // Scroll: a round volute with its eye standing proud of each cheek.
-  const disc = (u, dw, radius, half) => R.segment(point(u, -half, wFB(0.328) + dw), point(u, half, wFB(0.328) + dw), radius, varnishDark, 'column');
-  R.segment(point(0.386, 0, wFB(0.328) - 0.006), point(0.408, 0, wFB(0.328) - 0.001), 0.0070, varnishDark, 'bodyLimb');
-  disc(0.410, -0.003, 0.0140, 0.0065); disc(0.411, -0.002, 0.0090, 0.0085); disc(0.412, -0.001, 0.0045, 0.0105);
-  for (let i = 0; i < 4; i++) {
-    const p = point(0.345 + i * 0.016, 0, wFB(0.328) - 0.004), s = i % 2 ? 1 : -1;
-    R.bone(add(p, mul(F.V, s * 0.004)), add(p, mul(F.V, s * 0.026)), 0.0035, ebony);
-    R.ball(add(p, mul(F.V, s * 0.028)), [0.006, 0.009, 0.005], ebony);
-  }
+  // Nut, pegbox, scroll and pegs with the strings wound on them.
+  HEAD ||= window.StringHeads.violin({ nut: STRING_V_NUT.map(v => -v), stringZ: wStr(0.328) - wFB(0.328), gauges: [0.00062, 0.00056, 0.00050, 0.00038] });
+  window.StringHeads.draw(R, HEAD, { U: F.U, V: mul(F.V, -1), W: F.W, O: point(0.328, 0, wFB(0.328)) });
   // Bridge + tailpiece + chin rest.
   R.oriented('box', point(0, 0, 0.0165), [0.0042, 0.033, 0.041], maple, 0, F.U, F.W, F.V);
   R.oriented('box', point(-0.004, 0.020, 0.0015), [0.010, 0.0015, 0.006], maple, 0, F.U, F.W, F.V);
@@ -186,7 +173,6 @@ function drawViolin(R, F, activeStrings) {
   for (let i = 0; i < 4; i++) {
     const hot = activeStrings.includes(i);
     R.bone(point(-0.145, STRING_V_TAIL[i], 0.021), point(0, STRING_V_BRIDGE[i], BRIDGE_W + 0.0004), STRING_R[i], steel, 0.55);
-    R.bone(point(0.330, STRING_V_NUT[i], wStr(0.328)), point(0.352 + i * 0.013, STRING_V_NUT[i] * 0.6, wStr(0.328) - 0.004), STRING_R[i], steel, 0.55);
     if (!hot) R.bone(point(0, STRING_V_BRIDGE[i], BRIDGE_W + 0.0004), point(0.328, STRING_V_NUT[i], wStr(0.328)), STRING_R[i], steel, 0.55);
   }
 }

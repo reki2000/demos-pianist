@@ -24,7 +24,8 @@ function sampleNote(adapter, s, n) {
   if (isEnsemble(adapter)) {
     const pt = s.parts && s.parts[n[4]];
     const voice = pt?.kind === 'keys' ? ['epiano', 'lead', 'pad'][pt.audioNotes[n[5]]?.[5] || 0] : null; // synth voices have no recording
-    return pt ? { kind: voice || (pt.technique === 'pizz' ? 'basspizz' : pt.kind), pan: pt.pan || 0, depth: Math.max(0, Math.min(1, ((pt.seat?.z || 0) + 0.3) / 2.6)) } : null;
+    const tone = pt?.kind === 'ebass' ? [null, 'slap', 'pop', 'dead'][pt.audioNotes[n[5]]?.[5] || 0] : null; // slapped notes: tone plus the thumb's thump
+    return pt ? { kind: voice || (tone === 'dead' ? 'bassthump' : pt.technique === 'pizz' ? 'basspizz' : pt.kind), tone, layer: tone === 'slap' || tone === 'pop' ? 'bassthump' : null, pan: pt.pan || 0, depth: Math.max(0, Math.min(1, ((pt.seat?.z || 0) + 0.3) / 2.6)) } : null;
   }
   if (adapter.id === 'percussion') return { kind: s.percKind || 'marimba' };
   return { kind: adapter.id };
@@ -37,7 +38,9 @@ function sampleRequests(adapter, s, from, rate = 1) {
   for (let k = 0; k < notes.length; k++) {
     const n = notes[(start + k) % notes.length], info = sampleNote(adapter, s, n), at = n[0];
     // Hi-hats load up front: closed strokes must choke open ones on the same engine.
-    if (info) out.push({ kind: info.kind, midi: n[2], vel: n[3], t: isHat(info, n) ? 0 : (at >= from ? at - from : s.duration - from + at) / rate });
+    if (!info) continue;
+    const t = isHat(info, n) ? 0 : (at >= from ? at - from : s.duration - from + at) / rate;
+    for (const kind of [info.kind, info.layer]) if (kind) out.push({ kind, midi: n[2], vel: n[3], t });
   }
   return out;
 }
@@ -63,7 +66,10 @@ const player = {
   note(s, i, when, speed) {
     const n = s.notes[i], smp = samplers[active.id], info = smp && sampleNote(active, s, n), gain = isEnsemble(active) ? partGain(n[4]) : 1;
     if (gain <= 0.001) return;
-    if (info && (hatsRecorded || !isHat(info, n)) && smp.startNote(info.kind, n[2], n[3], when, Math.max(0.05, n[1] / speed), { pan: info.pan, depth: info.depth, gain, glissTo: plan?.notes?.[i]?.glissTo })) return;
+    if (info && (hatsRecorded || !isHat(info, n)) && smp.startNote(info.kind, n[2], n[3], when, Math.max(0.05, n[1] / speed), { pan: info.pan, depth: info.depth, gain, tone: info.tone, glissTo: plan?.notes?.[i]?.glissTo })) {
+      if (info.layer) smp.startNote(info.layer, n[2], n[3], when, 0.1, { pan: info.pan, depth: info.depth, gain: gain * (info.tone === 'pop' ? 0.6 : 1) });
+      return;
+    }
     active.startNote(voices[active.id], gain === 1 ? s : quieter(s, i, gain), i, when, speed, plan);
   },
   hush() { if (!active) return; if (voices[active.id]) active.stopVoice(voices[active.id]); samplers[active.id]?.stopAll(); },

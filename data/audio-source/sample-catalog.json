@@ -121,6 +121,18 @@
     "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/"
    ]
   },
+  "swag": {
+   "repo": "sfzinstruments/karoryfer.swagbass",
+   "sha": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+   "name": "Karoryfer Swagbass",
+   "license": "CC0 1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "home": "https://github.com/sfzinstruments/karoryfer.swagbass",
+   "urls": [
+    "https://cdn.jsdelivr.net/gh/sfzinstruments/karoryfer.swagbass@9d10fcae71af1975988ddecd5af1c95d372c7355/",
+    "https://raw.githubusercontent.com/sfzinstruments/karoryfer.swagbass/9d10fcae71af1975988ddecd5af1c95d372c7355/"
+   ]
+  },
   "growly": {
    "repo": "sfzinstruments/karoryfer.growlybass",
    "sha": "4f483268fc66b5a6d5781d421c0d11b8d08d3fc6",
@@ -9295,6 +9307,68 @@
     "nominal": 54,
     "tag": "p",
     "root": 53.932
+   }
+  ],
+  "bassthump": [
+   {
+    "path": "noises/noise_mutedslap_rr1.wav",
+    "onset": 0.0,
+    "seconds": 0.352,
+    "rate": 44100,
+    "rmsDb": -41.64,
+    "peakDb": -3.51,
+    "bytes": 49314,
+    "ranged": false,
+    "tag": "f",
+    "root": null
+   },
+   {
+    "path": "noises/noise_mutedslap_rr2.wav",
+    "onset": 0.0,
+    "seconds": 0.352,
+    "rate": 44100,
+    "rmsDb": -37.46,
+    "peakDb": -3.99,
+    "bytes": 49312,
+    "ranged": false,
+    "tag": "f",
+    "root": null
+   },
+   {
+    "path": "noises/noise_mutedslap_rr3.wav",
+    "onset": 0.0,
+    "seconds": 0.352,
+    "rate": 44100,
+    "rmsDb": -36.1,
+    "peakDb": -4.01,
+    "bytes": 49312,
+    "ranged": false,
+    "tag": "f",
+    "root": null
+   },
+   {
+    "path": "noises/noise_mutedslap_rr4.wav",
+    "onset": 0.0,
+    "seconds": 0.352,
+    "rate": 44100,
+    "rmsDb": -36.16,
+    "peakDb": -4.42,
+    "bytes": 49312,
+    "ranged": false,
+    "tag": "f",
+    "root": null
+   },
+   {
+    "path": "noises/noise_mutedslap_rr5.wav",
+    "onset": 0.0,
+    "seconds": 0.352,
+    "rate": 44100,
+    "rmsDb": -34.01,
+    "peakDb": -1.77,
+    "bytes": 49312,
+    "ranged": false,
+    "tag": "f",
+    "root": null
    }
   ],
   "epiano": [

@@ -1,7 +1,7 @@
 'use strict';
 const inRepo = (...p) => require('node:path').join(__dirname, '..', ...p);
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{loadDist,glStub}=require('./test-support.cjs');
-loadDist(['kin','figure','bow-hand','guitar-songs','guitar-fingering','guitar-motion','guitar-model','guitar-plans','face'],'instruments');
+loadDist(['kin','string-heads','figure','bow-hand','guitar-songs','guitar-fingering','guitar-motion','guitar-model','guitar-plans','face'],'instruments');
 vm.runInThisContext(fs.readFileSync(inRepo('dist/gl.js'),'utf8'));
 const G=GuitarMotion,range=()=>({min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]}),bounds={body:range(),board:range(),nut:range()},draws={body:0,board:0};let buffer,matrix,color;
 const gl=glStub({bindBuffer:(_,b)=>buffer=b,bufferData:(_,d)=>buffer.data=d,bufferSubData:(_,__,d)=>buffer.data=d,uniformMatrix4fv:(_,__,m)=>matrix=m,uniform3fv:(name,c)=>{if(name==='uC')color=c;},drawArrays:(_,__,count)=>{

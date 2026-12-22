@@ -1,7 +1,7 @@
 'use strict';
 // The common hand: one closed mesh, bound to every performer's joints.
 const assert = require('node:assert/strict'), { loadDist, glStub } = require('./test-support.cjs');
-loadDist(['kin', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion', 'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses', '../gl'], 'instruments');
+loadDist(['kin', 'string-heads', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion', 'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses', '../gl'], 'instruments');
 const { sub, dot, cross } = Kin, G = ViolinModel.GEOM, board = { O: G.O0, U: G.U, V: G.V, W: G.W, top: G.wFB, neck: true };
 const state = HandMesh.create(), refs = Object.values(state), report = { vertices: HandMesh.size.vertices, triangles: HandMesh.size.triangles };
 

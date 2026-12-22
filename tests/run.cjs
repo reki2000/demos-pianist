@@ -1,7 +1,7 @@
 'use strict';
 /* Test runner.
  *   node tests/run.cjs              every Node test, in parallel (one per CPU)
- *   node tests/run.cjs --browser    the browser tests, one at a time
+ *   node tests/run.cjs --browser    the browser tests, up to four at a time
  *   node tests/run.cjs name ...     only these (with or without "-test.cjs")
  * Each test's JSON output is written under docs/verification/. */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn } = require('node:child_process');
@@ -46,8 +46,11 @@ function run(name) {
 }
 
 (async () => {
-  // Browser tests play in real time and share the software renderer: one at a time.
-  const queue = [...chosen], failures = [], workers = browser ? 1 : os.availableParallelism?.() || os.cpus().length;
+  // Browser tests play in real time and each keeps a few CPUs busy with software rendering.
+  const cpus = os.availableParallelism?.() || os.cpus().length, workers = browser ? Math.max(1, Math.min(4, Math.floor(cpus / 4))) : cpus;
+  // The longest first, so that none of them is left running alone at the end.
+  const LONG = ['ensemble', 'violin-left-hand', 'guitar-skin', 'verify', 'players-motion', 'string-player-browser', 'playback-soak', 'app-browser', 'piano-hand-browser', 'guitar-hand-browser'];
+  const rank = n => (LONG.indexOf(n) + 1) || LONG.length + 1, queue = [...chosen].sort((a, b) => rank(a) - rank(b)), failures = [];
   await Promise.all(Array.from({ length: workers }, async () => { while (queue.length) { const f = await run(queue.shift()); if (f) failures.push(f); } }));
   for (const f of failures) console.log(`\n--- ${f.name}: ${f.text}`);
   console.log(`\n${chosen.length - failures.length}/${chosen.length} passed`);

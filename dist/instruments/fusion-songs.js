@@ -178,16 +178,26 @@
       }
     }
     // Bass: patterns name chord degrees: R root, F fifth, O octave, A chromatic approach to the next root, G ghost.
-    function bass(bar, pattern, { vel = 92 } = {}) {
+    // A slapped song marks each note in n[5]: 1 thumb slap, 2 pop (the octaves), 3 dead slap. Its own dice, thrown
+    // beside those of the fingered line it replaces (`instead`), leave the soloists' improvisations as they were.
+    let slapState = seed ^ 0x5e3a;
+    function slap(bar, pattern, { vel = 98, instead = pattern } = {}) {
+      for (let i = 0; i < instead.length * 2; i++) rnd();
+      const keep = state; state = slapState;
+      bass(bar, pattern, { vel, slapped: true });
+      slapState = state; state = keep;
+    }
+    function bass(bar, pattern, { vel = 92, slapped = false } = {}) {
       for (const [b, what, len] of pattern) {
-        const beat = bar * 4 + b, c = chordAt(beat), root = fold(36 + c.bass, [31, 42]);
+        const beat = bar * 4 + b, c = chordAt(beat), low = slapped ? [28, 39] : [31, 42], root = fold(36 + c.bass, low); // the thumb likes the open E
         let m = root, v = vel;
         if (what === 'F') m = root + mod(c.fifth - c.bass);
         else if (what === 'O') { m = root + 12; v += 6; }
+        else if (what === 'P') { const up = mod(c.colour[1] - c.bass); m = root + (up > 6 ? up : 12); v += 4; } // the seventh, or the octave again
         else if (what === '7') m = root + mod(c.colour[1] - c.bass);
-        else if (what === 'A') { const next = chordAt(bar * 4 + 4) || c; m = fold(36 + next.bass, [31, 42]) - 1; }
+        else if (what === 'A') { const next = chordAt(bar * 4 + 4) || c; m = fold(36 + next.bass, low) - 1; if (m < 28) m += 2; }
         else if (what === 'G') v = 46;
-        add('ebass', beat, m, len, v + (b === 0 ? 6 : 0));
+        add('ebass', beat, m, len, v + (b === 0 ? 6 : 0), slapped ? (what === 'G' ? 3 : what === 'O' || what === 'P' ? 2 : 1) : undefined);
       }
     }
 
@@ -219,12 +229,12 @@
       hit(bar * 4 + 3.5, 36, 88, 'RF');
     }
     // Band hits: everyone on the same rhythm, drums on kick and snare.
-    function stabs(bar, rhythm, { crashAt = [] } = {}) {
+    function stabs(bar, rhythm, { crashAt = [], slapped = false } = {}) {
       for (const [b, len] of rhythm) {
         hit(bar * 4 + b, 36, 104, 'RF');
         if (crashAt.includes(b)) hit(bar * 4 + b, 49, 108, 'RH');
         hit(bar * 4 + b, 38, 100, 'LH');
-        bass(bar, [[b, 'R', len]], { vel: 100 });
+        (slapped ? slap : bass)(bar, [[b, 'R', len]], { vel: 100 });
       }
     }
 
@@ -268,7 +278,7 @@
         slurs: [], harmonics: [], maxPosition: 6, ...extra,
       });
       const parts = PARTS.map(p => ({
-        ...p, stand: false,
+        ...p, stand: false, ...(meta.techniques?.[p.id] ? { technique: meta.techniques[p.id] } : {}),
         ...(p.writtenTranspose !== undefined ? { writtenFifths: meta.fifths + (p.writtenTranspose === 9 ? 3 : 0) } : {}),
         song: mkSong(`${meta.id}-${p.id}`, notesOf[p.id], p.id === 'drums' ? { hits: sortedHits } : {}),
         audioNotes: notesOf[p.id],
@@ -285,7 +295,7 @@
         parts, notes: merged, scoreNotes: events.sax,
       };
     }
-    return { solos, setChords, chordAt, add, hit, line, phrase, ep, pad, gtr, bass, groove, fill, stabs, finish };
+    return { solos, setChords, chordAt, add, hit, line, phrase, ep, pad, gtr, bass, slap, groove, fill, stabs, finish };
   }
 
   const PARTS = [
@@ -356,7 +366,13 @@
         const pattern = i % 2
           ? [[0, 'R', .5], [.75, 'O', .2], [1.5, 'G', .2], [2.25, 'R', .2], [2.5, 'F', .4], [3, '7', .4], [3.5, 'A', .4]]
           : [[0, 'R', .75], [1.5, 'R', .4], [2, 'G', .2], [2.5, 'O', .25], [2.75, '7', .2], [3.25, 'F', .25], [3.5, 'R', .4]];
-        if (name === 'intro') b.bass(n, [[0, 'R', 3.5]], { vel: 80 }); else b.bass(n, pattern);
+        // Slapped in sixteenths: the thumb on the beat, pops with the snare, dead notes between.
+        const funk = i % 4 === 3
+          ? [[0, 'R', .4], [.75, 'R', .2], [1, 'O', .22], [1.5, 'G', .15], [1.75, 'P', .2], [2, 'R', .3], [2.5, 'G', .15], [2.75, 'R', .2], [3, 'O', .22], [3.25, 'G', .15], [3.5, 'A', .4]]
+          : i % 2
+            ? [[0, 'R', .45], [.75, 'G', .15], [1, 'O', .25], [1.5, 'R', .22], [1.75, 'P', .2], [2.25, 'R', .2], [2.5, 'F', .3], [3, 'O', .25], [3.5, 'A', .4]]
+            : [[0, 'R', .6], [.75, 'G', .15], [1, 'O', .22], [1.5, 'R', .3], [2, 'G', .15], [2.25, 'R', .2], [2.5, '7', .3], [3, 'O', .25], [3.25, 'G', .15], [3.5, 'R', .4]];
+        if (name === 'intro') b.slap(n, [[0, 'R', 3.5]], { vel: 84 }); else b.slap(n, funk, { instead: pattern });
         if (name.startsWith('intro')) {
           b.ep(n, EP_HOLD, { vel: 60 }); b.pad(n);
           if (name === 'intro2') b.phrase('eguitar', n, [[0, 4, .25], [.5, 2, .25], [.75, 3, .25], [1.5, 4, .25], [2, 5, .5], [2.75, 3, .25], [3.5, 2, .25]], { base: 59, vel: 70 });
@@ -388,11 +404,11 @@
     for (let i = 0; i < 8; i++) {
       const n = at.kime + i;
       if (i % 2 === 0) {
-        b.stabs(n, HITS, { crashAt: [0, 3.5] });
+        b.stabs(n, HITS, { crashAt: [0, 3.5], slapped: true });
         for (const [beat, len] of HITS) { b.ep(n, [[beat, len]], { vel: 84 }); b.gtr(n, [[beat, len]], { vel: 82 }); b.phrase('sax', n, [[beat, 4 - Math.floor(beat), len]], { base: 59, vel: 100 }); }
       } else {
         b.groove(n, 'straight', { kicks: [0, 1.5, 2.5] });
-        b.bass(n, [[0, 'R', .5], [1.5, 'R', .5], [2.5, 'O', .5], [3.5, 'A', .4]]);
+        b.slap(n, [[0, 'R', .5], [.75, 'G', .15], [1, 'O', .25], [1.5, 'R', .4], [2.25, 'G', .15], [2.5, 'O', .4], [3, 'R', .3], [3.5, 'A', .4]], { instead: [0, 1, 2, 3] });
         b.phrase('sax', n, RUN, { base: 59, vel: 98 });
         b.phrase('eguitar', n, RUN, { base: 59, up: -1, vel: 90 });
         b.phrase('keys', n, RUN, { base: 59, up: 2, vel: 80, voice: 1 });
@@ -405,14 +421,14 @@
     b.line('sax', at.coda, 'r/.5 G#4/.5 B4/.5 D#5/.5 F#5/2 | E5/1.5 D5/.5 A4/2 | G4/.5 B4/.5 D5/.5 E5/.5 G5/2 | F#5/1 E5/.5 C#5/.5 A4/1 B4/1');
     // Ending: a pick-up hit and a long Emaj9.
     const end = at.coda + 4;
-    b.stabs(end, [[0, .5], [1.5, .5], [2.5, 1.4]], { crashAt: [0, 2.5] });
+    b.stabs(end, [[0, .5], [1.5, .5], [2.5, 1.4]], { crashAt: [0, 2.5], slapped: true });
     for (const beat of [0, 1.5]) { b.ep(end, [[beat, .5]], { vel: 82 }); b.gtr(end, [[beat, .5]], { vel: 80 }); }
     b.ep(end, [[2.5, 1.4]], { vel: 84 }); b.gtr(end, [[2.5, 1.4]], { vel: 78 });
     b.line('sax', end, 'B4/1.5 D#5/1 F#5/1.5', { vel: 100 });
-    b.stabs(end + 1, [[0, 3.6]], { crashAt: [0] });
+    b.stabs(end + 1, [[0, 3.6]], { crashAt: [0], slapped: true });
     b.ep(end + 1, [[0, 3.8]], { vel: 76 }); b.pad(end + 1, 4, 56); b.gtr(end + 1, [[0, 3.8]], { vel: 70 });
     b.line('sax', end + 1, 'G#5/4', { vel: 96 });
-    return b.finish({ id: 'harbor-glass', title: 'Harbor Glass', composer: 'Fnesemu Fusion Band', opus: 'Original composition of this project · 16-beat fusion in E · 112 BPM', fifths: 4 }, total);
+    return b.finish({ id: 'harbor-glass', title: 'Harbor Glass', composer: 'Fnesemu Fusion Band', opus: 'Original composition of this project · 16-beat fusion in E with slap bass · 112 BPM', fifths: 4, techniques: { ebass: 'slap', eguitar: 'pick' } }, total);
   }
 
   // ---- 2. Copper Evening -----------------------------------------------------
@@ -482,7 +498,7 @@
     b.stabs(end + 1, [[0, 3.8]], { crashAt: [0] });
     b.ep(end + 1, [[0, 3.8]], { vel: 74 }); b.pad(end + 1, 4, 54); b.gtr(end + 1, [[0, 3.8]], { vel: 68 });
     b.line('sax', end + 1, 'E5/4', { vel: 92 });
-    return b.finish({ id: 'copper-evening', title: 'Copper Evening', composer: 'Fnesemu Fusion Band', opus: 'Original composition of this project · half-time shuffle in D minor · 92 BPM', fifths: -1 }, total);
+    return b.finish({ id: 'copper-evening', title: 'Copper Evening', composer: 'Fnesemu Fusion Band', opus: 'Original composition of this project · half-time shuffle in D minor · 92 BPM', fifths: -1, techniques: { ebass: 'fingers', eguitar: 'pick' } }, total);
   }
 
   // ---- 3. Bach: Bourrée in E minor, BWV 996 ---------------------------------
@@ -573,7 +589,7 @@
     b.stabs(end + 2, [[0, 1]], { crashAt: [0] });
     b.ep(end + 2, [[0, 3.5]], { vel: 84 }); b.gtr(end + 2, [[0, 3.5]], { vel: 80 });
     b.line('sax', end + 2, 'B4/4', { vel: 100 });
-    return b.finish({ id: 'bourree-bwv996', title: 'Bourrée in E minor', composer: 'Johann Sebastian Bach', opus: 'BWV 996 · arr. for fusion band with solo choruses · 138 BPM', fifths: 1 }, total);
+    return b.finish({ id: 'bourree-bwv996', title: 'Bourrée in E minor', composer: 'Johann Sebastian Bach', opus: 'BWV 996 · arr. for fusion band with solo choruses · 138 BPM', fifths: 1, techniques: { ebass: 'fingers', eguitar: 'pick' } }, total);
   }
 
   window.ENSEMBLE_SONGS.fusion = [harborGlass(), copperEvening(), bourree()];

@@ -1,5 +1,5 @@
 'use strict';
-const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
+const assert = require('node:assert/strict'), { loadDist, allFinite } = require('./test-support.cjs');
 loadDist(['kin', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'wind-hands', 'wind-shapes', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model', 'woodwind-instrument'], 'instruments');
 
 const WF = WoodwindFingering, WE = WoodwindEngine;
@@ -110,7 +110,7 @@ for (const [kind, songs] of [['flute', WOODWIND_SONGS.flute], ['oboe', WOODWIND_
       // Verify closed hand skin topology updates cleanly with finite floats
       HandMesh.update(skinL, S.handL);
       HandMesh.update(skinR, S.handR);
-      assert(skinL.data.every(Number.isFinite) && skinR.data.every(Number.isFinite));
+      assert(allFinite(skinL.data) && allFinite(skinR.data));
       if (report.skinChecks === 0) { assertClosedManifold(skinL); assertClosedManifold(skinR); }
       report.skinChecks += 2;
       report.samples++;

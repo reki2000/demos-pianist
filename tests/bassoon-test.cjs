@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { loadDist } = require('./test-support.cjs');
+const { loadDist, allFinite } = require('./test-support.cjs');
 
 loadDist([
   'gl', 'cinematic-camera',
@@ -99,7 +99,7 @@ function checkState(songId, S) {
   }
   HandMesh.update(skinL, S.handL);
   HandMesh.update(skinR, S.handR);
-  assert(skinL.data.every(Number.isFinite) && skinR.data.every(Number.isFinite), `${songId} skin has non-finite values`);
+  assert(allFinite(skinL.data) && allFinite(skinR.data), `${songId} skin has non-finite values`);
   report.skinChecks += 2;
   report.samples++;
 }

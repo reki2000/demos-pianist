@@ -16,6 +16,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Node tests
+        run: npm test
+      - name: Repertoire catalogue is current
+        run: node tools/repertoire-catalog.cjs --check
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -27,10 +40,6 @@ jobs:
         with:
           python-version: '3.13'
       - run: npm ci
-      - name: Node tests
-        run: npm test
-      - name: Repertoire catalogue is current
-        run: node tools/repertoire-catalog.cjs --check
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser tests
@@ -53,7 +62,7 @@ jobs:
           path: _site
 
   deploy:
-    needs: build
+    needs: [test, build]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:

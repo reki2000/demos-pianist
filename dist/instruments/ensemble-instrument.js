@@ -29,7 +29,7 @@
         startNote(song, note, when, speed, planNote) {
           const part = song.parts[note[4]];
           if (!part) return;
-          const kind = part.kind === 'keys' ? ['epiano', 'lead', 'pad'][part.audioNotes[note[5]]?.[5] || 0] : part.kind;
+          const kind = part.kind === 'keys' ? ['epiano', 'lead', 'pad'][part.audioNotes[note[5]]?.[5] || 0] : part.kind === 'ebass' ? ['ebass', 'slap', 'pop', 'dead'][part.audioNotes[note[5]]?.[5] || 0] : part.kind;
           if (v.start(kind, note[2], note[3], when, note[1] / (speed || 1), { pan: part.pan || 0 }) === false) other.startNote(song, note, when, speed, planNote);
         },
         stopAll() { v.stopAll(); other.stopAll(); },

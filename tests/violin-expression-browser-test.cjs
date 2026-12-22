@@ -9,7 +9,7 @@ withBrowser({args:['--autoplay-policy=no-user-gesture-required']},async({browser
  for(const [song,time]of [['air',13.75],['czardas',216.1],['meditation',205],['bach-preludio',81.85]]){
   await page.evaluate(async({song,time})=>{await multiShell.choose('violin',song);multiShell.seek(time);},{song,time});
   await page.waitForFunction(t=>window.violinSnapshot&&Math.abs(violinSnapshot.time-t)<.01,time);
-  for(const camera of ['hands','portrait']){await page.locator(`[data-camera="${camera}"]`).click();await page.waitForTimeout(500);await page.locator('#scene').screenshot({path:path.join(out,`${song}-${camera}.png`)});}
+  for(const camera of ['hands','portrait']){await page.locator(`[data-camera="${camera}"]`).click();await page.waitForTimeout(500);if(process.env.SCREENSHOTS)await page.locator('#scene').screenshot({path:path.join(out,`${song}-${camera}.png`)});}
   const pose=await page.evaluate(()=>violinSnapshot);assert.equal(pose.model,'natural');assert(pose.parent);assert.equal(pose.gl,0);poses.push({song,time,expression:pose.expression});
  }
  await page.evaluate(async()=>{await multiShell.chooseSong('meditation');multiShell.seek(30);multiShell.play();});await page.waitForTimeout(1200);

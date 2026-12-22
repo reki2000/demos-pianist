@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { loadDist } = require('./test-support.cjs');
+const { loadDist, countHits, maxStepMm, allFinite } = require('./test-support.cjs');
 
 loadDist([
   'gl', 'cinematic-camera',
@@ -39,15 +39,6 @@ const palmarAlign = (fg, H, isR) => {
 function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-function bbox(tris) {
-  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-  for (const t of tris) for (const p of t) {
-    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
-    if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
-    if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2];
-  }
-  return [x0, y0, z0, x1, y1, z1];
-}
 function boxOverlap(a, b) { return a[0] <= b[3] && a[3] >= b[0] && a[1] <= b[4] && a[4] >= b[1] && a[2] <= b[5] && a[5] >= b[2]; }
 function triBbox(t) { return [Math.min(t[0][0], t[1][0], t[2][0]), Math.min(t[0][1], t[1][1], t[2][1]), Math.min(t[0][2], t[1][2], t[2][2]), Math.max(t[0][0], t[1][0], t[2][0]), Math.max(t[0][1], t[1][1], t[2][1]), Math.max(t[0][2], t[1][2], t[2][2])]; }
 function segTriHit(p0, p1, v0, v1, v2) {
@@ -67,18 +58,7 @@ function triTriHit(a, b) {
 }
 // Triangles of one digit (0-3 fingers, 4 thumb) of a drawn hand.
 const digitTris = (tris, digit) => { const { digits } = HandMesh.create(); return tris.filter((_, i) => digits[i] === digit); };
-function hitsBetween(trisA, trisB) {
-  if (!trisA.length || !trisB.length) return 0;
-  const bA = bbox(trisA), bB = bbox(trisB); if (!boxOverlap(bA, bB)) return 0;
-  const bbB = trisB.map(triBbox);
-  let hits = 0;
-  for (const ta of trisA) {
-    const bta = triBbox(ta);
-    if (!boxOverlap(bta, bB)) continue;
-    for (let j = 0; j < trisB.length; j++) if (boxOverlap(bta, bbB[j]) && triTriHit(ta, trisB[j])) hits++;
-  }
-  return hits;
-}
+const hitsBetween = (trisA, trisB) => countHits(trisA, trisB, triTriHit);
 
 function makeCapturer() {
   let curBuf = null, lastM = null, bucket = '', cap = [];
@@ -264,7 +244,7 @@ for (const song of DD.songs) {
     if (k % 10 === 0) {
       HandMesh.update(skinL, S.handL);
       HandMesh.update(skinR, S.handR);
-      assert(skinL.data.every(Number.isFinite) && skinR.data.every(Number.isFinite));
+      assert(allFinite(skinL.data) && allFinite(skinR.data));
       if (report.skinChecks === 0) { assertClosedManifold(skinL); assertClosedManifold(skinR); }
       report.skinChecks += 2;
     }
@@ -319,20 +299,13 @@ for (const song of DD.songs) {
     }
   }
 
-  // 3b. 0.1 ms transition continuity across note boundaries (first 16s & ending)
+  // 3b. The wrists never jump across note boundaries (first 16 s & ending)
   const wins = [[0, 0.5]];
   for (const nt of P.notes) if (nt.t <= 16.0 || nt.t >= song.duration - 2.0) wins.push([Math.max(0, nt.t - 0.015), Math.min(song.duration + 0.5, nt.t + 0.015)]);
   for (const [wa, wb] of wins) {
-    let pL = null, pR = null;
-    for (let tt = wa; tt <= wb; tt += 0.0001) {
-      const S = DE.stateAt(P, tt);
-      if (pL) {
-        const stepMm = Math.max(dist(S.armL.wrist, pL), dist(S.armR.wrist, pR)) * 1000;
-        report.maxTransitionStepMm = Math.max(report.maxTransitionStepMm, stepMm);
-        assert(stepMm < 2.0, `${song.id} wrist jump ${stepMm.toFixed(2)}mm at t=${tt.toFixed(4)}`);
-      }
-      pL = S.armL.wrist; pR = S.armR.wrist;
-    }
+    const stepMm = maxStepMm(t => { const S = DE.stateAt(P, t); return [S.armL.wrist, S.armR.wrist]; }, wa, wb, 2);
+    report.maxTransitionStepMm = Math.max(report.maxTransitionStepMm, stepMm);
+    assert(stepMm < 2.0, `${song.id} wrist jump ${stepMm.toFixed(2)}mm at t=${wa.toFixed(3)}-${wb.toFixed(3)}`);
   }
 
   // 4. Seek determinism & static/fallback draw checks

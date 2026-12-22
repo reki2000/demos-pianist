@@ -21,7 +21,7 @@ withBrowser({},async({browser,url})=>{
    for(let i=0;i<times.length;i++){
     const q=await seek(instrument,times[i],i);assert(q.eye.concat(q.at,q.up).every(Number.isFinite));assert.equal(q.gl,0);assert.equal(q.guitarFits,0);assert.equal(q.violinSolves,0);assert(q.projection.visible&&Math.abs(q.projection.x-.5)<.001&&Math.abs(q.projection.y-.5)<.001);
     shots.push({index:i,label:q.label,distance:Math.hypot(...delta(q.eye,q.at))});
-    if(viewport.width===1000&&[1,2,3,8].includes(i))await page.screenshot({path:path.join(output,`${instrument}-${i+1}.png`)});
+    if(viewport.width===1000&&[1,2,3,8].includes(i))if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(output,`${instrument}-${i+1}.png`)});
    }
    const a=await seek(instrument,times[1]-.5,1),b=await seek(instrument,times[1]+.5,1);assert(Math.hypot(...delta(delta(a.eye,a.at),delta(b.eye,b.at)))>.005,'No rendered camera motion');
    await page.emulateMedia({reducedMotion:'reduce'});const r=await seek(instrument,times[1]-.5,1),r2=await seek(instrument,times[1]+.5,1);assert(Math.hypot(...delta(delta(r.eye,r.at),delta(r2.eye,r2.at)))<1e-7,'Reduced-motion preference ignored');await page.emulateMedia({reducedMotion:'no-preference'});

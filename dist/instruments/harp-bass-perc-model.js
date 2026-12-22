@@ -66,7 +66,7 @@ window.HarpBassPercEngine = (() => {
       ptAt(-0.018, -0.004, -0.0275),
       ptAt(-0.036, 0.000, -0.0275),
     ];
-    const thTgt = [g.fb[0] + 0.030 + pivot * 0.012, stopY + 0.008, g.fb[2] + FB_R + 0.009 - pivot * 0.016];
+    const thTgt = [g.fb[0] + 0.022 + pivot * 0.009, stopY + 0.008, g.fb[2] + FB_R - 0.002 - pivot * 0.012];
     const fingers = targets.map((pt, i) => {
       const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint, 22);
       return { points: r.points, angles: r.angles, error: r.error, radii: HARP_FR_M[i] };
@@ -484,20 +484,21 @@ window.HarpBassPercEngine = (() => {
       for (const p of [path[0], path[12]]) R.ball(at(p), [.010, .010, .003], dark);
     }
   }
-  // Pegbox, spiral scroll and geared pegs above the neck.
+  // Pegbox and scroll with worm gears; the frame follows the strings at the nut.
+  let bassHead = null, bassBoard = null;
   function drawBassScroll(R) {
-    R.segment([.18, 1.75, -0.215], [.18, 1.865, -0.185], 0.026, maple, 'column', .25);
-    const spiral = Array.from({ length: 29 }, (_, i) => {
-      const u = i / 28, a = -1.3 + u * Math.PI * 3.3, r = .050 * (1 - .78 * u);
-      return [.18, 1.885 + Math.sin(a) * r, -0.170 + Math.cos(a) * r];
-    });
-    for (let i = 0; i < 28; i++) R.segment(spiral[i], spiral[i + 1], .019 * (1 - .5 * i / 28), maple, 'bodyLimb', .25);
-    R.ball(spiral[28], [.024, .011, .011], maple, .25);
-    for (let i = 0; i < 4; i++) {
-      const side = i % 2 ? 1 : -1, y = 1.765 + i * .027, z = -0.212 + i * .0075;
-      R.segment([.18, y, z], [.18 + side * .062, y, z], .0055, [.72, .73, .76], 'column', .75);
-      R.ball([.18 + side * .068, y, z], [.008, .019, .013], [.72, .73, .76], .75);
-    }
+    const nut = [.18, 1.78, -.258], U = unit(sub(nut, [.20, .68, -.395])), W0 = [0, 0, -1], W = unit(sub(W0, mul(U, dot(W0, U))));
+    let V = cross(W, U); if (V[0] > 0) V = mul(V, -1); // the E string is on the -x side
+    bassHead ||= window.StringHeads.violin({ nut: [0, 1, 2, 3].map(i => (1.5 - i) * .0126), stringZ: .004, gauges: [.0017, .0015, .0013, .0011], size: 2.7, wide: 1.95, geared: true, wood: maple, silk: [.09, .10, .13] });
+    window.StringHeads.draw(R, bassHead, { U, V, W, O: sub(nut, mul(W, .004)) });
+    // Ebony fingerboard, falling away from the strings towards its end, on a maple neck.
+    bassBoard ||= (() => {
+      const half = x => .0226 - x * .0112, top = x => x * .009, back = x => -.052 - .006 * clamp(-x / .5, 0, 1), xs = Array.from({ length: 13 }, (_, i) => -.955 + i * .955 / 12), arc = (x, y) => top(x) - (y * y) / .14;
+      const board = xs.map(x => { const h = half(x), y = [...Array(9)].map((_, i) => h * (i / 4 - 1)); return [...y.map(v => [v, arc(x, v)]), [h, arc(x, h) - .010], [-h, arc(x, h) - .010]]; });
+      const xn = xs.filter(x => x > -.56), neck = xn.map(x => { const h = half(x) - .0005, z = arc(x, h) - .0098; return Array.from({ length: 17 }, (_, i) => { const a = Math.PI * i / 16; return [h * Math.cos(a), z + (back(x) - z) * Math.sin(a) ** .8]; }); });
+      return { board: window.StringHeads.loft(xs, board), neck: window.StringHeads.loft(xn, neck) };
+    })();
+    if (R.mesh) { const F = { U, V, W, O: sub(nut, mul(W, .004)) }; R.mesh(bassBoard.board, ebony, F, .15); R.mesh(bassBoard.neck, maple, F, .22); }
   }
   function drawBass(R, S) {
     const isPizz = S.technique === 'pizz';
@@ -508,7 +509,6 @@ window.HarpBassPercEngine = (() => {
     // Bridge, tailpiece, ebony fingerboard, scroll
     R.box([0.20, 0.68, -0.37], [0.16, 0.02, 0.05], spruce);
     R.segment([0.21, 0.28, -0.35], [0.20, 0.62, -0.37], 0.028, ebony, 'limb');
-    R.segment([0.19, 0.82, -0.33], [0.18, 1.78, -0.22], 0.034, ebony, 'limb');
     drawBassScroll(R);
     const lead = S.leadNote || S.active[0] || S.last;
     const activeStr = (lead && S.time >= lead.t0 && S.time <= lead.t1) ? lead.string : -1;

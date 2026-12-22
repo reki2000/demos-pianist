@@ -7,12 +7,12 @@
 window.Loader = (() => {
   const I = name => 'instruments/' + name + '.js', many = (...names) => names.map(I);
   const NEW = many('new-instruments-audio', 'new-instruments');
-  const VIOLIN = many('violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'bow-hand', 'violin-motion', 'violin-audio', 'violin-instrument');
-  const CELLO = many('bow-hand', 'cello-fingering', 'cello-model', 'cello-motion', 'cello-poses', 'cello-audio', 'cello-songs', 'cello-instrument');
-  const GUITAR = many('bow-hand', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-audio', 'guitar-score', 'guitar-instrument', 'guitar-plans');
+  const VIOLIN = many('string-heads', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'bow-hand', 'violin-motion', 'violin-audio', 'violin-instrument');
+  const CELLO = many('string-heads', 'bow-hand', 'cello-fingering', 'cello-model', 'cello-motion', 'cello-poses', 'cello-audio', 'cello-songs', 'cello-instrument');
+  const GUITAR = many('string-heads', 'bow-hand', 'guitar-songs', 'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model', 'guitar-audio', 'guitar-score', 'guitar-instrument', 'guitar-plans');
   const WOODWIND = many('bow-hand', 'wind-hands', 'wind-shapes', 'woodwind-fingering', 'woodwind-songs', 'woodwind-audio', 'woodwind-model', 'woodwind-instrument');
   const BC = many('bow-hand', 'wind-hands', 'wind-shapes', 'brass-clarinet-songs', 'brass-clarinet-model');
-  const HBP = many('wind-hands', 'stick-hands', 'bow-hand', 'harp-bass-perc-songs', 'harp-bass-perc-model');
+  const HBP = many('string-heads', 'wind-hands', 'stick-hands', 'bow-hand', 'harp-bass-perc-songs', 'harp-bass-perc-model');
   const one = id => many('bow-hand', 'wind-hands', 'wind-shapes', id + '-songs', id + '-model');
   const DRUMS = many('bow-hand', 'wind-hands', 'stick-hands', 'drums-songs', 'drums-model', 'drums-score');
   const ENSEMBLE = many('ensemble-model', 'new-instruments-audio', 'ensemble-instrument');
@@ -28,7 +28,7 @@ window.Loader = (() => {
     windquintet: [...WOODWIND, ...BC, ...one('horn'), ...one('bassoon'), I('quintet-songs'), ...ENSEMBLE],
     brassquintet: [...BC, ...one('horn'), ...one('trombone'), ...one('tuba'), I('quintet-songs'), ...ENSEMBLE],
     jazzquartet: [...one('sax'), ...DRUMS, ...HBP, I('keys-model'), I('jazz-songs'), ...ENSEMBLE],
-    fusion: [...one('sax'), ...DRUMS, ...many('electric-model', 'keys-model', 'fusion-songs', 'fusion-audio'), ...ENSEMBLE],
+    fusion: [...one('sax'), ...DRUMS, ...many('string-heads', 'electric-model', 'keys-model', 'fusion-songs', 'fusion-audio'), ...ENSEMBLE],
     ensemble: [...VIOLIN, ...CELLO, ...GUITAR, ...WOODWIND, I('keys-model'), I('ensemble-songs'), ...ENSEMBLE],
   };
   for (const id in GROUPS) GROUPS[id] = [...new Set(GROUPS[id])];

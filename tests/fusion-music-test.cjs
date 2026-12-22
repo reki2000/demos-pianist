@@ -105,7 +105,7 @@ vm.runInContext(fs.readFileSync(inRepo('dist/instruments/fusion-audio.js'), 'utf
 const voice = c.window.FusionAudio.create(ctx, ctx.destination);
 for (const kind of c.window.FusionAudio.KINDS) assert(voice.start(kind, 60, 90, 0, 0.5, { pan: 0.3, gain: 0.8 }));
 assert.strictEqual(voice.start('kazoo', 60, 90, 0, 1), false);
-assert.strictEqual(voice.stats.liveNotes, 5);
+assert.strictEqual(voice.stats.liveNotes, c.window.FusionAudio.KINDS.length);
 voice.stopAll();
 for (const s of sources) s.onended();
 assert.strictEqual(voice.stats.liveNotes, 0);

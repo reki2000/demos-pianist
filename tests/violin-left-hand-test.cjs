@@ -1,7 +1,7 @@
 'use strict';
 const inRepo = (...p) => require('node:path').join(__dirname, '..', ...p);
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{loadDist,glStub}=require('./test-support.cjs');
-loadDist(['kin', 'face','bow-hand','violin-fingering','violin-songs','hand-surface','figure','hand-mesh','violin-model','violin-hand','violin-hand-frames','violin-motion'],'instruments');
+loadDist(['kin', 'string-heads', 'face','bow-hand','violin-fingering','violin-songs','hand-surface','figure','hand-mesh','violin-model','violin-hand','violin-hand-frames','violin-motion'],'instruments');
 const N=ViolinMotion.NH,dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i])),report={proportionReference:"cello",fingerLengthsMm:ViolinMotion.FINGER_LENGTHS.map(f=>f.reduce((a,b)=>a+b,0)*1000),thumbLengthsMm:N.THUMB_LEN.map(v=>v*1000),samples:0,maxContactError:0,maxBoneError:0,maxRootError:0,maxWristAngle:0};
 // The current product requirement supersedes B: match the cello dimensions.
 for(const [f,total] of [.0823,.0912,.0857,.0686].entries())assert(Math.abs(ViolinMotion.FINGER_LENGTHS[f].reduce((a,b)=>a+b,0)-total)<1e-10,'Cello finger proportions changed');
@@ -53,7 +53,11 @@ assert(report.maxKnotElbowJump<.0001,'Elbow pose is discontinuous at a knot');
 assert.equal(N.stats().solves,0,'Playback ran nonlinear fitting');
 // Inspect the actual low-poly skin vertices against the rendered body triangles.
 function meshAudit(){
- let bound,matrix;const vertices=[];function upload(data){const seen=new Set();bound.points=[];for(let j=0;j<data.length;j+=6){const p=Array.from(data.slice(j,j+3)),key=p.map(v=>Math.round(v*1e8)).join(':');if(!seen.has(key)){seen.add(key);bound.points.push(p);}}}const gl=glStub({getAttribLocation:(_,n)=>n==='aP'?0:1,bindBuffer:(_,b)=>{bound=b},bufferData:(_,data)=>upload(data),bufferSubData:(_,__,data)=>upload(data),uniformMatrix4fv:(n,_,m)=>{if(n==='uM')matrix=Array.from(m)},drawArrays:(_,__,count)=>{for(const a of bound.points){vertices.push([0,1,2].map(i=>matrix[i]*a[0]+matrix[4+i]*a[1]+matrix[8+i]*a[2]+matrix[12+i]));}}});
+ let bound,matrix;const vertices=[];function upload(data){// Each shared vertex once: an open-addressed table of the coordinates' hashes.
+  bound.points=[];let size=64;while(size<data.length/2)size*=2;const table=new Int32Array(size).fill(-1);
+  for(let j=0;j<data.length;j+=6){const x=data[j],y=data[j+1],z=data[j+2];let h=(Math.imul(x*1e7|0,73856093)^Math.imul(y*1e7|0,19349663)^Math.imul(z*1e7|0,83492791))&(size-1);
+   for(;;h=(h+1)&(size-1)){const q=table[h];if(q<0){table[h]=j;bound.points.push([x,y,z]);break;}if(data[q]===x&&data[q+1]===y&&data[q+2]===z)break;}}
+ }const gl=glStub({getAttribLocation:(_,n)=>n==='aP'?0:1,bindBuffer:(_,b)=>{bound=b},bufferData:(_,data)=>upload(data),bufferSubData:(_,__,data)=>upload(data),uniformMatrix4fv:(n,_,m)=>{if(n==='uM')matrix=Array.from(m)},drawArrays:(_,__,count)=>{for(const a of bound.points){vertices.push([0,1,2].map(i=>matrix[i]*a[0]+matrix[4+i]*a[1]+matrix[8+i]*a[2]+matrix[12+i]));}}});
  vm.runInThisContext(fs.readFileSync(inRepo('dist/gl.js'),'utf8'));
  const R=RecitalGL.create({getContext:()=>gl}),grid=new Map(),size=.012,mesh=ViolinModel.BODY_MESH;
  for(let j=0;j<mesh.length;j+=18){const [a,b,c]=[0,6,12].map(k=>Array.from(mesh.slice(j+k,j+k+3)));const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<1e-12)continue;
