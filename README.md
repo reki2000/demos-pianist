@@ -86,7 +86,7 @@ dist/index.html      loads the core scripts: kin, gl, venue, room, loudness, ped
   instruments/shell.js  engine for everything else, through instruments/adapters.js
   ui.js              chooser, buttons, keyboard, URL, window.multiShell
   gl.js              renderer        venue.js  stages        room.js  reverb
-  loudness.js        level matching  instruments/face.js, figure.js, hand-mesh.js  performers
+  loudness.js        level matching  instruments/face.js, figure.js, hand-mesh.js  performers; string-heads.js  scrolls, pegs, tuners
 ```
 
 - `tools/`: builders and data generators.
@@ -137,13 +137,13 @@ Requires Node 24 (and Python 3 for packing).
 npm ci
 npm test                      # every Node test, in parallel; reports go to docs/verification/
 npx playwright install chromium
-npm run test:browser          # browser tests, one at a time (several play in real time)
+npm run test:browser          # browser tests, up to four at a time (several play in real time)
 npm run test:browser -- app-browser url-selection camera-gestures   # what CI runs
 npm run test:browser -- sample-bank-browser                        # needs the network
 npm run pack                  # build/piano-recital.html (offline, synthesized voices) and .zip
 ```
 
-`CHROME=/path/to/chrome` selects another browser for the browser tests. CI (`.github/workflows/pages.yml`) runs the tests on pull requests and pushes to `main`, and deploys from `main`.
+`CHROME=/path/to/chrome` selects another browser for the browser tests. `SCREENSHOTS=1` also renews their pictures in `docs/verification/`. CI (`.github/workflows/pages.yml`) runs the tests on pull requests and pushes to `main`, and deploys from `main`.
 
 ## Sources and licences
 

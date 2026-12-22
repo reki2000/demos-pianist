@@ -161,7 +161,7 @@ window.ElectricEngine = (() => {
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i], last = out.at(-1);
       if (last && n[0] - last.t < 0.03) { last.pitches.push(n[2]); last.end = Math.max(last.end, n[0] + n[1]); }
-      else out.push({ t: n[0], end: n[0] + n[1], pitches: [n[2]] });
+      else out.push({ t: n[0], end: n[0] + n[1], pitches: [n[2]], tone: n[5] || 0 });
     }
     return out;
   }
@@ -210,7 +210,7 @@ window.ElectricEngine = (() => {
       e.sweep = Math.min(0.035, (high - low) * 0.011, next ? (next.t - e.t) * 0.3 : 1);
     });
     const G = frameOf(spec);
-    return { kind, spec, G, events, meshes: null };
+    return { kind, spec, G, events, slapped: events.some(e => e.tone), meshes: null };
   }
   function indexAt(events, t) { // last event with .t <= t
     let lo = 0, hi = events.length;
@@ -302,17 +302,62 @@ window.ElectricEngine = (() => {
     const v = smooth((t - strumEnd - follow) / Math.max(1e-3, nextLead - strumEnd - follow)), a = startOf(next);
     return [b[0] + (a[0] - b[0]) * v, b[1] + (a[1] - b[1]) * v];
   }
+  // The pick sits between the pad of the thumb and the side of the curled index finger, its point
+  // towards the strings. The forearm comes over the top of the body with the hand angled to the
+  // neck; the wrist follows the strings slowly and the strokes come from turning it.
+  const PICK_D = 0.108, PINCH = [.050, .085, -.031];
   function pickHand(P, t) {
-    const { G } = P, [b, lift] = pickAt(P, t), D = 0.108;
-    const tip = G.point(D, b, lift);
-    const grip = G.point(D, b + 0.004, lift + 0.011);
-    const Y = unit(add(add(mul(G.B, -0.86), mul(G.A, -0.40)), mul(G.N, -0.22))), Z = ortho(G.N, Y), X = cross(Y, Z);
-    const hp = p => add(add(add(grip, mul(X, p[0])), mul(Y, p[1])), mul(Z, p[2]));
-    // Wrist placed so that thumb and index close on the pick.
-    const wrist = add(add(add(grip, mul(X, -0.034)), mul(Y, -0.088)), mul(Z, 0.026));
-    const targets = [hp([-0.001, 0.000, -0.005]), hp([-0.022, -0.004, -0.002]), hp([-0.040, -0.012, 0.000]), hp([-0.054, -0.022, 0.004])];
-    const hand = buildHand(1, wrist, Y, Z, targets, hp([0.001, -0.002, 0.004]));
-    return { hand, pick: { tip, grip }, contacts: [] };
+    const { G } = P, [b, lift] = pickAt(P, t);
+    let slow = 0; for (let i = -4; i <= 4; i++) slow += pickAt(P, t + i * 0.03)[0] * (5 - Math.abs(i)) / 25;
+    const tip = G.point(PICK_D, b, lift), grip = G.point(PICK_D, b + 0.001, lift + 0.0145);
+    let Y = unit(add(add(mul(G.B, -0.72), mul(G.A, 0.62)), mul(G.N, -0.10))), Z = ortho(unit(add(G.N, mul(G.B, 0.16))), Y), X = cross(Y, Z);
+    const local = (o, p) => add(add(add(o, mul(X, p[0])), mul(Y, p[1])), mul(Z, p[2]));
+    let wrist = sub(G.point(PICK_D, slow, 0.017), sub(local([0, 0, 0], PINCH), [0, 0, 0]));
+    const from = sub(local(wrist, PINCH), wrist), to = sub(grip, wrist), axis = cross(from, to), sine = Math.hypot(...axis) / (Math.hypot(...from) * Math.hypot(...to));
+    if (sine > 1e-6) { const k = unit(axis), a = Math.asin(clamp(sine, -1, 1)); [X, Y, Z] = [X, Y, Z].map(v => K.rotAxis(v, k, a)); }
+    wrist = add(wrist, sub(grip, local(wrist, PINCH)));
+    const at = (a, across, n) => add(grip, add(mul(G.A, a), add(mul(G.B, across), mul(G.N, n))));
+    const targets = [at(0.007, -0.0048, 0.001), local(wrist, [.012, .106, -.034]), local(wrist, [-.007, .106, -.033]), local(wrist, [-.026, .096, -.031])];
+    const hand = buildHand(1, wrist, Y, Z, targets, at(0.006, 0.0052, 0.003));
+    return { hand, pick: { tip, grip, side: G.A }, contacts: [] };
+  }
+  // Slap: the hand hangs over the end of the fingerboard with the thumb along the strings. The
+  // forearm turns: the side of the thumb falls on a low string and bounces off, and the index
+  // finger, hooked under a string two higher, snaps it back against the frets as the hand turns away.
+  const SLAP_D = 0.250, POP_D = 0.216, THUMB_AT = [.0808, .0610, -.0225];
+  function slapHand(P, t) {
+    const { spec, G, events } = P, k = indexAt(events, t), e = events[k], next = events[k + 1], rest = 0.34;
+    const pops = x => x.tone === 2, sOf = x => (x.notes[0] ? x.notes[0].s : 1), anchor = x => sOf(x) - (pops(x) ? 2 : 0), lineB = (s, d) => ((spec.open.length - 1) / 2 - s) * (spec.bridgeSp + (spec.nutSp - spec.bridgeSp) * d / spec.scale);
+    let over = anchor(e || next), roll = rest;
+    if (e && next) {
+      const gap = next.t - e.t, move = Math.min(0.16, gap * 0.75);
+      if (t > next.t - move) over += (anchor(next) - over) * smooth((t - next.t + move) / move);
+      const ends = [e, next].map(x => (pops(x) ? 0.16 : 0)), u = (t - e.t) / gap, high = Math.min(0.42, 0.14 + gap * 0.8) * (next.tone === 3 ? 0.7 : 1);
+      // Long gaps: bounce up, wait there, and drop again.
+      const stay = Math.min(0.5, 0.11 / gap), hump = u < stay ? Math.sin(u / stay * Math.PI / 2) : u > 1 - stay ? Math.sin((1 - u) / stay * Math.PI / 2) : 1;
+      roll = ends[0] + (ends[1] - ends[0]) * smooth(u) + high * hump;
+    } else if (next) roll = rest * clamp((next.t - t) / 0.09, 0, 1);
+    else roll = rest * clamp((t - e.t) / 0.12, 0, 1);
+    const Y = unit(add(add(mul(G.B, -0.82), mul(G.A, 0.54)), mul(G.N, -0.05))), Z0 = ortho(G.N, Y), X0 = cross(Y, Z0);
+    const frame = (X, Z) => p => add(add(mul(X, p[0]), mul(Y, p[1])), mul(Z, p[2]));
+    const flat = frame(X0, Z0), wrist = sub(G.point(SLAP_D + 0.010, lineB(over, SLAP_D), 0.0036), flat(THUMB_AT));
+    const c = Math.cos(roll), n = Math.sin(roll), X = add(mul(X0, c), mul(Z0, n)), Z = sub(mul(Z0, c), mul(X0, n)), turned = frame(X, Z), hp = p => add(wrist, turned(p));
+    // The hook of the index finger, waiting beside its string.
+    const wait = sub(G.point(POP_D, lineB(over + 2, POP_D) - 0.004, 0.0125), wrist), idle = hp([dot(wait, X0), dot(wait, Y), dot(wait, Z0)]);
+    const under = x => G.point(POP_D, stringB(spec, sOf(x), POP_D), -0.0045), contacts = [];
+    let index = idle;
+    if (e && pops(e)) {
+      const age = t - e.t, snapped = add(under(e), add(mul(G.N, 0.030), mul(G.B, 0.004)));
+      if (age < 0.045) index = lerp(under(e), snapped, 1 - (1 - age / 0.045) ** 2);
+      else if (age < 0.17) index = lerp(snapped, idle, smooth((age - 0.045) / 0.125));
+    }
+    if (next && pops(next)) {
+      const lead = Math.min(0.10, (next.t - (e?.t ?? next.t - 1)) * 0.7), u = clamp((t - next.t + lead) / (lead * 0.8), 0, 1), w = smooth(u);
+      index = add(lerp(index, under(next), w), mul(G.B, -0.007 * Math.sin(Math.PI * w)));
+    }
+    if (e && t - e.t < 0.004) contacts.push(pops(e) ? { finger: 0, string: sOf(e), point: under(e) } : { finger: 4, string: sOf(e), point: G.point(SLAP_D, stringB(spec, sOf(e), SLAP_D), 0) });
+    const hand = buildHand(1, wrist, Y, Z, [index, hp([.010, .104, -.034]), hp([-.009, .102, -.034]), hp([-.027, .092, -.032])], hp(THUMB_AT), add(mul(X, 0.4), mul(Z, 0.9)));
+    return { hand, contacts };
   }
   // Fingerstyle: index and middle alternate, the thumb rests on the pickup.
   function pluckHand(P, t) {
@@ -352,7 +397,7 @@ window.ElectricEngine = (() => {
 
   const SHOULDER_L = [0.180, 1.39, -0.015], SHOULDER_R = [-0.180, 1.39, -0.015];
   function stateAt(P, t, groove = { dip: 0, nod: 0, yaw: 0, sway: 0 }) {
-    const tc = Number.isFinite(t) ? t : 0, left = fretHand(P, tc), right = P.kind === 'ebass' ? pluckHand(P, tc) : pickHand(P, tc);
+    const tc = Number.isFinite(t) ? t : 0, left = fretHand(P, tc), right = P.kind !== 'ebass' ? pickHand(P, tc) : P.slapped ? slapHand(P, tc) : pluckHand(P, tc);
     const armL = solveArm(SHOULDER_L, left.hand.wrist, [0.35, -1.0, 0.10]);
     const armR = solveArm(SHOULDER_R, right.hand.wrist, [-1.0, -0.10, -0.25]);
     // Eyes go to the neck unless someone starts a solo.
@@ -407,11 +452,7 @@ window.ElectricEngine = (() => {
     if (m) return m;
     const spec = SPEC[kind], bass = kind === 'ebass', half = spec.nutW / 2, heel = spec.heelW / 2, L = spec.scale;
     const guard = bass ? [[.01, -.02], [.07, -.075], [.17, -.082], [.252, -.050], [.245, -.036], [.13, -.050], [.05, -.052]] : [[-.01, -.040], [.05, -.100], [.15, -.085], [.235, -.050], [.215, .050], [.245, .082], [.19, .086], [.14, .058], [.03, .060], [.015, -.010]];
-    const headShape = bass
-      ? [[L, half], [L + .045, half + .020], [L + .15, half + .030], [L + .175, half + .005], [L + .150, -half - .012], [L + .03, -half]]
-      : [[L, half], [L + .040, half + .016], [L + .14, half + .022], [L + .165, half - .006], [L + .130, -half - .010], [L + .025, -half]];
-    const neck = [[spec.join - .03, heel], [L, half], [L, -half], [spec.join - .03, -heel]];
-    const flat = (quad, n0, n1) => { // straight-edged neck and fretboard
+    const flat = (quad, n0, n1) => { // straight-edged fretboard
       const data = [], put = (p, n, normal) => data.push(p[0], p[1], n, ...normal), [a, b, c, d] = quad;
       for (const p of [a, b, c, a, c, d]) put(p, n1, [0, 0, 1]);
       for (const p of [a, c, b, a, d, c]) put(p, n0, [0, 0, -1]);
@@ -419,8 +460,9 @@ window.ElectricEngine = (() => {
       return new Float32Array(data);
     };
     m = {
-      body: extrude(OUTLINE[kind], BACK, TOP), guard: extrude(guard, TOP, TOP + .0025), head: extrude(headShape, NECK_BACK + .004, BOARD - .004),
-      neck: flat(neck, NECK_BACK, BOARD - .0012), board: flat([[spec.join - .02, heel - .001], [L, half - .0005], [L, -half + .0005], [spec.join - .02, -heel + .001]], BOARD - .0012, BOARD - .0006),
+      body: extrude(OUTLINE[kind], BACK, TOP), guard: extrude(guard, TOP, TOP + .0025),
+      head: window.StringHeads.electric({ nut: spec.open.map((_, i) => stringB(spec, i, L)), stringZ: -.0006 - BOARD, gauges: spec.open.map((_, i) => spec.gauge * (1.9 - 1.1 * i / (spec.open.length - 1))), bass, face: -.0105, back: -.0245, half, color: bass ? spec.body : maple, lacquer: bass ? spec.lacquer : 0.2 }),
+      neck: window.StringHeads.loft([spec.join - .03, L], [heel, half].map(h => Array.from({ length: 17 }, (_, i) => { const a = Math.PI * i / 16; return [h * Math.cos(a), BOARD - .0050 + (NECK_BACK - BOARD + .0050) * Math.sin(a) ** .75]; }).concat([[-h, BOARD - .0012], [h, BOARD - .0012]]))), board: flat([[spec.join - .02, heel - .001], [L, half - .0005], [L, -half + .0005], [spec.join - .02, -heel + .001]], BOARD - .0012, BOARD - .0006),
     };
     meshes.set(kind, m);
     return m;
@@ -433,26 +475,19 @@ window.ElectricEngine = (() => {
     R.mesh(m.guard, spec.guard, G.F, 0.2);
     R.mesh(m.neck, maple, G.F, 0.15);
     R.mesh(m.board, rosewood, G.F);
-    R.mesh(m.head, bass ? spec.body : maple, G.F, 0.2);
+    window.StringHeads.draw(R, m.head, { U: A, V: B, W: N, O: point(L, 0, BOARD) });
     const block = (d, b, n, sd, sb, sn, color, metal = 0) => R.oriented('box', point(d, b, n), [sd, sb, sn], color, metal, A, B, N);
-    // Frets, position dots and nut.
+    // Frets and position dots.
     const widthAt = d => spec.heelW + (spec.nutW - spec.heelW) * clamp((d - spec.join) / (L - spec.join), 0, 1);
     for (let f = 1; f <= spec.frets; f++) { const d = fretAt(spec, f); block(d, 0, BOARD, .0022, widthAt(d) - .002, .0022, chrome, 0.9); }
     for (const f of [3, 5, 7, 9, 12, 15, 17, 19]) {
       const d = (fretAt(spec, f) + fretAt(spec, f - 1)) / 2;
       for (const b of f === 12 ? [-.010, .010] : [0]) R.oriented('sphere', point(d, b, BOARD - .0004), [.0032, .0032, .0006], ivory, 0.3, A, B, N);
     }
-    block(L, 0, BOARD + .001, .005, spec.nutW, .006, ivory, 0.2);
-    // Strings, tuners and bridge.
+    // Strings and bridge.
     for (let s = 0; s < count; s++) {
       const gauge = spec.gauge * (1.9 - 1.1 * s / (count - 1));
       R.segment(point(0, stringB(spec, s, 0), -.0006), point(L, stringB(spec, s, L), -.0006), gauge, steel, 'column', 0.9);
-      const post = point(L + .028 + s * (bass ? .030 : .019), spec.nutW * 0.36 - s * spec.nutW * 0.17, BOARD - .002);
-      R.segment(point(L, stringB(spec, s, L), -.0006), post, gauge, steel, 'column', 0.9);
-      R.oriented('sphere', post, [.0045, .0045, .006], chrome, 0.95, A, B, N);
-      const key = point(L + .030 + s * (bass ? .031 : .020), spec.nutW / 2 + .034, NECK_BACK + .010);
-      R.segment(post, key, .0022, chrome, 'column', 0.9);
-      R.oriented('sphere', key, [.0075, .0095, .004], chrome, 0.95, A, B, N);
       block(0, stringB(spec, s, 0), -.006, .012, spec.bridgeSp * 0.8, .010, chrome, 0.95);
     }
     block(-.008, 0, TOP + .002, .030, spec.bridgeSp * (count - 1) + .022, .005, chrome, 0.9);
@@ -473,7 +508,7 @@ window.ElectricEngine = (() => {
     for (let i = 0; i + 1 < cable.length; i++) R.segment(cable[i], cable[i + 1], .0042, cord, 'column');
     R.segment(point(-.040, -.150, TOP - .022), jack, .008, chrome, 'column', 0.9);
     if (S.pick) { // a teardrop pick between thumb and index
-      const down = unit(sub(S.pick.tip, S.pick.grip)), side = unit(cross(down, N)), flat = cross(side, down);
+      const down = unit(sub(S.pick.tip, S.pick.grip)), side = ortho(S.pick.side, down), flat = cross(side, down);
       R.oriented('tail', add(S.pick.tip, mul(down, -.012)), [.0095, -.013, .006], [.92, .58, .14], 0.3, side, down, flat);
     }
   }
@@ -488,5 +523,5 @@ window.ElectricEngine = (() => {
   function draw(R, S, opts) {
     return WH.drawPlayer(R, S, opts, { female: false, gown: [0.048, 0.050, 0.062], ebony, hands: drawHands, instrument: drawInstrument });
   }
-  return { SPEC, plan, stateAt, draw, stop, fretAt, stringB };
+  return { SPEC, PICK_D, SLAP_D, POP_D, plan, stateAt, draw, stop, fretAt, stringB };
 })();

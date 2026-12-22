@@ -48,7 +48,7 @@ integration checks still detect unexpected source drift. Run
 It covers repeated strikes and the 128-voice limit at 0.5×, 1× and 2× speed,
 including the fallback for browsers without `cancelAndHoldAtTime`.
 
-`node tests/playback-soak-test.cjs` runs 190 seconds of real-time playback in Chromium,
+`node tests/playback-soak-test.cjs` runs 90 seconds of real-time playback in Chromium,
 checking live voices, sample cache, debug history, and suspension on pause.
 It starts its own local server. Set `CHROME` for a system Chromium and
 `SOAK_SECONDS` (75–300) to change the duration. This checks resource bounds,

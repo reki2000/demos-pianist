@@ -305,7 +305,7 @@
       for (const s of note.sources) { try { s.stop(t + tc * 8); } catch {} }
     }
 
-    /* opts: { pan, glissTo, speed, gain, depth }. `gain` multiplies the level;
+    /* opts: { pan, glissTo, speed, gain, depth }. `gain` multiplies the level; `tone` ('slap', 'pop') brightens a plucked bass;
      * `depth` (0..1) is distance: up to -3 dB and a lowpass down to ~7 kHz. Returns false when no decoded recording
      * covers the note, so the caller can fall back to its synthesized voice. */
     function startNote(kind, midi, vel, when, dur, opts = {}) {
@@ -337,6 +337,15 @@
       let dest = master;
       if (opts.pan && ctx.createStereoPanner) {
         const p = ctx.createStereoPanner(); p.pan.setValueAtTime(clamp(opts.pan, -0.85, 0.85), now); p.connect(master); note.nodes.push(p); dest = p;
+      }
+      // Slapped and popped bass: the strings clatter on the frets. Brighter, scooped, and shorter-lived highs.
+      if (opts.tone === 'slap' || opts.tone === 'pop') {
+        const pop = opts.tone === 'pop';
+        for (const [type, freq, q, db, settle] of [['highshelf', pop ? 1500 : 1900, 0.7, pop ? 11 : 10, 3], ['peaking', 480, 0.8, -7, -5], ['lowshelf', 95, 0.7, pop ? -4 : 2, 0]]) {
+          const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+          f.gain.setValueAtTime(db, now); f.gain.setTargetAtTime(settle, now + 0.03, 0.16);
+          f.connect(dest); note.nodes.push(f); dest = f;
+        }
       }
       if (depth > 0) {
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';

@@ -20,7 +20,7 @@ withBrowser({args:['--autoplay-policy=no-user-gesture-required']},async({browser
   for(const t of [0,20,60,100]){await page.evaluate(t=>multiShell.seek(t),t);await page.waitForFunction(t=>Math.abs(__multiDebug.time-t)<.02,t);}
   await page.evaluate(()=>multiShell.seek(2));await page.waitForFunction(()=>Math.abs(__multiDebug.time-2)<.02);
   await page.locator('[data-camera="hands"]').click();await page.waitForTimeout(1500);
-  await page.screenshot({path:path.join(output,instrument+'.png')});
+  if(process.env.SCREENSHOTS)await page.screenshot({path:path.join(output,instrument+'.png')});
   const status=await page.evaluate(()=>({fits:window.GuitarHands?.stats().fits||0,solves:window.ViolinMotion?.NH.stats().solves||0,gl:testRenderers.map(R=>R.gl.getError())}));assert.equal(status.fits,0);assert.equal(status.solves,0);assert(status.gl.every(e=>e===0));
   report.push({instrument,song,playedSeconds:state.time,peakRMS:peak,seekTimes:[0,20,60,100],...status});
  }

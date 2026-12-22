@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{loadDist}=require('./test-support.cjs');
-loadDist(['kin', 'face','bow-hand','hand-surface','figure','hand-mesh','violin-fingering','violin-songs','violin-model','violin-hand','violin-hand-frames','violin-motion','cello-fingering','cello-model','cello-motion','cello-songs','cello-poses'],'instruments');
+loadDist(['kin', 'string-heads', 'face','bow-hand','hand-surface','figure','hand-mesh','violin-fingering','violin-songs','violin-model','violin-hand','violin-hand-frames','violin-motion','cello-fingering','cello-model','cello-motion','cello-songs','cello-poses'],'instruments');
 {const sum=a=>a.reduce((x,y)=>x+y),F=BowHand.dimensions.fingers;assert(sum(BowHand.dimensions.thumb.slice(1))/sum(F[1])<.52,'Thumb too long');assert(sum(F[1])<.093,'Fingers too long');}
 const D=BowHand.dimensions,dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 assert.deepEqual(ViolinMotion.FINGER_LENGTHS,D.fingers);assert.deepEqual(ViolinMotion.NH.THUMB_LEN,D.thumb);assert.deepEqual(CelloMotion.NH.THUMB_LEN,D.thumb);assert.deepEqual(CelloMotion.SKELETON.THUMB_LEN,D.thumb);

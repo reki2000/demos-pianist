@@ -41,7 +41,7 @@ const FRETBOARD_MESH=(()=>{
 // Elliptical shaft: 21 mm total depth at the nut, 23 mm at fret 12,
 // including the 6 mm ebony board. A short heel joins it to the body.
 const NECK_MESH=(()=>{
- const sections=[-.05,0,.10,.20,.325,GM.NECK_END],sides=16,pts=[],normals=[],data=[];
+ const sections=[0,.05,.10,.20,.325,GM.NECK_END],sides=16,pts=[],normals=[],data=[];
  for(const d of sections){const q=GM.neckSection(d);for(let j=0;j<sides;j++){const a=j*Math.PI*2/sides,c=Math.cos(a),s=Math.sin(a);pts.push(add(NUT,add(mul(u,-d),add(mul(w,q.width*c),mul(n,q.centre+q.depth*s)))));let N=add(mul(w,c/q.width),mul(n,s/q.depth));const l=Math.hypot(...N);normals.push(N.map(v=>v/l));}}
  const tri=(ids,N)=>{const ps=ids.map(i=>pts[i]);if(dot(cross(sub(ps[1],ps[0]),sub(ps[2],ps[0])),N||normals[ids[0]])<0)[ids[1],ids[2]]=[ids[2],ids[1]];for(const i of ids)data.push(...pts[i],...(N||normals[i]));};
  for(let r=0;r<sections.length-1;r++)for(let j=0;j<sides;j++){const a=r*sides+j,b=a+sides,c=r*sides+(j+1)%sides,d=c+sides;tri([a,b,d]);tri([a,d,c]);}
@@ -49,6 +49,7 @@ const NECK_MESH=(()=>{
  return new Float32Array(data);
 })();
 
+let HEAD = null;
 function drawGuitar(R, pose, t) {
   const sp = (s, d, lift) => GM.stringPoint(s, d, lift);
   // Physical body frame, joined at fret 12 with the bridge at 650 mm.
@@ -70,14 +71,9 @@ function drawGuitar(R, pose, t) {
   if(R.mesh)R.mesh(FRETBOARD_MESH,fretboardC);
   else R.dynamicMesh('guitar-fretboard',FRETBOARD_MESH,fretboardC);
   if(R.mesh)R.mesh(NECK_MESH,darkWood);else R.dynamicMesh('guitar-neck',NECK_MESH,darkWood);
-  // Headstock + tuners.
-  const hsA = add(NUT, add(mul(u, 0.004), mul(n, -0.008))), hsB = add(NUT, add(mul(u, 0.185), mul(n, -0.010)));
-  R.segment(hsA, hsB, .031, darkWood, 'tail');
-  for (let k = 0; k < 3; k++) for (const side of [-1, 1]) {
-    const c = add(NUT, add(mul(u, 0.045 + k * 0.052), add(mul(w, side * 0.036), mul(n, -0.010))));
-    R.ball(c, [.007, .007, .007], brass, .7);
-    R.segment(add(c, mul(w, -side * 0.006)), add(c, mul(w, side * 0.004)), .0028, steel, 'limb');
-  }
+  // Slotted headstock, rollers and nut with the strings wound on.
+  HEAD ||= window.StringHeads.classical({ nut: [6, 5, 4, 3, 2, 1].map(k => -dot(sub(sp(k, 0, 0), NUT), w)), stringZ: 0.005, gauges: [.0009, .0008, .0007, .0007, .0006, .0005], half: .026 });
+  window.StringHeads.draw(R, HEAD, { U: u, V: mul(w, -1), W: n, O: NUT });
   // Frets, markers, nut.
   for (let f = 1; f <= GM.FRETS; f++) {
     const d = GM.fretDist(f);
@@ -85,7 +81,6 @@ function drawGuitar(R, pose, t) {
     if ([5, 7, 9, 15, 17].includes(f)) R.ball(sp(3.5, (GM.fretDist(f) + GM.fretDist(f - 1)) / 2, 0.0012), [.0028, .0028, .0028], boneC);
     if (f === 12) for (const s of [2.5, 4.5]) R.ball(sp(s, (GM.fretDist(f) + GM.fretDist(f - 1)) / 2, 0.0012), [.0028, .0028, .0028], boneC);
   }
-  R.bone(add(NUT,add(mul(w,-.026),mul(n,.002))),add(NUT,add(mul(w,.026),mul(n,.002))),.0018,boneC);
   // Bridge + saddle.
   R.bone(sp(6, GM.SCALE, -0.002), sp(1, GM.SCALE, -0.002), .0055, darkWood);
   R.bone(sp(6, GM.SCALE, 0.004), sp(1, GM.SCALE, 0.004), .0016, boneC);

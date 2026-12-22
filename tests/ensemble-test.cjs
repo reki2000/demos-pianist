@@ -1,8 +1,8 @@
 'use strict';
-const assert = require('node:assert/strict'), { loadDist } = require('./test-support.cjs');
+const assert = require('node:assert/strict'), { loadDist, countHits, maxStepMm } = require('./test-support.cjs');
 loadDist(['gl']);
 loadDist([
-  'kin', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
+  'kin', 'string-heads', 'face', 'bow-hand', 'hand-surface', 'figure','hand-mesh', 'violin-fingering', 'violin-songs', 'violin-model', 'violin-hand', 'violin-hand-frames', 'violin-motion',
   'cello-fingering', 'cello-model', 'cello-motion', 'cello-songs', 'cello-poses',
   'guitar-fingering', 'guitar-motion', 'guitar-hands', 'guitar-hand-frames', 'guitar-skin', 'guitar-model',
   'wind-hands', 'wind-shapes', 'stick-hands', 'keys-model', 'woodwind-fingering', 'woodwind-songs', 'woodwind-model',
@@ -286,8 +286,7 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     setFaceDetail: v => rawR.setFaceDetail?.(v), withTransform: (m, fn) => rawR.withTransform(m, fn),
     box: (...a) => rawR.box(...a), ball: (...a) => rawR.ball(...a), piece: (...a) => rawR.piece(...a), oriented: (...a) => rawR.oriented(...a),
     segment: (a, b, r, ...rest) => {
-      if (Math.abs(r - 0.034) < 1e-4 && Math.abs(a[1] - 0.82) < 1e-4) bucket = 'fb';
-      else if (Math.abs(r - 0.0024) < 1e-4 || Math.abs(r - 0.0038) < 1e-4) {
+      if (Math.abs(r - 0.0024) < 1e-4 || Math.abs(r - 0.0038) < 1e-4) {
         if (Math.abs(a[1] - 0.32) < 1e-3) strIdx++;
         bucket = 'str' + strIdx;
       } else bucket = '';
@@ -300,19 +299,13 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
       } else bucket = '';
       rawR.bone(a, b, r, ...rest); bucket = '';
     },
+    // The fingerboard and the neck reach back from the nut; the pegbox and scroll lie beyond it.
+    mesh: (d, c, F, m) => { let back = 0; if (F) for (let i = 0; i < d.length; i += 6) back = Math.min(back, d[i]); bucket = back < -0.4 ? 'fb' : ''; rawR.mesh(d, c, F, m); bucket = ''; },
     dynamicMesh: (k, d, c) => { bucket = k === 'bass-hand-0' ? 'hL' : k === 'bass-hand-1' ? 'hR' : ''; rawR.dynamicMesh(k, d, c); bucket = ''; },
   };
   const triBox = tr => [Math.min(tr[0][0], tr[1][0], tr[2][0]), Math.min(tr[0][1], tr[1][1], tr[2][1]), Math.min(tr[0][2], tr[1][2], tr[2][2]), Math.max(tr[0][0], tr[1][0], tr[2][0]), Math.max(tr[0][1], tr[1][1], tr[2][1]), Math.max(tr[0][2], tr[1][2], tr[2][2])];
   const ovBox = (a, b) => a[0] <= b[3] && a[3] >= b[0] && a[1] <= b[4] && a[4] >= b[1] && a[2] <= b[5] && a[5] >= b[2];
-  const meshHits = (trisA, trisB) => {
-    const bbB = trisB.map(triBox);
-    let h = 0;
-    for (const ta of trisA) {
-      const ba = triBox(ta);
-      for (let j = 0; j < trisB.length; j++) if (ovBox(ba, bbB[j]) && triTri(ta[0], ta[1], ta[2], trisB[j][0], trisB[j][1], trisB[j][2])) h++;
-    }
-    return h;
-  };
+  const meshHits = (trisA, trisB) => countHits(trisA, trisB, (a, b) => triTri(...a, ...b));
   const ptTriDist = (p, a, b, c) => {
     const { sub, add, mul, dot } = Kin;
     const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a), d1 = dot(ab, ap), d2 = dot(ac, ap);
@@ -400,7 +393,7 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     report.bassLiveCollisionChecks++;
   }
 
-  // Zero overlapping bass notes & full 0.1 ms bass transition continuity across both Jazz Quartet songs
+  // Zero overlapping bass notes & bass transition continuity across both Jazz Quartet songs
   for (const js of JAZZ_QUARTET_INSTRUMENT.songs) {
     const bp = JAZZ_QUARTET_INSTRUMENT.plan(js).parts.find(p => p.id === 'upright').plan;
     for (let i = 1; i < bp.notes.length; i++) {
@@ -408,16 +401,9 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     }
     for (const nt of bp.notes) {
       const a = Math.max(0, nt.t0 - 0.15), b = Math.min(js.duration, nt.t0 + 0.15);
-      let pL = null, pR = null;
-      for (let tt = a; tt <= b; tt += 0.0001) {
-        const S = HarpBassPercEngine.stateAt(bp, tt);
-        if (pL) {
-          const stepMm = Math.max(vlen(Kin.sub(S.handL.wrist, pL)), vlen(Kin.sub(S.handR.wrist, pR))) * 1000;
-          report.bassMaxTransitionStepMm = Math.max(report.bassMaxTransitionStepMm, stepMm);
-          assert(stepMm < 2.0, `${js.id} bass wrist jump ${stepMm.toFixed(2)}mm at t=${tt.toFixed(4)}`);
-        }
-        pL = S.handL.wrist; pR = S.handR.wrist;
-      }
+      const stepMm = maxStepMm(t => { const S = HarpBassPercEngine.stateAt(bp, t); return [S.handL.wrist, S.handR.wrist]; }, a, b, 2);
+      report.bassMaxTransitionStepMm = Math.max(report.bassMaxTransitionStepMm, stepMm);
+      assert(stepMm < 2.0, `${js.id} bass wrist jump ${stepMm.toFixed(2)}mm near t=${nt.t0.toFixed(4)}`);
     }
   }
 }

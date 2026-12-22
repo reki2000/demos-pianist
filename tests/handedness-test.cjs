@@ -23,7 +23,7 @@ const DI = f => path.join('dist', 'instruments', f);
 // ---- Guitar ----
 let gReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('guitar-songs.js'), DI('guitar-fingering.js'), DI('guitar-motion.js'), DI('guitar-hands.js'), DI('guitar-hand-frames.js'), DI('guitar-skin.js'), DI('guitar-model.js'), DI('guitar-plans.js')]);
+  const c = freshCtx(['dist/gl.js', DI('string-heads.js'), DI('guitar-songs.js'), DI('guitar-fingering.js'), DI('guitar-motion.js'), DI('guitar-hands.js'), DI('guitar-hand-frames.js'), DI('guitar-skin.js'), DI('guitar-model.js'), DI('guitar-plans.js')]);
   const RG = c.RecitalGL, GM = c.GuitarMotion, GMod = c.GuitarModel, W = RG.toWorld;
   const projFront = projector(RG, [0, 1.25, -3.4], [0, 0.95, -0.15]);
   let frames = 0, worstL = -1e9, worstR = 1e9, projFrames = 0, minScreenGap = 1e9;
@@ -58,7 +58,7 @@ let gReport;
 // ---- Violin ----
 let vReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('violin-fingering.js'), DI('violin-songs.js'), DI('violin-model.js'), DI('violin-hand.js'), DI('violin-hand-frames.js'), DI('violin-motion.js'), DI('violin-audio.js'), DI('violin-instrument.js')]);
+  const c = freshCtx(['dist/gl.js', DI('string-heads.js'), DI('violin-fingering.js'), DI('violin-songs.js'), DI('violin-model.js'), DI('violin-hand.js'), DI('violin-hand-frames.js'), DI('violin-motion.js'), DI('violin-audio.js'), DI('violin-instrument.js')]);
   const RG = c.RecitalGL, I = c.VIOLIN_INSTRUMENT;
   const hp = (Hh, p) => {
     const cr = Math.cos(Hh.roll), sr = Math.sin(Hh.roll), px = p[0] * cr - p[1] * sr, py = p[0] * sr + p[1] * cr;
@@ -105,7 +105,7 @@ let vReport;
 // ---- Cello ----
 let cReport;
 {
-  const c = freshCtx(['dist/gl.js', DI('cello-fingering.js'), DI('cello-model.js'), DI('cello-motion.js'), DI('cello-songs.js')]);
+  const c = freshCtx(['dist/gl.js', DI('string-heads.js'), DI('cello-fingering.js'), DI('cello-model.js'), DI('cello-motion.js'), DI('cello-songs.js')]);
   const RG = c.RecitalGL, M = c.CelloModel, Mo = c.CelloMotion;
   const recorder = () => {
     const calls = [];

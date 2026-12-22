@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { loadDist } = require('./test-support.cjs');
+const { loadDist, countHits, allFinite } = require('./test-support.cjs');
 
 loadDist([
   'gl', 'cinematic-camera',
@@ -39,15 +39,6 @@ const palmarAlign = (fg, H, isR) => {
 function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 function cross3(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
 function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-function bbox(tris) {
-  let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-  for (const t of tris) for (const p of t) {
-    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
-    if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
-    if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2];
-  }
-  return [x0, y0, z0, x1, y1, z1];
-}
 function boxOverlap(a, b) { return a[0] <= b[3] && a[3] >= b[0] && a[1] <= b[4] && a[4] >= b[1] && a[2] <= b[5] && a[5] >= b[2]; }
 function triBbox(t) { return [Math.min(t[0][0], t[1][0], t[2][0]), Math.min(t[0][1], t[1][1], t[2][1]), Math.min(t[0][2], t[1][2], t[2][2]), Math.max(t[0][0], t[1][0], t[2][0]), Math.max(t[0][1], t[1][1], t[2][1]), Math.max(t[0][2], t[1][2], t[2][2])]; }
 function segTriHit(p0, p1, v0, v1, v2) {
@@ -67,18 +58,7 @@ function triTriHit(a, b) {
 }
 // Triangles of one digit (0-3 fingers, 4 thumb) of a drawn hand.
 const digitTris = (tris, digit) => { const { digits } = HandMesh.create(); return tris.filter((_, i) => digits[i] === digit); };
-function hitsBetween(trisA, trisB) {
-  if (!trisA.length || !trisB.length) return 0;
-  const bA = bbox(trisA), bB = bbox(trisB); if (!boxOverlap(bA, bB)) return 0;
-  const bbB = trisB.map(triBbox);
-  let hits = 0;
-  for (const ta of trisA) {
-    const bta = triBbox(ta);
-    if (!boxOverlap(bta, bB)) continue;
-    for (let j = 0; j < trisB.length; j++) if (boxOverlap(bta, bbB[j]) && triTriHit(ta, trisB[j])) hits++;
-  }
-  return hits;
-}
+const hitsBetween = (trisA, trisB) => countHits(trisA, trisB, triTriHit);
 function ptTriDistSq(p, a, b, c) {
   const ab = sub3(b, a), ac = sub3(c, a), ap = sub3(p, a), d1 = dot3(ab, ap), d2 = dot3(ac, ap);
   if (d1 <= 0 && d2 <= 0) return dot3(ap, ap);
@@ -221,7 +201,7 @@ for (let m = 49; m <= 81; m++) {
   }
   HandMesh.update(skinL, S.handL);
   HandMesh.update(skinR, S.handR);
-  assert(skinL.data.every(Number.isFinite) && skinR.data.every(Number.isFinite));
+  assert(allFinite(skinL.data) && allFinite(skinR.data));
   if (report.skinChecks === 0) { assertClosedManifold(skinL); assertClosedManifold(skinR); }
   report.skinChecks += 2;
 

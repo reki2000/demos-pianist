@@ -323,6 +323,7 @@ window.CelloModel = (() => {
   const endpinLength = (endpinStart[1] - 0.006) / u[1];
   const ENDPIN = { start: endpinStart, end: sub(endpinStart, mul(u, endpinLength)), direction: mul(u, -1), length: endpinLength };
 
+  let HEAD = null;
   function drawCello(R, opts = {}) {
     const C = COLORS;
     const axisAt = d => add(AB, mul(u, d)); // d>0 toward nut, along the plate line
@@ -365,30 +366,15 @@ window.CelloModel = (() => {
       R.ball(q(-0.079), [0.008, 0.008, 0.008], C.ebony);
       R.ball(q(0.079), [0.007, 0.007, 0.007], C.ebony);
     }
-    // Pegbox, scroll and four pegs.  These are separate from SCROLL's
-    // historical anchor points; no fingering or collision coordinate moves.
-    R.segment(SCROLL[0], SCROLL[1], 0.038, C.varnishDark, 'limb');
-    // Scroll: a round volute with its eye standing proud of each cheek.
-    const axis = norm(sub(SCROLL[1], SCROLL[0])), face = norm(sub(n, mul(axis, dot(n, axis)))), side = norm(cross(axis, face));
-    const disc = (along, out, radius, half) => {
-      const c = add(SCROLL[1], add(mul(axis, along), mul(face, out)));
-      R.segment(sub(c, mul(side, half)), add(c, mul(side, half)), radius, C.varnishDark, 'column');
-    };
-    disc(0.022, 0, 0.038, 0.020); disc(0.025, 0.003, 0.025, 0.026); disc(0.027, 0.005, 0.012, 0.032);
-    R.ball(SCROLL[0], [0.028, 0.070, 0.026], C.varnishDark);
-    for (let i = 0; i < 4; i++) {
-      const p = add(SCROLL[0], mul(neckDirV, 0.014 + i * 0.018));
-      for (const side of [-1, 1]) {
-        const stem = add(p, add(mul(v, side * 0.050), mul(n, (i % 2 ? 0.012 : -0.004))));
-        R.segment(p, stem, 0.006, C.varnishDark, 'limb');
-        R.ball(add(stem, mul(v, side * 0.010)), [0.013, 0.018, 0.010], C.varnishDark);
-      }
-    }
+    // Pegbox, scroll and pegs, separate from SCROLL's historical anchor
+    // points; no fingering or collision coordinate moves.
+    HEAD ||= window.StringHeads.violin({ nut: [0, 1, 2, 3].map(offNut), stringZ: dot(sub(nutPoint(0), boardA), boardNormal) + 0.0012, gauges: [0.00105, 0.00092, 0.00078, 0.00064], size: 1.88, wide: 1.42, wood: C.varnishDark, silk: [.10, .09, .22] });
+    window.StringHeads.draw(R, HEAD, { U: mul(boardDir, -1), V: v, W: boardNormal, O: boardA });
     // Strings: nut -> bridge -> tailpiece; played string lit.
     const tp = add(axisAt(-0.205), mul(n, 0.024));
     for (let s = 0; s < 4; s++) {
       const hot = opts.hotString === s;
-      R.segment(nutPoint(s), bridgePoint(s), hot ? 0.0028 : 0.0016, hot ? [1.0, 0.80, 0.45] : C.string, 'limb');
+      R.segment(nutPoint(s), bridgePoint(s), hot ? 0.0024 : 0.0013, hot ? [1.0, 0.80, 0.45] : C.string, 'column');
       R.segment(bridgePoint(s), add(tp, mul(v, offBridge(s) * 0.7)), 0.0014, C.string, 'limb');
     }
   }

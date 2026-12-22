@@ -1,7 +1,7 @@
 'use strict';
 const inRepo = (...p) => require('node:path').join(__dirname, '..', ...p);
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{loadDist,glStub}=require('./test-support.cjs');
-loadDist(['kin', 'face','bow-hand','violin-fingering','violin-songs','hand-surface','figure','hand-mesh','violin-model','violin-hand','violin-hand-frames','violin-motion','../gl'],'instruments');
+loadDist(['kin', 'string-heads', 'face','bow-hand','violin-fingering','violin-songs','hand-surface','figure','hand-mesh','violin-model','violin-hand','violin-hand-frames','violin-motion','../gl'],'instruments');
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),dist=(a,b)=>Math.hypot(...sub(a,b));
 const transform=(F,p)=>F.O.map((v,i)=>v+F.U[i]*p[0]+F.V[i]*p[1]+F.W[i]*p[2]);
 const sourceHashes=JSON.parse(fs.readFileSync(inRepo('docs/verification/violin-expression/source-notes.json')));

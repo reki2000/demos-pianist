@@ -125,6 +125,7 @@ note where a chord has fewer notes than players.
 |---|---|---|
 | Electric guitar | [FreePats Electric Guitar FSBS (clean)](https://github.com/freepats/electric-guitar-FSBS-clean), commit `192cf0d9` | **CC0 1.0** |
 | Electric bass | [Karoryfer Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass), D. Smolken / Karoryfer Lecolds | **CC0 1.0** (repository LICENSE; its readme says royalty-free for commercial and non-commercial use) |
+| Slap bass thump | [Karoryfer Swagbass](https://github.com/sfzinstruments/karoryfer.swagbass) (five muted-slap noises), commit `9d10fcae` | **CC0 1.0** |
 | Electric piano | [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), Jeff Learman's 1977 Rhodes Mark I, commit `4508215a` | **CC BY 4.0**, https://creativecommons.org/licenses/by/4.0/ |
 
 The page trims and levels these while playing; the files are unaltered.

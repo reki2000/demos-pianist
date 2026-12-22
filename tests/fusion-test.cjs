@@ -3,7 +3,7 @@
 // bones, hand speed and standing feet over every song.
 const assert=require('node:assert/strict');
 const{loadDist}=require('./test-support.cjs');
-loadDist(['kin','figure','face','hand-mesh','bow-hand','wind-hands','wind-shapes','stick-hands','electric-model','keys-model','fusion-songs'],'instruments');
+loadDist(['kin','string-heads','figure','face','hand-mesh','bow-hand','wind-hands','wind-shapes','stick-hands','electric-model','keys-model','fusion-songs'],'instruments');
 const E=window.ElectricEngine,Keys=window.KeysEngine,Stage=window.FusionStage,WH=window.WindHands;
 const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const finite=(o,path='state',seen=new Set())=>{
@@ -20,6 +20,7 @@ function bones(S,label){
   assert.ok(dist(arm.wrist,hand.wrist)<1e-9,label+' wrist');
  }
 }
+const segment=(a,b,p)=>{const d=b.map((v,i)=>v-a[i]),l=d.reduce((s,v)=>s+v*v,0),u=Math.max(0,Math.min(1,p.reduce((s,v,i)=>s+(v-a[i])*d[i],0)/l));return dist(p,a.map((v,i)=>v+d[i]*u));};
 const worst={};
 const note=(key,v)=>{worst[key]=Math.max(worst[key]||0,v);};
 for(const song of window.ENSEMBLE_SONGS.fusion){
@@ -51,7 +52,12 @@ for(const song of window.ENSEMBLE_SONGS.fusion){
      const c=E.stop(P.spec,n.s,n.f),point=P.G.point(...c);
      note(label+' fret mm',dist(S.handL.fingers[n.finger].points[3],point)*1000);
     }
-    if(part.kind==='ebass'&&e.notes.length){
+    if(part.kind==='ebass'&&P.slapped&&e.notes.length){
+     // Slap: the side of the thumb on its string. Pop: the index finger hooked under it.
+     const s=e.notes[0].s,pop=e.tone===2,d=pop?E.POP_D:E.SLAP_D,point=P.G.point(d,E.stringB(P.spec,s,d),0);
+     const gap=pop?dist(S.handR.fingers[0].points[3],point):segment(S.handR.thumb[2],S.handR.thumb[3],point);
+     note(label+(pop?' pop radius':' slap radius'),gap*1000);assert.ok(gap<(pop?.0055:.0095),label+' '+(pop?'pop ':'slap ')+(gap*1000).toFixed(1)+' mm at '+e.t);
+    }else if(part.kind==='ebass'&&e.notes.length){
      const finger=k%2,point=P.G.point(0.092-finger*0.016,E.stringB(P.spec,e.notes[0].s,0.092),0);
      note(label+' pluck mm',dist(S.handR.fingers[finger].points[3],point)*1000);
     }

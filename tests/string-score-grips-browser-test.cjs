@@ -19,7 +19,7 @@ withBrowser({},async({browser,url})=>{
     await page.setViewportSize({width,height:900});await page.evaluate(t=>multiShell.seek(t),target.time);
     await page.waitForFunction(t=>window.scoreSnapshot&&Math.abs(scoreSnapshot.cfg.t-t)<.02&&scoreSnapshot.result.beams>0,target.time);
     const result=await page.evaluate(()=>({beams:scoreSnapshot.result.beams,clef:scoreSnapshot.result.clef,width:document.getElementById('score').clientWidth}));
-    if(['bach-preludio','prelude','gigue'].includes(id))await page.locator('#score').screenshot({path:path.join(out,`${instrument}-${id}-${width}.png`)});
+    if(['bach-preludio','prelude','gigue'].includes(id))if(process.env.SCREENSHOTS)await page.locator('#score').screenshot({path:path.join(out,`${instrument}-${id}-${width}.png`)});
     scores.push({instrument,song:id,viewport:width,totalBeamGroups:target.beams,visibleBeams:result.beams,clef:result.clef});
    }
   }
@@ -28,7 +28,7 @@ withBrowser({},async({browser,url})=>{
  const grips=[];
  for(const bar of [3,7]){
   const time=(bar-1)*180/74+.8;await page.evaluate(t=>multiShell.seek(t),time);await page.waitForFunction(t=>window.__multiDebug?.instrument==='guitar'&&Math.abs(__multiDebug.time-t)<.02,time);await page.waitForTimeout(1200);
-  await page.locator('#scene').screenshot({path:path.join(out,`alhambra-bar-${bar}.png`)});
+  if(process.env.SCREENSHOTS)await page.locator('#scene').screenshot({path:path.join(out,`alhambra-bar-${bar}.png`)});
   const result=await page.evaluate(bar=>{const s=GUITAR_SONGS.find(s=>s.id==='recuerdos');s.fingering=GUITAR_PLAN_CACHE.recuerdos;const P=GuitarMotion.plan(s),points=[];for(let t=(bar-1)*180/74+.2;t<bar*180/74-.2;t+=.05)points.push(GuitarMotion.pose(P,t).hands[0].wrist);return {bar,wristRangeMm:1000*Math.max(...points.flatMap(a=>points.map(b=>Math.hypot(...a.map((v,i)=>v-b[i]))))),runtimeFits:GuitarHands.stats().fits,gl:document.getElementById('scene').getContext('webgl').getError()};},bar);
   assert(result.wristRangeMm<.01);assert.equal(result.runtimeFits,0);assert.equal(result.gl,0);grips.push(result);
  }

@@ -1,7 +1,7 @@
 'use strict';
 const inRepo = (...p) => require('node:path').join(__dirname, '..', ...p);
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{loadDist}=require('./test-support.cjs');
-loadDist(['kin', 'face','hand-surface','figure','hand-mesh','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-skin','guitar-model','guitar-plans'],'instruments');
+loadDist(['kin', 'string-heads', 'face','hand-surface','figure','hand-mesh','guitar-songs','guitar-fingering','guitar-motion','guitar-hands','guitar-hand-frames','guitar-skin','guitar-model','guitar-plans'],'instruments');
 const G=GuitarMotion,N=GuitarHands,dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i])),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const sourceHashes=JSON.parse(fs.readFileSync(inRepo('tests/guitar-note-hashes.json')));
 const expected=[[.030,.023,.018],[.0368,.0224,.016],[.0416,.0256,.0176],[.0384,.024,.0168],[.0304,.0192,.0136]],states=[GuitarHandSkin.create(0),GuitarHandSkin.create(1)];assert.deepEqual(G.LENGTHS,expected);

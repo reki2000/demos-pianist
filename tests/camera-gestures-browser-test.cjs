@@ -30,6 +30,6 @@ withBrowser({},async({browser,url})=>{try{
  // Desktop mouse drag and wheel remain available in the free camera.
  await page.locator('[data-camera="orbit"]').click();await page.waitForTimeout(150);const desktopStart=await read();await page.mouse.move(box.x+140,y);await page.mouse.down();await page.mouse.move(box.x+180,y+15,{steps:4});await page.mouse.up();await page.waitForFunction(eye=>Math.hypot(...cameraView.eye.map((v,i)=>v-eye[i]))>.0001,desktopStart.eye,{timeout:5000});const mouse=await read();assert(distance(mouse.eye,desktopStart.eye)>.001);await page.mouse.move(box.x+box.width*.8,box.y+box.height*.3);await page.mouse.wheel(0,-120);await page.waitForFunction(d=>Math.hypot(...cameraView.eye.map((v,i)=>v-cameraView.at[i]))<d-.0001,length(sub(mouse.eye,mouse.at)));assert(length(sub((await read()).eye,(await read()).at))<length(sub(mouse.eye,mouse.at)));
  assert.deepEqual(errors,[]);assert.equal((await read()).gl,0);
- await page.screenshot({path:inRepo('docs/verification/mobile-camera/mobile.png'),fullPage:false});
+ if(process.env.SCREENSHOTS)await page.screenshot({path:inRepo('docs/verification/mobile-camera/mobile.png'),fullPage:false});
  console.log(JSON.stringify({viewport:{width:390,height:844},instruments:report,interruptedInstrumentSwitch:true,desktopMouseAndWheel:true,pageErrors:errors},null,2));
  }catch(error){if(browser){const pages=browser.contexts().flatMap(c=>c.pages());if(pages[0])console.error(JSON.stringify(await pages[0].evaluate(()=>({events:window.gestureEvents,view:window.cameraView}))))}throw error;}});

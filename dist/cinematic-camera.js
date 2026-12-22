@@ -318,7 +318,7 @@ window.CinematicCamera=(()=>{
    shot('Fusion Band · club front',7,[-.05,.98,.35],[.10,.72,-5.95],null,4.30,1.90,.18,.08),
    shot('Alto Saxophone · front line',6,[-.45,1.18,-.70],[-.45,.22,-1.85],'sax',1.20,1.00,.22,.10),
    shot('Electric Guitar · both hands',6,[.93,1.08,-.55],[-.10,.30,-1.55],'eguitar_hands',1.05,.95,.22,.10),
-   shot('Electric Bass · fingerstyle',6,[1.28,1.08,.85],[-.30,.28,-1.60],'ebass_hands',1.10,1.00,.20,.08),
+   shot('Electric Bass · both hands',6,[1.28,1.08,.85],[-.30,.28,-1.60],'ebass_hands',1.10,1.00,.20,.08),
    shot('Keyboards · two manuals',7,[-1.55,1.02,.55],[.45,.95,-.80],'keys_keys',1.15,1.00,.20,.08),
    shot('Drums · behind the band',6,[0,.90,1.10],[-.55,.80,-1.90],null,2.00,1.40,.20,.08),
    shot('Guitar · fretting hand',5,[1.20,1.20,-.55],[.30,.18,-.75],'eguitar_left',.65,.55,.20,.08),
