@@ -23,7 +23,9 @@ function impulse(ctx,kind){let sr=ctx.sampleRate,duration=kind==='room'?1.35:.48
 // ?samples=off, the standalone file) play a plain piano tone in startNote: a
 // few slightly stretched partials, brighter with velocity and longer-ringing
 // in the bass, under the same damper envelope.
-function create(ctx,{volume=.7,destination=ctx.destination}={}){
+// `room:false` leaves out the piano's own room reverb (the host feeds a shared one);
+// pedal resonance and mechanical noises stay.
+function create(ctx,{volume=.7,destination=ctx.destination,room:ownRoom=true}={}){
  // Decoded zones live in the shared SampleBank (same loader as every other
  // instrument); `buffers` holds directly injected AudioBuffers (tests).
  const buffers=new Map(),zoneOf=id=>window.SampleBank.pianoZone(manifest.assets[id]),
@@ -31,7 +33,7 @@ function create(ctx,{volume=.7,destination=ctx.destination}={}){
   lengthOf=(id,e)=>Math.max(.01,Math.min(manifest.assets[id]?.cap??1e9,e.buffer.duration-e.onset));
  const pedalNoises=[],voices=new Set(),auxiliary=new Set(),stats={instrument:manifest.name,recordedLayers:4,loadedSamples:0,attacks:[],limiterLatency:.006};
  const dry=ctx.createGain(),master=ctx.createGain(),limiter=ctx.createDynamicsCompressor(),transport=ctx.createGain();dry.gain.value=.94;master.gain.value=volume*.72;limiter.threshold.value=-2.5;limiter.knee.value=2;limiter.ratio.value=12;limiter.attack.value=.001;limiter.release.value=.09;dry.connect(transport);transport.connect(master);master.connect(limiter);limiter.connect(destination);
- const roomIR=impulse(ctx,'room'),resIR=impulse(ctx,'strings'),room=ctx.createConvolver(),roomFilter=ctx.createBiquadFilter(),roomWet=ctx.createGain(),resonance=ctx.createConvolver(),resIn=ctx.createGain(),resOut=ctx.createGain(),resFilter=ctx.createBiquadFilter();room.normalize=false;room.buffer=roomIR;roomFilter.type='lowpass';roomFilter.frequency.value=5800;roomWet.gain.value=.095;roomFilter.connect(room);room.connect(roomWet);roomWet.connect(transport);resonance.normalize=false;resonance.buffer=resIR;resIn.gain.value=0;resOut.gain.value=0;resFilter.type='highpass';resFilter.frequency.value=90;resIn.connect(resonance);resonance.connect(resFilter);resFilter.connect(resOut);resOut.connect(transport);
+ const roomIR=ownRoom?impulse(ctx,'room'):null,resIR=impulse(ctx,'strings'),room=ownRoom?ctx.createConvolver():null,roomFilter=ownRoom?ctx.createBiquadFilter():null,roomWet=ownRoom?ctx.createGain():null,resonance=ctx.createConvolver(),resIn=ctx.createGain(),resOut=ctx.createGain(),resFilter=ctx.createBiquadFilter();if(ownRoom){room.normalize=false;room.buffer=roomIR;roomFilter.type='lowpass';roomFilter.frequency.value=5800;roomWet.gain.value=.095;roomFilter.connect(room);room.connect(roomWet);roomWet.connect(transport);}resonance.normalize=false;resonance.buffer=resIR;resIn.gain.value=0;resOut.gain.value=0;resFilter.type='highpass';resFilter.frequency.value=90;resIn.connect(resonance);resonance.connect(resFilter);resFilter.connect(resOut);resOut.connect(transport);
  // Load the song's zones from position `from` on (first use first); resolve
  // once the first `startWithin` seconds of music are ready, the rest keeps
  // loading while it plays. Notes still missing play synthTone.
@@ -44,7 +46,7 @@ function create(ctx,{volume=.7,destination=ctx.destination}={}){
   for(const ids of Object.values(manifest.mechanical))for(const id of ids)req.push({src:manifest.assets[id].src,z:zoneOf(id),t:8}); // optional: missing noises are silent
   const r=await window.SampleBank.prepare(ctx,req,{startWithin,onProgress:p=>{stats.loadedSamples=p.all.loaded;progress(p);}});
   return r.total;}
- function route(gain,withResonance=true){gain.connect(dry);gain.connect(roomFilter);if(withResonance)gain.connect(resIn);}
+ function route(gain,withResonance=true){gain.connect(dry);if(roomFilter)gain.connect(roomFilter);if(withResonance)gain.connect(resIn);}
  function noise(id,when,amp,rate=1){const e=get(id);if(!e)return;const a=manifest.assets[id],len=lengthOf(id,e)/rate,
  source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=e.buffer;source.playbackRate.value=rate;const g=amp*(a&&!buffers.has(id)?a.gain:1);
  gain.gain.setValueAtTime(g,when);gain.gain.setValueAtTime(g,when+Math.max(0,len-.04));gain.gain.linearRampToValueAtTime(0,when+len);source.connect(gain);route(gain,false);
@@ -80,7 +82,7 @@ function create(ctx,{volume=.7,destination=ctx.destination}={}){
  // Pedal noises are scheduled like notes, a moment ahead, so a noise whose
  // recording arrives during the piece still sounds (pump() from the scheduler).
  function pump(){const now=ctx.currentTime;while(pedalNoises.length&&pedalNoises[0].when<now+.2){const e=pedalNoises.shift();if(e.when>=now-.01)noise(e.id,Math.max(now,e.when),.020);}}
- function stopAll(){const now=ctx.currentTime;pedalNoises.length=0;transport.gain.cancelScheduledValues(now);transport.gain.setValueAtTime(0,now);for(const v of voices){try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setValueAtTime(0,now);for(const source of v.sources)source.stop(now);}catch{}}voices.clear();for(const a of auxiliary)try{a.source.stop(now);}catch{}auxiliary.clear();resIn.gain.cancelScheduledValues(now);resIn.gain.setValueAtTime(0,now);resOut.gain.cancelScheduledValues(now);resOut.gain.setValueAtTime(0,now);room.buffer=null;room.buffer=roomIR;resonance.buffer=null;resonance.buffer=resIR;}
+ function stopAll(){const now=ctx.currentTime;pedalNoises.length=0;transport.gain.cancelScheduledValues(now);transport.gain.setValueAtTime(0,now);for(const v of voices){try{v.gain.gain.cancelScheduledValues(now);v.gain.gain.setValueAtTime(0,now);for(const source of v.sources)source.stop(now);}catch{}}voices.clear();for(const a of auxiliary)try{a.source.stop(now);}catch{}auxiliary.clear();resIn.gain.cancelScheduledValues(now);resIn.gain.setValueAtTime(0,now);resOut.gain.cancelScheduledValues(now);resOut.gain.setValueAtTime(0,now);if(room){room.buffer=null;room.buffer=roomIR;}resonance.buffer=null;resonance.buffer=resIR;}
  return{master,voices,stats,loadForSong,startNote,startTransport,stopAll,pump,latency:.006,buffers};
 }
 // Transport lookahead shared by app.js and shell.js: fire notes due within 180 ms, skip >10 ms late; returns next.

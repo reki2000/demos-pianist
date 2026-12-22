@@ -9,10 +9,10 @@
  */
 window.ViolinAudio = (() => {
 const VIB = { minDur: 0.55, delay: 0.22, ramp: 0.35, rate: 5.6 };
-function createVoice(ctx, { volume = 0.7 } = {}) {
+function createVoice(ctx, { volume = 0.7, destination } = {}) {
   const master = ctx.createGain();
   master.gain.value = volume * 0.9;
-  master.connect(ctx.destination);
+  master.connect(destination || ctx.destination);
   const voices = new Set();
   const stats = { attacks: [], get activeVoices() { return voices.size; } };
   let noiseBuf = null;

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Aase's Death from Peer Gynt Suite I</mp:title>
+    <mp:composer>GriegE</mp:composer>
+    <mp:opus>O 46, No. 2</mp:opus>
+    <mp:lyricist/>
+    <mp:for>String Quartet: Violins, Viola, Cello, Double Bass</mp:for>
+    <mp:date>1874-76 - rescored by Grieg 1886</mp:date>
+    <mp:style>Romantic</mp:style>
+    <mp:metre>Andante doloroso</mp:metre>
+    <mp:arranger/>
+    <mp:source>Kunkel Brothers 1891</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>02-lamortdase-strings-lys.zip</mp:lyFile>
+    <mp:midFile>02-lamortdase-strings-mids.zip</mp:midFile>
+    <mp:psFileA4>02-lamortdase-strings-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>02-lamortdase-strings-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>02-lamortdase-strings-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>02-lamortdase-strings-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>02-lamortdase-strings-preview.png</mp:pngFile>
+    <mp:pngHeight>278</mp:pngHeight>
+    <mp:pngWidth>554</mp:pngWidth>
+
+    <mp:id>Mutopia-2014/03/24-247</mp:id>
+    <mp:maintainer>Deborah Lowrey</mp:maintainer>
+    <mp:maintainerEmail>drlowrey@karmaresources.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.karmaresources.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.18.0</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

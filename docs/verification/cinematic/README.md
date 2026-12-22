@@ -42,8 +42,8 @@ Representative views:
 ![Cello fingering hand](cello-2.png)
 
 ```sh
-node cinematic-camera-test.cjs
-node camera-gestures-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node cinematic-camera-browser-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node camera-gestures-browser-test.cjs
+node tests/cinematic-camera-test.cjs
+node tests/camera-gestures-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/cinematic-camera-browser-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/camera-gestures-browser-test.cjs
 ```

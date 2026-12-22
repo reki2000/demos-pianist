@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Sonata XI, from Op. 1</mp:title>
+    <mp:composer>HandelGF</mp:composer>
+    <mp:opus>HWV 369</mp:opus>
+    <mp:lyricist/>
+    <mp:for>Recorder and Basso Continuo</mp:for>
+    <mp:date/>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>G. F. Händels Werke, für die Deutsche Händegesellschaft herausgegeben von Friedrich Chrysander, Bd.: 27, 1879</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>Sonata-lys.zip</mp:lyFile>
+    <mp:midFile>Sonata-mids.zip</mp:midFile>
+    <mp:psFileA4>Sonata-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>Sonata-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>Sonata-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>Sonata-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>Sonata-preview.png</mp:pngFile>
+    <mp:pngHeight>389</mp:pngHeight>
+    <mp:pngWidth>560</mp:pngWidth>
+
+    <mp:id>Mutopia-2008/04/21-1397</mp:id>
+    <mp:maintainer>Björn Sothmann</mp:maintainer>
+    <mp:maintainerEmail>bjoern.sothmann@rub.de</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.thp.uni-due.de/~bjoerns/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.11.44</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

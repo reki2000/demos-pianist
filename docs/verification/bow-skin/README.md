@@ -36,14 +36,14 @@ renderer and is reused across song/instrument switches.
 
 Verification:
 
-- `node bow-skin-test.cjs`: five connected closed surfaces, edge incidence and
+- Surface checks (now `node tests/hand-mesh-test.cjs`): five connected closed surfaces, edge incidence and
   winding, finite vertices and unit normals; one immutable mesh per instrument
   across 707 poses from all seven pieces. Surface triangles stay within 1 mm of
   each researched contact target (maximum sampled gap 0.815 mm). 4,500 frames across both instruments allocate/upload two GPU buffers in
   total and perform zero buffer updates. The supplied hand skeleton is unchanged.
-- `node bow-hold-test.cjs`: the original contact, fixed-bone, digit-order, wrist,
+- `node tests/bow-hold-test.cjs`: the original contact, fixed-bone, digit-order, wrist,
   arm reach and instrument-specific little-finger checks still pass.
-- `node violin-skin-test.cjs` and `node violin-left-hand-test.cjs`: the shortened
+- `node tests/hand-mesh-test.cjs` and `node tests/violin-left-hand-test.cjs`: the shortened
   left fingers, skin topology, contacts and sampled clearance still pass.
 - Chromium/SwiftShader close-ups and full scenes show both skins, with WebGL
   errors 0 and wrist gap 0. The existing 75-second shell playback test checks

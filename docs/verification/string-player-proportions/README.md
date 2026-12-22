@@ -69,18 +69,16 @@ elbows and use the rendered geometry tests as the acceptance oracle:
 
 ```sh
 cp dist/instruments/violin-hand-frames.js /tmp/string-hand-template.js
-VIOLIN_HAND_WORK=/tmp/string-hand-work node precompute-violin-hand.cjs --retarget-from /tmp/string-hand-template.js --reuse-carriages --resume-angles
-node precompute-violin-orientation.cjs
-node string-player-proportions-test.cjs
-node violin-expression-test.cjs
-node violin-left-hand-test.cjs
-node hand-surface-test.cjs
-node bow-hold-test.cjs
-node bow-skin-test.cjs
-node violin-skin-test.cjs
-node geometry-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node string-player-browser-test.cjs
-python pack-v8.py
+VIOLIN_HAND_WORK=/tmp/string-hand-work node tools/precompute-violin-hand.cjs --retarget-from /tmp/string-hand-template.js --reuse-carriages --resume-angles
+node tools/precompute-violin-orientation.cjs
+node tests/string-player-proportions-test.cjs
+node tests/violin-expression-test.cjs
+node tests/violin-left-hand-test.cjs
+node tests/hand-mesh-test.cjs
+node tests/bow-hold-test.cjs
+node tests/geometry-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/string-player-browser-test.cjs
+python tools/pack-v8.py
 ```
 
 The cello cache continues to supply the original musical hand positions; fixed

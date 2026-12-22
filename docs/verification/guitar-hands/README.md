@@ -43,14 +43,14 @@ Each renderer owns two reusable dynamic hand buffers. Static instrument meshes a
 ## Reproduction and reports
 
 ```sh
-node precompute-guitar-plans.cjs
-GUITAR_HAND_WORK=/tmp/guitar-hand-build node precompute-guitar-hands.cjs
-node refine-guitar-clearance.cjs
-node guitar-hand-test.cjs
-node guitar-geometry-test.cjs
-node guitar-skin-test.cjs
-node guitar-continuity-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node guitar-hand-browser-test.cjs
+node tools/precompute-guitar-plans.cjs
+GUITAR_HAND_WORK=/tmp/guitar-hand-build node tools/precompute-guitar-hands.cjs
+node tools/refine-guitar-clearance.cjs
+node tests/guitar-hand-test.cjs
+node tests/guitar-geometry-test.cjs
+node tests/guitar-skin-test.cjs
+node tests/guitar-continuity-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/guitar-hand-browser-test.cjs
 ```
 
 The offline hand builder saves restartable work files. `GUITAR_HAND_SEED` may point to an earlier work directory for the same source notes; changed fingerings are fitted again.

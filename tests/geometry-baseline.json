@@ -1,0 +1,40 @@
+{
+  "dist/gl.js": {
+    "faceHash": "d906e3347ea4901a9aa953253154c30d1ae69ed1a2b3a9c1b66faed19f9e2a06",
+    "bodyTriangles": 89272
+  },
+  "dist/gl.js#strings": {
+    "faceHash": "d906e3347ea4901a9aa953253154c30d1ae69ed1a2b3a9c1b66faed19f9e2a06",
+    "bodyTriangles": 89272
+  },
+  "dist/instruments/violin-model.js": {
+    "triangles": 9396,
+    "bounds": [
+      [
+        -0.16099999845027924,
+        -0.10400000214576721,
+        -0.05999999865889549
+      ],
+      [
+        0.19499999284744263,
+        0.10400000214576721,
+        0
+      ]
+    ]
+  },
+  "dist/instruments/cello-model.js": {
+    "triangles": 11880,
+    "bounds": [
+      [
+        -0.23941077291965485,
+        0.49393346905708313,
+        -0.47384652495384216
+      ],
+      [
+        0.21823912858963013,
+        1.2451653480529785,
+        -0.11420038342475891
+      ]
+    ]
+  }
+}

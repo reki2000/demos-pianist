@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Thirty Caprices: No. 8</mp:title>
+    <mp:composer>CavalliniE</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Clarinet</mp:for>
+    <mp:date/>
+    <mp:style>Classical</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Carl Fisher, 1909</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>CavalliniNo8.ly</mp:lyFile>
+    <mp:midFile>CavalliniNo8.mid</mp:midFile>
+    <mp:psFileA4>CavalliniNo8-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>CavalliniNo8-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>CavalliniNo8-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>CavalliniNo8-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>CavalliniNo8-preview.png</mp:pngFile>
+    <mp:pngHeight>55</mp:pngHeight>
+    <mp:pngWidth>496</mp:pngWidth>
+
+    <mp:id>Mutopia-2008/07/17-1465</mp:id>
+    <mp:maintainer>Garrett Fitzgerald</mp:maintainer>
+    <mp:maintainerEmail/>
+    <mp:maintainerWeb>http://blog.donnael.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.11.49</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

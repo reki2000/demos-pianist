@@ -3,7 +3,7 @@
  * CelloAudio — host-agnostic solo-cello voice engine (WebAudio, no samples, no DOM).
  *
  * API:
- *   window.CelloAudio = { createVoice(ctx, destination) -> voice }
+ *   window.CelloAudio = { createVoice(ctx, destination | { destination }) -> voice }
  *   voice = {
  *     noteOn({ pitch, velocity, time, duration }),
  *       // pitch: MIDI number (36 = C2 .. ~81 = A5), velocity: 0..127,
@@ -48,8 +48,9 @@ window.CelloAudio = (() => {
     return curve;
   }
 
+  // `destination` is an AudioNode, or an options object { destination } like the other voices take.
   function createVoice(ctx, destination) {
-    const dest = destination || ctx.destination;
+    const dest = (destination && !destination.connect && 'destination' in destination ? destination.destination : destination) || ctx.destination;
     const master = ctx.createGain();
     master.gain.value = 0.9;
     // Shared gentle limiter so double stops sum without harsh clipping.

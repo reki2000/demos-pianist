@@ -1,9 +1,9 @@
 {
   "fingerLengthsMm": [
-    93,
-    100,
-    97,
-    76
+    82.3,
+    91.19999999999999,
+    85.7,
+    68.6
   ],
   "fingerRadiiMm": [
     [
@@ -28,8 +28,8 @@
     ]
   ],
   "thumbBonesMm": [
-    46,
-    34,
+    40,
+    29,
     16.2
   ],
   "thumbRadiiMm": [
@@ -39,21 +39,19 @@
   ],
   "armReductionPercent": 8,
   "samples": 808,
-  "maxBoneError": 5.648656396795015e-9,
-  "maxShoulderReach": 0.025442658009850017,
-  "maxSkinRadiusError": 3.7470027081099033e-16,
+  "maxBoneError": 2.1690982343613996e-14,
+  "maxShoulderReach": 0.060627288117068634,
   "arms": {
     "violin": [
-      331.2,
-      312.8
+      299.92,
+      260.35999999999996
     ],
     "cello": [
       276,
       257.6
     ]
   },
-  "skinVerticesTested": 2560,
-  "maxCelloSkinWoodDepth": 0.0000498891513207797,
+  "maxCelloSkinWoodDepth": 0.00004538191362361832,
   "celloClearancePoses": 404,
   "symmetricSleeves": true,
   "runtimeFits": {

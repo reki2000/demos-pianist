@@ -61,9 +61,40 @@ window.DrumsScore = (() => {
     }
     flushRun();
 
-    const out = { items, clusters, upBeams };
+    const out = { items, clusters, upBeams, labels: new Map() };
     cache.set(key, out);
     return out;
+  }
+
+  const views = new WeakMap(); // canvas -> geometry of the last render
+  const codesOf = cl => [...new Set(cl.items.map(it => it.gm.code))].join('/');
+  // Kit codes get a lane each, assigned once over the whole piece (so they do
+  // not jump while scrolling) using the wider, sounding font: never overlapping.
+  function labelLanes(c, data, pxBeat, lanes) {
+    const key = pxBeat + '|' + lanes;
+    let out = data.labels.get(key);
+    if (out) return out;
+    c.font = 'bold 9.5px Arial,sans-serif';
+    const right = new Array(lanes).fill(-Infinity);
+    out = data.clusters.map(cl => {
+      const text = codesOf(cl), x = cl.beat * pxBeat;
+      const width = typeof c.measureText === 'function' ? c.measureText(text).width : text.length * 6.0;
+      const lane = right.findIndex(r => x - width / 2 - 2 >= r);
+      if (lane < 0) return null;
+      right[lane] = x + width / 2 + 2;
+      return { text, lane };
+    });
+    data.labels.set(key, out);
+    return out;
+  }
+
+  /* Song time (s) under the viewport x coordinate in the last render; null outside. */
+  function timeAt(canvas, clientX) {
+    const v = views.get(canvas); if (!v) return null;
+    const rect = canvas.getBoundingClientRect();
+    const x = (clientX - rect.left) * (rect.width ? v.width / rect.width : 1);
+    if (!(x >= v.left && x <= v.width)) return null;
+    return Math.max(0, Math.min(v.duration, (v.beat + (x - v.headX) / v.pxBeat) * 60 / v.bpm));
   }
 
   function render(canvas, cfg) {
@@ -91,6 +122,7 @@ window.DrumsScore = (() => {
     const yOf = slot => top + (8 - slot) * gap * 0.5;
     const sig = song.signatures?.[0] || { numerator: 4, denominator: 4 };
     const barLen = sig.numerator * 4 / sig.denominator;
+    views.set(canvas, { width: w, left: 84, headX, pxBeat, beat, bpm, duration: song.duration ?? Math.max(0, ...song.notes.map(n => n[0] + n[1])) });
 
     const line = (x1, y1, x2, y2, col, lw = 1) => {
       c.strokeStyle = col; c.lineWidth = lw;
@@ -168,7 +200,10 @@ window.DrumsScore = (() => {
     }
 
     // Draw noteheads, ledger lines, stems & kit code labels
-    const laneRight = [-999, -999, -999];
+    // Codes sit below the lowest stem or notehead of the whole piece.
+    const lowest = Math.max(4 * gap, ...data.items.map(it => yOf(it.gm.slot) - top + (it.gm.stem === 'down' ? 16 : 4)));
+    const labelY = top + Math.max(4 * gap + 22, lowest + 11);
+    const labels = labelLanes(c, data, pxBeat, Math.max(1, Math.min(4, Math.floor((h - 3 - labelY) / 11) + 1)));
     for (let ci = lo; ci < cls.length && cls[ci].beat <= endBeat; ci++) {
       const cl = cls[ci];
       const x = headX + (cl.beat - beat) * pxBeat;
@@ -229,22 +264,17 @@ window.DrumsScore = (() => {
         }
       }
 
-      // Kit piece code below staff (width-aware multi-lane scheduler prevents label overlap)
-      const codes = [...new Set(cl.items.map(it => it.gm.code))].join('/');
-      const anyActive = cl.items.some(isHitActive);
-      c.fillStyle = anyActive ? '#dfbe83' : '#9c9487';
-      c.font = anyActive ? 'bold 9.5px Arial,sans-serif' : '9px Arial,sans-serif';
-      const tw = typeof c.measureText === 'function' ? c.measureText(codes).width : codes.length * 6.0;
-      const pad = 4;
-      const lane = laneRight.findIndex(r => x - tw * 0.5 - pad >= r);
-      if (lane >= 0) {
-        laneRight[lane] = x + tw * 0.5 + pad;
+      const label = labels[ci];
+      if (label) {
+        const anyActive = cl.items.some(isHitActive);
+        c.fillStyle = anyActive ? '#dfbe83' : '#9c9487';
+        c.font = anyActive ? 'bold 9.5px Arial,sans-serif' : '9px Arial,sans-serif';
         c.textAlign = 'center';
-        c.fillText(codes, x, top + 4 * gap + 22 + lane * 11);
+        c.fillText(label.text, x, labelY + label.lane * 11);
         c.textAlign = 'left';
       }
     }
   }
 
-  return { render };
+  return { render, timeAt };
 })();

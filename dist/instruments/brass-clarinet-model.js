@@ -151,23 +151,23 @@ window.BrassClarinetEngine = (() => {
   function drawTrumpet(R, S) {
     const F = S.frame, k = S.keys;
     // Mouthpiece + leadpipe + main tubing loop
-    R.segment(F.pt(0.00), F.pt(0.055), 0.0085, silver, 'limb');
-    R.segment(F.pt(0.055), F.pt(0.365), 0.0068, brass, 'limb');
+    R.segment(F.pt(0.00), F.pt(0.055), 0.0085, silver, 'limb', .75);
+    R.segment(F.pt(0.055), F.pt(0.365), 0.0068, brass, 'limb', .8);
     // Lower tuning slide loop
-    R.segment(F.pt(0.115, 0, -0.058), F.pt(0.365, 0, -0.058), 0.0068, brass, 'limb');
-    R.segment(F.pt(0.365, 0, 0), F.pt(0.365, 0, -0.058), 0.0068, brass, 'limb');
-    R.segment(F.pt(0.115, 0, -0.058), F.pt(0.115, 0, 0.028), 0.0068, brass, 'limb');
+    R.segment(F.pt(0.115, 0, -0.058), F.pt(0.365, 0, -0.058), 0.0068, brass, 'limb', .8);
+    R.segment(F.pt(0.365, 0, 0), F.pt(0.365, 0, -0.058), 0.0068, brass, 'limb', .8);
+    R.segment(F.pt(0.115, 0, -0.058), F.pt(0.115, 0, 0.028), 0.0068, brass, 'limb', .8);
     // Upper bell pipe & flared brass bell!
-    R.segment(F.pt(0.115, 0, 0.028), F.pt(0.415, 0, 0.028), 0.0095, brass, 'limb');
-    R.segment(F.pt(0.415, 0, 0.028), F.pt(0.495, 0, 0.028), 0.024, brassBright, 'limb');
+    R.segment(F.pt(0.115, 0, 0.028), F.pt(0.415, 0, 0.028), 0.0095, brass, 'limb', .8);
+    R.segment(F.pt(0.415, 0, 0.028), F.pt(0.495, 0, 0.028), 0.024, brassBright, 'limb', .8);
     R.oriented('sphere', F.pt(0.502, 0, 0.028), [0.012, 0.058, 0.058], brassBright, 0.92, F.U, F.N, F.F);
     R.oriented('sphere', F.pt(0.506, 0, 0.028), [0.004, 0.048, 0.048], [.22, .16, .06], 0.3, F.U, F.N, F.F);
     // 3 valve casings + animated pistons & pearl buttons
     const vx = [0.215, 0.242, 0.269], vp = [k.v1, k.v2, k.v3];
     for (let i = 0; i < 3; i++) {
-      R.segment(F.pt(vx[i], 0, -0.048), F.pt(vx[i], 0, 0.046), 0.0105, brass, 'limb');
+      R.segment(F.pt(vx[i], 0, -0.048), F.pt(vx[i], 0, 0.046), 0.0105, brass, 'limb', .8);
       const top = 0.068 - vp[i] * 0.014;
-      R.segment(F.pt(vx[i], 0, 0.044), F.pt(vx[i], 0, top), 0.0042, silver, 'limb');
+      R.segment(F.pt(vx[i], 0, 0.044), F.pt(vx[i], 0, top), 0.0042, silver, 'limb', .75);
       R.oriented('sphere', F.pt(vx[i], 0, top + 0.002), [0.0085, 0.0025, 0.0085], vp[i] > 0.5 ? [.98, .86, .52] : [.95, .93, .88], 0.85, F.U, F.N, F.F);
     }
   }

@@ -59,13 +59,13 @@ poses are approximations between samples, not a claim of exact solver equality.
 
 ## Verification
 
-- **Unmodified `integration-test.cjs`: `ok:true`**, 20 existing module-copy
+- **The integration test of that time: `ok:true`** (its handedness checks are now `tests/handedness-test.cjs`), 20 existing module-copy
   checks, guitar/violin/cello handedness checks and all shell song checks pass.
   Independent `cmp`/SHA-256 verification also covers all seven cello files,
   including `cello-poses.js`. The previous body-copy mismatch is resolved.
-- **All 12 host `*test.cjs` suites plus `verify.cjs` pass.** No existing tests or
+- **All 12 host `*test.cjs` suites plus `tests/verify.cjs` pass.** No existing tests or
   pins changed. Per-suite outputs are saved alongside this file.
-- **Real browser smoke (`node headless-cello.cjs`): `ok:true`.** All four cello
+- **Real browser smoke (`node tools/headless-cello.cjs`): `ok:true`.** All four cello
   songs advance in playback with oscillator scheduling; the **11,880-triangle
   mesh**, not the primitive fallback, is drawn. Zero WebGL errors at the mesh,
   zero page exceptions, zero runtime NH frame solves. Guitar/violin switching

@@ -22,7 +22,7 @@ window.HornEngine = (() => {
   );
 
   // Build smoothed static triangle buffer along a 3D tube centerline [p, radius].
-  function buildTubeMesh(samples, sides = 10, capStart = true, capEnd = true) {
+  function buildTubeMesh(samples, sides = 16, capStart = true, capEnd = true) {
     const rings = [], n = samples.length;
     let prevX = null;
     for (let i = 0; i < n; i++) {

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Nocturno, Op.7</mp:title>
+    <mp:composer>StraussF</mp:composer>
+    <mp:opus>Op.7</mp:opus>
+    <mp:lyricist/>
+    <mp:for>Horn and Piano</mp:for>
+    <mp:date/>
+    <mp:style>Romantic</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>UE 1368, 1904</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>FranzStraussNocturno-lys.zip</mp:lyFile>
+    <mp:midFile>FranzStraussNocturno.mid</mp:midFile>
+    <mp:psFileA4>FranzStraussNocturno-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>FranzStraussNocturno-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>FranzStraussNocturno-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>FranzStraussNocturno-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>FranzStraussNocturno-preview.png</mp:pngFile>
+    <mp:pngHeight>141</mp:pngHeight>
+    <mp:pngWidth>539</mp:pngWidth>
+
+    <mp:id>Mutopia-2008/10/29-1575</mp:id>
+    <mp:maintainer>Jay Anderson</mp:maintainer>
+    <mp:maintainerEmail>horndude77@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://open-scores.blogspot.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.11.62</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

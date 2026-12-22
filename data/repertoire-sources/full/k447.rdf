@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Mozart Horn Concerto No.3</mp:title>
+    <mp:composer>MozartWA</mp:composer>
+    <mp:opus>K 447</mp:opus>
+    <mp:lyricist/>
+    <mp:for>Horn, Orchestra</mp:for>
+    <mp:date>1784-87</mp:date>
+    <mp:style>Classical</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Score: Leipzig: Breitkopf &amp;amp; Härtel, 1877-1910. Plate W.A.M. 447. Piano: Leipzig: Breitkopf und Härtel, n.d.(ca.1890), plate E.B. 2563.</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>MozartHornConcerto3-lys.zip</mp:lyFile>
+    <mp:midFile>MozartHornConcerto3.mid</mp:midFile>
+    <mp:psFileA4>MozartHornConcerto3-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>MozartHornConcerto3-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>MozartHornConcerto3-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>MozartHornConcerto3-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>MozartHornConcerto3-preview.png</mp:pngFile>
+    <mp:pngHeight>391</mp:pngHeight>
+    <mp:pngWidth>551</mp:pngWidth>
+
+    <mp:id>Mutopia-2010/01/10-1735</mp:id>
+    <mp:maintainer>Jay Anderson</mp:maintainer>
+    <mp:maintainerEmail>horndude77@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://open-scores.blogspot.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.13.9</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

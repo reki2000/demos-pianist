@@ -59,29 +59,29 @@ Checks:
 ![Alhambra CIII chord, bar 7](alhambra-bar-7.png)
 
 Sources, attribution and interpretation limits:
-[repertoire-sources/README.md](../../../repertoire-sources/README.md).
+[data/repertoire-sources/README.md](../../../repertoire-sources/README.md).
 
 To regenerate Alhambra from the shipped combined cache:
 
 ```sh
-node build-repertoire.cjs
-node precompute-guitar-plans.cjs
-node precompute-alhambra-grips.cjs
-node refine-guitar-clearance.cjs recuerdos
+node tools/build-repertoire.cjs
+node tools/precompute-guitar-plans.cjs
+node tools/precompute-alhambra-grips.cjs
+node tools/refine-guitar-clearance.cjs recuerdos
 ```
 
 The common-grip builder preserves the other five songs and right-hand data.
 Always run clearance refinement after it. To verify and package:
 
 ```sh
-node string-score-beams-test.cjs
-node score-test.cjs
-node guitar-chord-grip-test.cjs
-node repertoire-test.cjs
-node guitar-hand-test.cjs
-node guitar-finger-clearance-test.cjs
-node guitar-skin-test.cjs
-node guitar-continuity-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node string-score-grips-browser-test.cjs
-python pack-v8.py
+node tests/string-score-beams-test.cjs
+node tests/score-test.cjs
+node tests/guitar-chord-grip-test.cjs
+node tests/repertoire-test.cjs
+node tests/guitar-hand-test.cjs
+node tests/guitar-finger-clearance-test.cjs
+node tests/guitar-skin-test.cjs
+node tests/guitar-continuity-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/string-score-grips-browser-test.cjs
+python tools/pack-v8.py
 ```

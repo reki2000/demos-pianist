@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Rialto Ripples</mp:title>
+    <mp:composer>GershwinG</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Guitar</mp:for>
+    <mp:date>1916</mp:date>
+    <mp:style>Jazz</mp:style>
+    <mp:metre/>
+    <mp:arranger>arranged for 3 guitars by jeff covey</mp:arranger>
+    <mp:source>Manuscript</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>rialto_ripples-lys.zip</mp:lyFile>
+    <mp:midFile>rialto_ripples-mids.zip</mp:midFile>
+    <mp:psFileA4>rialto_ripples-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>rialto_ripples-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>rialto_ripples-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>rialto_ripples-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>rialto_ripples-preview.png</mp:pngFile>
+    <mp:pngHeight>166</mp:pngHeight>
+    <mp:pngWidth>575</mp:pngWidth>
+
+    <mp:id>Mutopia-2008/01/04-1200</mp:id>
+    <mp:maintainer>jeff covey</mp:maintainer>
+    <mp:maintainerEmail>jeff.covey@pobox.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://pobox.com/~jeff.covey/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.10.33</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

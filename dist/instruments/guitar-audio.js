@@ -21,7 +21,7 @@ function createVoice(ctx, opts = {}) {
   const master = ctx.createGain(); master.gain.value = (opts.volume ?? 0.7) * 0.8;
   const comp = ctx.createDynamicsCompressor();
   const presence = ctx.createBiquadFilter(); presence.type = 'peaking'; presence.frequency.value = 2600; presence.gain.value = 2.5; presence.Q.value = 0.7;
-  master.connect(presence); presence.connect(comp); comp.connect(ctx.destination);
+  master.connect(presence); presence.connect(comp); comp.connect(opts.destination || ctx.destination);
   const cache = new Map(), live = new Set();
   const stats = { attacks: [], get activeVoices() { return live.size; } };
   function render(pitch, velocity, string) {

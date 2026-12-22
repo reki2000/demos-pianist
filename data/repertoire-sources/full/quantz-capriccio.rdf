@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Capricio</mp:title>
+    <mp:composer>QuantzJJ</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Flute</mp:for>
+    <mp:date/>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Gieddes Samling I,17 mu 6310.0860</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>Capricio.ly</mp:lyFile>
+    <mp:midFile>Capricio.mid</mp:midFile>
+    <mp:psFileA4>Capricio-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>Capricio-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>Capricio-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>Capricio-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>Capricio-preview.png</mp:pngFile>
+    <mp:pngHeight>49</mp:pngHeight>
+    <mp:pngWidth>525</mp:pngWidth>
+
+    <mp:id>Mutopia-2007/11/25-1167</mp:id>
+    <mp:maintainer>Björn Sothmann</mp:maintainer>
+    <mp:maintainerEmail>bjoern.sothmann@rub.de</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.thp.uni-due.de/~bjoerns/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.10.33</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

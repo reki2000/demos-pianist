@@ -22,16 +22,16 @@ References checked against the corrected hand:
 |---|---|
 | ![Previous](before-high.png) | ![Corrected](../violin-left-hand/high.png) |
 
-`violin-left-hand-test.cjs` now checks the hand's chirality before and after the renderer's reflection, the physical G/E string order, sounding fingertip contacts, fixed bone lengths, continuous wrists, rendered skin clearance and absence of runtime nonlinear fitting. `hand-surface-test.cjs` checks the mirrored hand's connected surface and normals.
+`tests/violin-left-hand-test.cjs` now checks the hand's chirality before and after the renderer's reflection, the physical G/E string order, sounding fingertip contacts, fixed bone lengths, continuous wrists, rendered skin clearance and absence of runtime nonlinear fitting. `tests/hand-mesh-test.cjs` checks the mirrored hand's connected surface and normals.
 
 To refit elbow clearance for an already corrected cache:
 
 ```sh
-node precompute-violin-orientation.cjs
-node violin-left-hand-test.cjs
+node tools/precompute-violin-orientation.cjs
+node tests/violin-left-hand-test.cjs
 ```
 
-For a cache saved **before this orientation correction**, `node precompute-violin-orientation.cjs --from /path/to/old-violin-hand-frames.js` first reflects the old carriage across the neck, then fits the elbow swivels. Do not use `--from` with a corrected cache. A full `precompute-violin-hand.cjs` rebuild can be followed by the same elbow-clearance pass. The offline search uses the actual rendered forearm vertices and body triangles, with a 0.5 mm fitting tolerance; final acceptance remains below the existing 1 mm skin-overlap limit.
+For a cache saved **before this orientation correction**, `node tools/precompute-violin-orientation.cjs --from /path/to/old-violin-hand-frames.js` first reflects the old carriage across the neck, then fits the elbow swivels. Do not use `--from` with a corrected cache. A full `tools/precompute-violin-hand.cjs` rebuild can be followed by the same elbow-clearance pass. The offline search uses the actual rendered forearm vertices and body triangles, with a 0.5 mm fitting tolerance; final acceptance remains below the existing 1 mm skin-overlap limit.
 
 The previous integration test required the wrist to stay at least 30 mm to the anatomical left of the torso midline. An E-side grip wraps the wrist around the heel in high positions, allowing a small midline crossover. The test now verifies the left shoulder attachment, rendered left-hand chirality and the sounding fingertips' anatomical left side, while retaining the bow wrist and front-view hand-order checks.
 

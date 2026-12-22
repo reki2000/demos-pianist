@@ -28,9 +28,9 @@ These counts include the stage; they are not FPS or audio-underrun measurements.
 Wide and portrait views of all four performers were inspected in Chromium.
 `counts.json` records the measurements.
 
-`node geometry-test.cjs` checks the original face draw-data fingerprint in both
+`node tests/geometry-test.cjs` checks the original face draw-data fingerprint in both
 renderers, body geometry budgets, and instrument mesh bounds within 2 mm of the
 original mesh. `geometry-baseline.json` stores the reviewed original values.
 The host changes to vendored modules are pinned in `geometry-patches.json`.
-`node verify.cjs` and the local integration sections also pass. Upstream module
+`node tests/verify.cjs` and the local integration sections also pass. Upstream module
 byte comparisons require the separate source repositories, absent here.

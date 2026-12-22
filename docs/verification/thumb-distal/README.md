@@ -24,5 +24,5 @@ instruments and hand/portrait cameras. No physical-phone or listening test.
 ![Cello](cello-prelude-hands.png)
 
 ```sh
-STRING_PLAYER_VERIFICATION_DIR=docs/verification/thumb-distal NODE_PATH=/path/to/node_modules node string-player-browser-test.cjs --poses-only
+STRING_PLAYER_VERIFICATION_DIR=docs/verification/thumb-distal NODE_PATH=/path/to/node_modules node tests/string-player-browser-test.cjs --poses-only
 ```

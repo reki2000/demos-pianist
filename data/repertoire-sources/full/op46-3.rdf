@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Anitra's Dance (Tanz) from Peer Gynt Suite I</mp:title>
+    <mp:composer>GriegE</mp:composer>
+    <mp:opus>O 46, No. 3</mp:opus>
+    <mp:lyricist>Henrik Ibsen</mp:lyricist>
+    <mp:for>String Ensemble: Violins, Violas, Cello, Double Bass, Triangle</mp:for>
+    <mp:date>1874-76 - rescored by Grieg 1886</mp:date>
+    <mp:style>Romantic</mp:style>
+    <mp:metre>Tempo di Mazurka</mp:metre>
+    <mp:arranger/>
+    <mp:source>Kunkel Brothers 1891, 1893, Best National Music Co. 188?</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>03-anitrasdance-lys.zip</mp:lyFile>
+    <mp:midFile>03-anitrasdance-mids.zip</mp:midFile>
+    <mp:psFileA4>03-anitrasdance-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>03-anitrasdance-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>03-anitrasdance-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>03-anitrasdance-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>03-anitrasdance-preview.png</mp:pngFile>
+    <mp:pngHeight>371</mp:pngHeight>
+    <mp:pngWidth>539</mp:pngWidth>
+
+    <mp:id>Mutopia-2014/02/25-281</mp:id>
+    <mp:maintainer>Deborah Lowrey</mp:maintainer>
+    <mp:maintainerEmail>drlowrey@karmaresources.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://www.karmaresources.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.18.0</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

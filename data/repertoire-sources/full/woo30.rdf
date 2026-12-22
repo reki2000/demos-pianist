@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Drei Equali</mp:title>
+    <mp:composer>BeethovenLv</mp:composer>
+    <mp:opus>WoO 30</mp:opus>
+    <mp:lyricist/>
+    <mp:for>Trombone</mp:for>
+    <mp:date>2 November 1812</mp:date>
+    <mp:style>Classical</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Breitkopf &amp;amp; Härtel, Beethoven Gesamtausgabe, 1862-1865.</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>Drei_Equali-lys.zip</mp:lyFile>
+    <mp:midFile>Drei_Equali-mids.zip</mp:midFile>
+    <mp:psFileA4>Drei_Equali-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>Drei_Equali-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>Drei_Equali-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>Drei_Equali-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>Drei_Equali-preview.png</mp:pngFile>
+    <mp:pngHeight>418</mp:pngHeight>
+    <mp:pngWidth>539</mp:pngWidth>
+
+    <mp:id>Mutopia-2011/09/17-1782</mp:id>
+    <mp:maintainer>Steve Taylor</mp:maintainer>
+    <mp:maintainerEmail>steve.taylor.nz@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb/>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.14.2</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

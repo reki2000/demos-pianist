@@ -40,10 +40,10 @@ This is an automatic adaptation, not a hand-edited concert arrangement.
 The onset/pedal changes are intentional and audible; this replaces the earlier
 idea of keeping the sound unchanged while rolling only the animation.
 
-`precompute-piano-hands.cjs` fits all hand positions offline from the reviewed
+`tools/precompute-piano-hands.cjs` fits all hand positions offline from the reviewed
 `piano-hand-template.json`. It has restartable work files, stamps its outputs
 against code/template signatures, and writes the performed song trajectories.
-Regenerate with `node precompute-piano-hands.cjs`; prepared hand positions are
+Regenerate with `node tools/precompute-piano-hands.cjs`; prepared hand positions are
 retained wherever the resized hand can cover them. Runtime playback uses the
 compiled trajectories. Source V6 hashes remain preserved in the template;
 `piano-performance-hashes.json` pins the reviewed performed notes and pedal data.
@@ -60,12 +60,12 @@ compiled trajectories. Source V6 hashes remain preserved in the template;
 
 ## Verification
 
-- `piano-hand-test.cjs`: all 18 pieces, mirrored shared roots and fixed bones,
+- `tests/piano-hand-test.cjs`: all 18 pieces, mirrored shared roots and fixed bones,
   closed connected topology, shared normals, finite vertices and unchanged
   musical pose inputs. Pitches/fingerings, onset bounds and cache stamps are
   checked. 4,500 frames allocate exactly two GPU buffers once, then update the
   same two arrays; one draw per hand.
-- `verify.cjs`: audio/key/score clocks, fixed skeleton, contact and wrist/arm
+- `tests/verify.cjs`: audio/key/score clocks, fixed skeleton, contact and wrist/arm
   connections, continuous frames, pedal/heel, and UI regressions. Anatomy,
   relaxed-finger, technique-preference, score and pedal checks also pass.
 - Chromium/SwiftShader: 75 seconds of actual piano playback, continued progress

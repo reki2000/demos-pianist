@@ -1,6 +1,6 @@
 'use strict';
-// Includes Bach BWV 1006 Preludio; regenerate with build-repertoire.cjs.
-// Packed by json-pack.cjs (lossless columns; the decoder follows inline).
+// Includes Bach BWV 1006 Preludio; regenerate with tools/build-repertoire.cjs.
+// Packed by tools/json-pack.cjs (lossless columns; the decoder follows inline).
 window.VIOLIN_SONGS=(function unpack(root) {
   const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', T = [];
   for (let i = 0; i < 64; i++) T[A.charCodeAt(i)] = i;

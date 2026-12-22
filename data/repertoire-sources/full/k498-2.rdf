@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Trio in E-flat Major KV. 498</mp:title>
+    <mp:composer>MozartWA</mp:composer>
+    <mp:opus>KV 498</mp:opus>
+    <mp:lyricist/>
+    <mp:for>Clarinet (or Violin), Viola and Piano (also Piano solo)</mp:for>
+    <mp:date>1786</mp:date>
+    <mp:style>Classical</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Breitkopf und Haertel (1879)</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>k498-lys.zip</mp:lyFile>
+    <mp:midFile>k498-mids.zip</mp:midFile>
+    <mp:psFileA4>k498-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>k498-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>k498-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>k498-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>k498-preview.png</mp:pngFile>
+    <mp:pngHeight>522</mp:pngHeight>
+    <mp:pngWidth>543</mp:pngWidth>
+
+    <mp:id>Mutopia-2014/03/28-250</mp:id>
+    <mp:maintainer>Maurizio Tomasi</mp:maintainer>
+    <mp:maintainerEmail>zio_tom78@hotmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb/>
+    <mp:moreInfo>&lt;p&gt;A violin transposition of the clarinet part is included.&lt;/p&gt;</mp:moreInfo>
+    <mp:lilypondVersion>2.16.1</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

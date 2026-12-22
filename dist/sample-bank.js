@@ -1,7 +1,7 @@
 'use strict';
 /* Recorded-instrument loader and sampler for every instrument (window.SampleBank).
  *
- * Nothing is bundled: dist/sample-catalog.js (build-sample-catalog.py) lists
+ * Nothing is bundled: dist/sample-catalog.js (tools/build-sample-catalog.py) lists
  * zones in their publishers' repositories, pinned to a commit and served by
  * jsDelivr with raw.githubusercontent.com as a mirror. prepare() fetches and
  * decodes only the zones a song needs; sustained WAV zones are fetched with an
@@ -274,14 +274,15 @@
 
   /* A voice: owns a master gain (and, for ensembles, a compressor), tracks
    * every scheduled source, and stops/disconnects them on end or stopAll(). */
-  function createVoice(ctx, { volume = 0.7, ensemble = false } = {}) {
+  function createVoice(ctx, { volume = 0.7, ensemble = false, destination } = {}) {
     const scale = ensemble ? 0.55 : 0.75;
     const master = ctx.createGain(); master.gain.value = volume * scale;
-    let out = ctx.destination;
+    const sink = destination || ctx.destination;
+    let out = sink;
     if (ensemble && ctx.createDynamicsCompressor) {
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 3.5; comp.attack.value = 0.008; comp.release.value = 0.15;
-      comp.connect(ctx.destination); out = comp;
+      comp.connect(sink); out = comp;
     }
     master.connect(out);
     const live = new Set(), rr = new Map(), chokeable = new Set();
@@ -304,7 +305,8 @@
       for (const s of note.sources) { try { s.stop(t + tc * 8); } catch {} }
     }
 
-    /* opts: { pan, glissTo, speed }. Returns false when no decoded recording
+    /* opts: { pan, glissTo, speed, gain, depth }. `gain` multiplies the level;
+     * `depth` (0..1) is distance: up to -3 dB and a lowpass down to ~7 kHz. Returns false when no decoded recording
      * covers the note, so the caller can fall back to its synthesized voice. */
     function startNote(kind, midi, vel, when, dur, opts = {}) {
       if (disabled()) return false;
@@ -325,7 +327,8 @@
       // Velocity scaling inside a layer starts where the layer below ends (its
       // recorded level), so crossing a split never makes a harder note quieter.
       const below = L > 0 && E.lv ? clamp(E.lv[L - 1] - E.lv[L], -span, 0) : -span;
-      const level = dbToGain(E.gain + (z.g || 0) + below * (1 - within)) * 0.42;
+      const depth = clamp(opts.depth || 0, 0, 1);
+      const level = dbToGain(E.gain + (z.g || 0) + below * (1 - within) - 3 * depth) * 0.42 * (opts.gain ?? 1);
       const rate = z.r === undefined ? 1 : Math.pow(2, (midi - z.r) / 12);
       const gliss = Number.isFinite(opts.glissTo) && opts.glissTo !== midi;
       const maxRate = gliss ? rate * Math.max(1, Math.pow(2, (opts.glissTo - midi) / 12)) : rate;
@@ -334,6 +337,11 @@
       let dest = master;
       if (opts.pan && ctx.createStereoPanner) {
         const p = ctx.createStereoPanner(); p.pan.setValueAtTime(clamp(opts.pan, -0.85, 0.85), now); p.connect(master); note.nodes.push(p); dest = p;
+      }
+      if (depth > 0) {
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.value = 20000 * Math.pow(7000 / 20000, depth); lp.Q.value = -3; // dB: no resonant peak
+        lp.connect(dest); note.nodes.push(lp); dest = lp;
       }
       note.env.connect(dest); note.nodes.push(note.env);
       const g = note.env.gain;

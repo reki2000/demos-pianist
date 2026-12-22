@@ -147,6 +147,7 @@ window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato
     const arm=armOf(q,spec.shoulder);
     const fore=unit(sub(arm.wrist,arm.elbow)),distal=direction(q.R[1]);
     r.push(Math.max(0,.94-dot(fore,distal))/.025);
+    r.push(Math.max(0,.055-arm.elbow[0])/.004); // the elbow swings under the violin, not across the chest
     for(let j=0;j<=80;j++){
       const t=j/80,p=local(add(arm.wrist,mul(sub(arm.elbow,arm.wrist),t)));
       r.push(Math.max(0,.025+.017*t+.004-armSurface(p))/.0005);
@@ -296,7 +297,7 @@ window.ViolinHand = ({atLegacy,solveArm,FINGER_LENGTHS,lowerBound,smooth,vibrato
     keys.splice(0,keys.length,...bestKeys);
   }
   function stamp(){
-    const source=window.ViolinHand.toString()+[atLegacy,solveArm,lowerBound,smooth,handDistAt,M.frame].map(f=>f.toString()).join('\n')+(window.BowHand?.source()||'').replace(/-?\d+\.\d+(?:e[+-]?\d+)?/g,n=>Number(n).toFixed(9))+JSON.stringify(FINGER_LENGTHS)+(M.drawForearm?.toString()||'')+M.bodyWidth.toString()+M.bodyTop.toString()+JSON.stringify(G,(k,v)=>typeof v==='function'?v.toString():v)+K.source();
+    const source=window.ViolinHand.toString()+[atLegacy,solveArm,lowerBound,smooth,handDistAt,M.frame].map(f=>f.toString()).join('\n')+(window.BowHand?.source()||'').replace(/-?\d+\.\d+(?:e[+-]?\d+)?/g,n=>Number(n).toFixed(9))+JSON.stringify(FINGER_LENGTHS)+M.bodyWidth.toString()+M.bodyTop.toString()+JSON.stringify(G,(k,v)=>typeof v==='function'?v.toString():v)+K.source();
     return K.digest(source);
   }
   let compiledObject=null,compiledValid=false;

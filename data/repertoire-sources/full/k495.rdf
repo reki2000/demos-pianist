@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Mozart Horn Concerto No.4</mp:title>
+    <mp:composer>MozartWA</mp:composer>
+    <mp:opus>K 495</mp:opus>
+    <mp:lyricist/>
+    <mp:for>Horn, Orchestra</mp:for>
+    <mp:date>1791</mp:date>
+    <mp:style>Classical</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Score: Leipzig: Ernst Eulenburg, n.d. Edition 797. Plate E.E.6019. Piano: Leipzig: Breitkopf und Härtel, n.d.(ca.1882), plate 15127, E.B. 2564.</mp:source>
+    <mp:licence>Creative Commons Attribution-ShareAlike 3.0</mp:licence>
+
+    <mp:lyFile>MozartHornConcerto4-lys.zip</mp:lyFile>
+    <mp:midFile>MozartHornConcerto4.mid</mp:midFile>
+    <mp:psFileA4>MozartHornConcerto4-a4-pss.zip</mp:psFileA4>
+    <mp:pdfFileA4>MozartHornConcerto4-a4-pdfs.zip</mp:pdfFileA4>
+    <mp:psFileLet>MozartHornConcerto4-let-pss.zip</mp:psFileLet>
+    <mp:pdfFileLet>MozartHornConcerto4-let-pdfs.zip</mp:pdfFileLet>
+    <mp:pngFile>MozartHornConcerto4-preview.png</mp:pngFile>
+    <mp:pngHeight>384</mp:pngHeight>
+    <mp:pngWidth>551</mp:pngWidth>
+
+    <mp:id>Mutopia-2010/01/10-1736</mp:id>
+    <mp:maintainer>Jay Anderson</mp:maintainer>
+    <mp:maintainerEmail>horndude77@gmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb>http://open-scores.blogspot.com/</mp:maintainerWeb>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.13.10</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>

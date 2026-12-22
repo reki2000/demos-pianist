@@ -27,7 +27,7 @@ fingers and anatomical left grip; resting fingers and the elbow are fitted
 against the fingerboard/body. Repertoire changes introduce no runtime fitter.
 
 Sources, attribution, licences, interpretation details and regeneration steps:
-[repertoire-sources/README.md](../../../repertoire-sources/README.md).
+[data/repertoire-sources/README.md](../../../repertoire-sources/README.md).
 
 Checks:
 
@@ -51,12 +51,12 @@ Checks:
 ![Bach Preludio hands](violin.png)
 
 ```sh
-node repertoire-test.cjs
-node guitar-hand-test.cjs
-node guitar-skin-test.cjs
-node guitar-finger-clearance-test.cjs
-node guitar-continuity-test.cjs
-node violin-left-hand-test.cjs
-NODE_PATH=/path/to/playwright/node_modules node repertoire-browser-test.cjs
-python pack-v8.py
+node tests/repertoire-test.cjs
+node tests/guitar-hand-test.cjs
+node tests/guitar-skin-test.cjs
+node tests/guitar-finger-clearance-test.cjs
+node tests/guitar-continuity-test.cjs
+node tests/violin-left-hand-test.cjs
+NODE_PATH=/path/to/playwright/node_modules node tests/repertoire-browser-test.cjs
+python tools/pack-v8.py
 ```

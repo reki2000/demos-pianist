@@ -5,7 +5,7 @@
     return {
       id: kind,
       label,
-      songs: window.ENSEMBLE_SONGS[kind],
+      get songs() { return window.ENSEMBLE_SONGS[kind]; },
       scoreConfig: { clef: 'treble' },
       plan: song => window.EnsembleEngine.plan(kind, song),
       stateAt: (plan, t) => window.EnsembleEngine.stateAt(plan, t),
@@ -17,5 +17,24 @@
   window.ENSEMBLE_INSTRUMENT = makeEnsembleInstrument('ensemble', 'Chamber Decet');
   window.WIND_QUINTET_INSTRUMENT = makeEnsembleInstrument('windquintet', 'Wind Quintet');
   window.BRASS_QUINTET_INSTRUMENT = makeEnsembleInstrument('brassquintet', 'Brass Quintet');
+  // The fusion band: keyboard notes pick their voice from audioNotes[..][5].
+  window.FUSION_INSTRUMENT = {
+    ...makeEnsembleInstrument('fusion', 'Fusion Band'),
+    createVoice(ctx, { volume, destination } = {}) {
+      const v = window.FusionAudio.create(ctx, destination, { volume });
+      // Saxophone and drums (only heard here if their recordings fail) use the ensemble synth.
+      const other = window.EnsembleAudio.createVoice(ctx, { volume, destination });
+      return {
+        startNote(song, note, when, speed, planNote) {
+          const part = song.parts[note[4]];
+          if (!part) return;
+          const kind = part.kind === 'keys' ? ['epiano', 'lead', 'pad'][part.audioNotes[note[5]]?.[5] || 0] : part.kind;
+          if (v.start(kind, note[2], note[3], when, note[1] / (speed || 1), { pan: part.pan || 0 }) === false) other.startNote(song, note, when, speed, planNote);
+        },
+        stopAll() { v.stopAll(); other.stopAll(); },
+        setVolume(x) { v.setVolume(x); other.setVolume(x); },
+      };
+    },
+  };
   window.JAZZ_QUARTET_INSTRUMENT = makeEnsembleInstrument('jazzquartet', 'Jazz Quartet');
 })();

@@ -313,6 +313,21 @@ window.CinematicCamera=(()=>{
    shot('Low kick resonant head · hero angle',5,[-.08,.38,-.58],[.65,.18,-1.55],'kick',.95,.78,.22,.08),
    shot('Jazz Kit · wide stage',6,[0,.72,-.35],[-.75,.52,-2.85],'kit',1.70,1.45,.20,.08),
   ],
+  // Targets named part ids come from the players' seats, the others from their poses.
+  fusion:[
+   shot('Fusion Band · club front',7,[-.05,.98,.35],[.10,.72,-5.95],null,4.30,1.90,.18,.08),
+   shot('Alto Saxophone · front line',6,[-.45,1.18,-.70],[-.45,.22,-1.85],'sax',1.20,1.00,.22,.10),
+   shot('Electric Guitar · both hands',6,[.93,1.08,-.55],[-.10,.30,-1.55],'eguitar_hands',1.05,.95,.22,.10),
+   shot('Electric Bass · fingerstyle',6,[1.28,1.08,.85],[-.30,.28,-1.60],'ebass_hands',1.10,1.00,.20,.08),
+   shot('Keyboards · two manuals',7,[-1.55,1.02,.55],[.45,.95,-.80],'keys_keys',1.15,1.00,.20,.08),
+   shot('Drums · behind the band',6,[0,.90,1.10],[-.55,.80,-1.90],null,2.00,1.40,.20,.08),
+   shot('Guitar · fretting hand',5,[1.20,1.20,-.55],[.30,.18,-.75],'eguitar_left',.65,.55,.20,.08),
+   shot('Stage left · bass and drums',6,[.70,.95,.90],[2.60,.75,-2.30],null,2.90,1.50,.18,.08),
+   shot('Stage right · keys and sax',6,[-.90,1.00,.10],[-2.40,.80,-2.60],null,2.90,1.50,.18,.08),
+   shot('Behind the band · facing the house',6,[0,1.05,.45],[-.65,1.00,3.20],null,3.60,1.75,.18,.08),
+   shot('Frontline · sax and guitar',6,[.25,1.12,-.55],[.55,.40,-2.70],null,2.40,1.35,.20,.08),
+   shot('Fusion Band · wide stage',6,[0,.95,.40],[-.50,.95,-6.30],null,4.50,2.00,.16,.06),
+  ],
   jazzquartet:[
    shot('Jazz Quartet · club front',7,[.30,.92,.35],[-.08,.62,-6.05],null,4.30,1.90,.18,.08),
    shot('Alto Saxophone · lead soloist',6,[-.22,1.24,-.92],[-.48,.22,-1.35],'sax',.90,.95,.22,.10),
@@ -350,7 +365,10 @@ window.CinematicCamera=(()=>{
   const [x,y,z]=s.offset;let offset=[x*Math.cos(angle)-z*Math.sin(angle),y+(motion?.035*Math.sin(phase*Math.PI):0),x*Math.sin(angle)+z*Math.cos(angle)];
   offset=mul(offset,dolly);
   const aspect=Math.max(.25,options.aspect||1.5),span=s.subject==='hands'&&subjects.left&&subjects.right?Math.max(s.width,Math.hypot(...sub(subjects.left,subjects.right))+.22):s.width;
-  const distance=Math.hypot(...offset),minimum=Math.max(span/(2*Math.tan(.57/2)*aspect),s.height/(2*Math.tan(.57/2)),.55);
+  // On a narrow screen a wide group shot frames part of the stage and pans across it instead of shrinking everyone.
+  const framed=!s.subject&&span>2.4&&aspect<.75?Math.max(1.9,span*aspect/.75):span,travel=motion?(framed-span)/2*Math.cos(phase*Math.PI):0;
+  if(travel){const flat=Math.hypot(offset[0],offset[2])||1;at[0]+=-offset[2]/flat*travel;at[2]+=offset[0]/flat*travel;}
+  const distance=Math.hypot(...offset),minimum=Math.max(framed/(2*Math.tan(.57/2)*aspect),s.height/(2*Math.tan(.57/2)),.55);
   if(distance<minimum)offset=mul(offset,minimum/distance);
   return {eye:add(at,offset),at,up:s.up.slice(),label:String(index+1).padStart(2,'0')+' / '+s.label,index,phase,duration:s.duration};
  }

@@ -5,10 +5,10 @@ window.BowHand = (() => {
   const K=window.Kin,{add,sub,mul,dot,cross,unit,clamp}=K;
   const spec={violin:{stick:.0029,halfWidth:.006,depth:.018,front:.022,back:-.026},cello:{stick:.006,halfWidth:.008,depth:.022,front:.025,back:-.030}};
   // Cello natural-hand proportions, shared by both instruments and hands.
-  const dimensions={fingers:[[.043,.029,.021],[.046,.031,.023],[.045,.030,.022],[.036,.023,.017]],
+  const dimensions={fingers:[[.0400,.0245,.0178],[.0445,.0275,.0192],[.0415,.0260,.0182],[.0330,.0208,.0148]],
     radii:[[.00845,.0078,.006825],[.0091,.00845,.00715],[.008775,.008125,.006825],[.007475,.006825,.00585]],
-    thumb:[.046,.034,.0162],thumbRadii:[.009425,.008775,.007475],armScale:.92};
-  function armLengths(type){return (type==='cello'?[.30,.28]:[.36,.34]).map(v=>v*dimensions.armScale);}
+    thumb:[.0400,.0290,.0162],thumbRadii:[.009425,.008775,.007475],armScale:.92};
+  function armLengths(type){return (type==='cello'?[.30,.28]:[.326,.283]).map(v=>v*dimensions.armScale);}
   function arm(type,shoulder,wrist,pole){
     const [upper,lower]=armLengths(type),d=sub(wrist,shoulder);
     // A small shoulder reach preserves the musical contact at full bow reach.
@@ -17,21 +17,20 @@ window.BowHand = (() => {
     return {...A,wrist:[...wrist],requestedWrist:[...wrist],error:0,shoulderReach:reach};
   }
 
-  function drawForearm(R,A,H,colors){
-    const {suit,skin,shirt}=colors,Y=unit(sub(A.wrist,A.elbow));
-    const radial=H.basis?H.basis[0]:[1,0,0];let X=sub(radial,mul(Y,dot(radial,Y)));if(Math.hypot(...X)<1e-6)X=cross([0,0,1],Y);X=unit(X);const Z=cross(X,Y);
-    const cuff=sub(A.wrist,mul(Y,.050)),end=sub(A.wrist,mul(Y,.030));
-    const part=(shape,a,b,width,depth,color)=>oriented(R,shape,mul(add(a,b),.5),[width,Math.hypot(...sub(b,a))*.5,depth],color,[X,Y,Z]);
-    part('forearm',A.elbow,cuff,.044,.040,suit);
-    part('bodyLimb',A.wrist,cuff,.022,.014,skin);
-    part('bodyLimb',end,cuff,.025,.016,shirt);
-  }
-  function drawArm(R,A,H,colors){
-    const basis=H.basis||[[1,0,0],[0,1,0],[0,0,1]];
-    oriented(R,'joint',A.shoulder,[.050,.050,.050],colors.suit,basis);
-    R.segment(A.shoulder,A.elbow,.047,colors.suit,'limb');
-    oriented(R,'joint',A.elbow,[.046,.046,.046],colors.suit,basis);
+  // The arm as drawn, for every performer.
+  // Only cloth: the hand mesh reaches back into the cuff along H.armDir.
+  function sleeve(R,A,H,colors){
+    R.ball(A.shoulder,[.046,.046,.046],colors.suit);
+    R.segment(A.shoulder,A.elbow,.046,colors.suit,'bodyLimb');
+    R.ball(A.elbow,[.044,.044,.044],colors.suit);
     drawForearm(R,A,H,colors);
+  }
+  function drawForearm(R,A,H,colors){
+    const Y=unit(sub(A.wrist,A.elbow)),radial=H.basis?H.basis[0]:[1,0,0];let X=sub(radial,mul(Y,dot(radial,Y)));if(Math.hypot(...X)<1e-6)X=cross([0,0,1],Y);X=unit(X);
+    const frame=[X,Y,cross(X,Y)],at=d=>sub(A.wrist,mul(Y,d)),part=(shape,a,b,width,depth,color)=>oriented(R,shape,mul(add(a,b),.5),[width,Math.hypot(...sub(b,a))*.5,depth],color,frame);
+    H.armDir=Y;
+    part('forearm',A.elbow,at(.044),.0455,.0435,colors.suit);
+    part('bodyLimb',at(.0455),at(.028),.0300,.0235,colors.shirt);
   }
   const two=(root,end,l1,l2,hint)=>K.arm(root,end,l1,l2,hint,{min:0,slack:0}).elbow;
   const chain=(root,end,lengths,hint)=>K.finger(root,end,lengths,hint,{iterations:32}).points;
@@ -75,7 +74,7 @@ window.BowHand = (() => {
   function create(type,origin,axis,upHint){
     const f=frame(origin,axis,upHint),g=grips[type];
     const digits=g.digits.map(d=>({...d,points:d.points.map(f.point),contact:{...d.contact,centre:f.point(d.contact.centre),target:f.point(d.contact.target)}}));
-    return {type,basis:f.basis,origin:[...origin],palmPos:f.point(g.palmPos),palmScale:g.palmScale,wrist:f.point(g.wrist),thenar:f.point(g.thenar),thenarCover:true,
+    return {type,basis:f.basis,pads:g.digits.map(d=>d.contactIndex===3?f.point(d.contact.target):0),origin:[...origin],palmPos:f.point(g.palmPos),palmScale:g.palmScale,wrist:f.point(g.wrist),thenar:f.point(g.thenar),thenarCover:true,
       thumb:digits[0],fingers:digits.slice(1)};
   }
   function oriented(R,shape,centre,scale,color,basis){
@@ -86,26 +85,20 @@ window.BowHand = (() => {
     oriented(R,'box',f.centre,f.halfScale.map(v=>v*2),ebony,f.basis);
     oriented(R,'box',f.ferrule,f.ferruleScale.map(v=>v*2),metal,f.basis);
   }
+  // Gown drape of a seated player's lower leg: the 'skirt' loft from the floor
+  // (hem) to the knee, its top (.52 of the hem) exactly the knee's radius.
+  function drape(R,knee,ankle,radius,color){
+    const d=sub(knee,ankle),Y=unit(d),foot=sub(ankle,mul(Y,Math.max(0,(ankle[1]-.015)/Math.max(.2,Y[1]))));
+    const X=unit(cross(Y,[0,0,1])),Z=cross(X,Y),r=radius/.53,half=Math.hypot(...sub(knee,foot))/2;
+    oriented(R,'skirt',mul(add(knee,foot),.5),[r,half,r],color,[X,Y,Z]);
+  }
   const distForOverlap=(a,b)=>Math.hypot(...sub(b,a))*.12;
-  // Each grip only moves rigidly with the bow. Build its continuous local
-  // skin once and let the renderer reuse the same static GPU buffer.
-  const skinMeshes={};
-  const localBasis=[[1,0,0],[0,1,0],[0,0,1]];
+  const skins=new WeakMap();
   function draw(R,H,skin,light){
     const round=(p,r,color)=>oriented(R,'rod',p,[r,r,r],color,H.basis);
-    if(R.mesh&&window.ViolinFingerSkin){
-      if(!window.HandSurface){
-        oriented(R,'palm',H.palmPos,H.palmScale,skin,H.basis);
-        oriented(R,'joint',H.wrist,[.022,.020,.019],skin,H.basis);
-        oriented(R,'joint',H.thenar,[.017,.022,.014],skin,H.basis);
-      }
-      let mesh=skinMeshes[H.type];
-      if(!mesh){
-        const g=grips[H.type],state=window.ViolinFingerSkin.create(true,!!window.HandSurface,false,true);
-        mesh=window.ViolinFingerSkin.update(state,{basis:localBasis,thumb:g.digits[0],fingers:g.digits.slice(1),palmPos:g.palmPos,palmScale:g.palmScale,wrist:g.wrist,thenarCover:true});
-        skinMeshes[H.type]=mesh;
-      }
-      R.mesh(mesh,skin,{U:H.basis[0],V:H.basis[1],W:H.basis[2],O:H.origin});
+    if(R.dynamicMesh&&window.HandMesh){
+      let state=skins.get(R);if(!state)skins.set(R,state=window.HandMesh.create());
+      R.dynamicMesh('bow-hand',window.HandMesh.update(state,H,null),skin);
     }else {
       oriented(R,'palm',H.palmPos,H.palmScale,skin,H.basis);
       oriented(R,'joint',H.wrist,[.022,.020,.019],skin,H.basis);
@@ -120,5 +113,5 @@ window.BowHand = (() => {
       }
     }
   }
-  return {dimensions,armLengths,arm,drawArm,drawForearm,create,draw,frog,drawFrog,source:()=>JSON.stringify({spec,grips,dimensions})+[frame,armLengths,arm,drawArm,drawForearm].map(f=>f.toString()).join('\n')};
+  return {dimensions,armLengths,arm,sleeve,drawForearm,drape,create,draw,frog,drawFrog,source:()=>JSON.stringify({spec,grips,dimensions})+[frame,armLengths,arm].map(f=>f.toString()).join('\n')};
 })();

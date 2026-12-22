@@ -9,19 +9,19 @@ References reviewed:
 - [Violin Online — How to hold the violin](https://www.violinonline.com/howtoholdtheviolin.html): relaxed thumb opposite the first/second fingers, wrist clear of the neck.
 - [Simon Fischer — The thumb](https://www.simonfischeronline.com/uploads/5/7/7/9/57796211/046thumb.pdf): thumb position varies with the player's anatomy and hand position; keep the thumb/index web open.
 
-`node precompute-violin-hand.cjs` fits the trajectories offline. It saves restartable work in `/tmp/violin-hand-build` (override with `VIOLIN_HAND_WORK`) and generates `dist/instruments/violin-hand-frames.js`. Source and note signatures reject stale data. Playback interpolates coordinates and uses analytic finger IK; it never starts the nonlinear fitting process. Missing or stale data uses the existing motion.
+`node tools/precompute-violin-hand.cjs` fits the trajectories offline. It saves restartable work in `/tmp/violin-hand-build` (override with `VIOLIN_HAND_WORK`) and generates `dist/instruments/violin-hand-frames.js`. Source and note signatures reject stale data. Playback interpolates coordinates and uses analytic finger IK; it never starts the nonlinear fitting process. Missing or stale data uses the existing motion.
 
-`node violin-left-hand-test.cjs` checks all pieces, note boundaries, fixed roots and bone lengths, sounding contacts, connected wrists, unchanged bow/right arm/head, and zero runtime fitting. Face meshes remain covered by `geometry-test.cjs`.
+`node tests/violin-left-hand-test.cjs` checks all pieces, note boundaries, fixed roots and bone lengths, sounding contacts, connected wrists, unchanged bow/right arm/head, and zero runtime fitting. Face meshes remain covered by `tests/geometry-test.cjs`.
 
 When changing proportions, `--retarget-from <previous-violin-hand-frames.js>` refits the existing carriage family to the new bone lengths. Save the previous frame file before editing `FINGER_LENGTH_SCALE`; the template's note signature must match. For example:
 
 ```sh
-VIOLIN_HAND_WORK=/tmp/violin-hand-refit node precompute-violin-hand.cjs --retarget-from /tmp/previous-violin-hand-frames.js --resume-angles
+VIOLIN_HAND_WORK=/tmp/violin-hand-refit node tools/precompute-violin-hand.cjs --retarget-from /tmp/previous-violin-hand-frames.js --resume-angles
 ```
 
 `--reuse-carriages` retains the template carriage trajectory while refitting joint angles and clearance. Repairs consider nearby sounding contacts and share carriage corrections across near-coincident keys, keeping the wrist continuous. Sounding targets remain exact; resting fingers use soft targets so they can stay rounded while waiting for an upcoming note.
 
-After regenerating, run `node violin-left-hand-test.cjs` before committing. `--resume-angles` can resume an existing angle checkpoint without repeating the smooth collision-guide refinement; the contact repair and independent rendered-vertex checks still apply.
+After regenerating, run `node tests/violin-left-hand-test.cjs` before committing. `--resume-angles` can resume an existing angle checkpoint without repeating the smooth collision-guide refinement; the contact repair and independent rendered-vertex checks still apply.
 
 The thumb follows the interpolated palm carriage, rather than the fingering engine's earlier shift anchor. Free fingers can extend at the MCP joint while preparing a note, and the fingertip pads use a flatter section against the fingerboard.
 

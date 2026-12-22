@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:mp="http://www.mutopiaproject.org/piece-data/0.1/">
+
+<rdf:Description rdf:about=".">
+    <mp:title>Les Sauvages</mp:title>
+    <mp:composer>RameauJP</mp:composer>
+    <mp:opus/>
+    <mp:lyricist/>
+    <mp:for>Harpsichord, Piano</mp:for>
+    <mp:date>1728</mp:date>
+    <mp:style>Baroque</mp:style>
+    <mp:metre/>
+    <mp:arranger/>
+    <mp:source>Durand, 1895</mp:source>
+    <mp:licence>Public Domain</mp:licence>
+
+    <mp:lyFile>sauvages.ly</mp:lyFile>
+    <mp:midFile>sauvages.mid</mp:midFile>
+    <mp:psFileA4>sauvages-a4.ps.gz</mp:psFileA4>
+    <mp:pdfFileA4>sauvages-a4.pdf</mp:pdfFileA4>
+    <mp:psFileLet>sauvages-let.ps.gz</mp:psFileLet>
+    <mp:pdfFileLet>sauvages-let.pdf</mp:pdfFileLet>
+    <mp:pngFile>sauvages-preview.png</mp:pngFile>
+    <mp:pngHeight>73</mp:pngHeight>
+    <mp:pngWidth>502</mp:pngWidth>
+
+    <mp:id>Mutopia-2013/02/21-407</mp:id>
+    <mp:maintainer>Ludovic Sardain</mp:maintainer>
+    <mp:maintainerEmail>ludovicsardain@hotmail.com</mp:maintainerEmail>
+    <mp:maintainerWeb/>
+    <mp:moreInfo/>
+    <mp:lilypondVersion>2.16.1</mp:lilypondVersion>
+</rdf:Description>
+
+</rdf:RDF>
