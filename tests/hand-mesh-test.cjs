@@ -52,4 +52,9 @@ let buffers = 0; const gl = glStub({ getUniformLocation: () => 0, createBuffer: 
 for (let i = 0; i < 300; i++) { ViolinModel.drawLeftHand(R, left[i % left.length]); BowHand.draw(R, right[i % right.length], [.7, .5, .4], [.8, .6, .5]); }
 assert.equal(buffers - base, 2); assert.equal(R.dynamicStats().buffers, 2);
 assert(refs.every((v, i) => typeof v !== 'object' || v === Object.values(state)[i]));
+// Renderers with index buffers get the same surface with each vertex once; hands far outside the picture are left out.
+{ const s = HandMesh.create(), H = right[0], full = HandMesh.update(HandMesh.create(), H), got = []; let seen = true; const stub = { indexed: true, near: () => seen, dynamicMesh: (...a) => got.push(a) };
+  HandMesh.draw(stub, 'hand', s, H, [1, 1, 1]); const [, vertices, , indices] = got[0]; assert.equal(vertices.length, HandMesh.size.vertices * 6);
+  indices.forEach((v, i) => { for (let k = 0; k < 6; k++) assert.equal(vertices[v * 6 + k], full[i * 6 + k]); });
+  seen = false; HandMesh.draw(stub, 'hand', s, H, [1, 1, 1]); assert.equal(got.length, 1); }
 console.log(JSON.stringify(report));

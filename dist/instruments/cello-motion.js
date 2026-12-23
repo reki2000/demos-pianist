@@ -5943,8 +5943,11 @@ window.CelloMotion = (() => {
       wrist:p.hand.wrist,fingers,pads:[p.thumb.capR,...[1,2,3,4].map(k=>p.fingers[k].capR)],thumbRadii:THUMB_R,thumb:[...p.thumb.points.slice(0,3),p.thumb.cap],thenarCover:true};
   }
   function conformHandSurface(positions){
-    const h=1e-5;
+    // Beside the widest part of the board, above it or behind the nut nothing can touch.
+    const h=1e-5,{A,v,normal,dir,widthAt,END}={...M.BOARD,v:M.v},half=widthAt(END)/2;
     for(let i=0;i<positions.length;i+=3){
+      const x=positions[i]-A[0],y=positions[i+1]-A[1],z=positions[i+2]-A[2];
+      if(Math.abs(x*v[0]+y*v[1]+z*v[2])>half||x*normal[0]+y*normal[1]+z*normal[2]>0||x*dir[0]+y*dir[1]+z*dir[2]<-.085)continue;
       let p=Array.from(positions.subarray(i,i+3)),q=NH.toNeck(p);
       for(let pass=0;pass<2;pass++){
         const d=NH.sdInst(q);if(d>=-.00005)break;
@@ -5957,7 +5960,7 @@ window.CelloMotion = (() => {
   function drawNaturalHand(R,p,colOf){
     let state=handSkins.get(R);if(!state){state=window.HandMesh.create();handSkins.set(R,state);}
     const H=surfaceHand(p);
-    R.dynamicMesh('cello-left-hand',window.HandMesh.update(state,H,conformHandSurface),colOf?colOf('palm'):SKIN);
+    window.HandMesh.draw(R,'cello-left-hand',state,H,colOf?colOf('palm'):SKIN,conformHandSurface);
   }
 
   function drawPose(R, p, opts = {}) {

@@ -98,7 +98,7 @@ window.BowHand = (() => {
     const round=(p,r,color)=>oriented(R,'rod',p,[r,r,r],color,H.basis);
     if(R.dynamicMesh&&window.HandMesh){
       let state=skins.get(R);if(!state)skins.set(R,state=window.HandMesh.create());
-      R.dynamicMesh('bow-hand',window.HandMesh.update(state,H,null),skin);
+      window.HandMesh.draw(R,'bow-hand',state,H,skin);
     }else {
       oriented(R,'palm',H.palmPos,H.palmScale,skin,H.basis);
       oriented(R,'joint',H.wrist,[.022,.020,.019],skin,H.basis);

@@ -288,7 +288,7 @@ function drawLeftHand(R,H) {
   const natural=H.model==='natural';
   if(natural&&window.HandSurface&&R.dynamicMesh){
     let state=fingerSkins.get(R);if(!state){state=window.HandMesh.create();fingerSkins.set(R,state);}
-    R.dynamicMesh('violin-left-fingers',window.HandMesh.update(state,H,p=>window.HandSurface.conform(p,fingerBoard)),skin);return;
+    window.HandMesh.draw(R,'violin-left-fingers',state,H,skin,p=>window.HandSurface.conform(p,fingerBoard));return;
   }
   if(natural&&H.wrist)R.oriented('joint',H.wrist,[.022,.018,.016],skin,0,...H.basis);
   if(H.basis)R.oriented('palm',H.palmPos,[.038,.035,.013],skin,0,...H.basis);

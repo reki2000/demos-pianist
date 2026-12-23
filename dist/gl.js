@@ -75,7 +75,15 @@ const instFrag=shadows=>PRECISION+(shadows?'#define SHADOWS\n':'')+'varying vec3
 let plain=null,shaded=null,depth=null,immediate=null,attrs=null;
 if(inst){plain=program(INST_VERT,instFrag(false),LIGHT_UNIFORMS);if(depthTex){shaded=program(INST_VERT,instFrag(true),[...LIGHT_UNIFORMS,'uShadow','uLight','uTexel']);depth=program(DEPTH_VERT,'precision mediump float;void main(){gl_FragColor=vec4(1.);}',['uLight','uWorldScale'])}}
 else{immediate=program(`attribute vec3 aP;attribute vec3 aN;uniform mat4 uM,uVP;uniform mat3 uN;varying vec3 vP,vN;void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vN=normalize(uN*aN);gl_Position=uVP*p;}`,PRECISION+'uniform vec3 uC;uniform float uMetal;varying vec3 vP,vN;'+LIGHT_GLSL+'void main(){gl_FragColor=vec4(shade(vP,vN,uC,uMetal),1.);}',[...LIGHT_UNIFORMS,'uM','uN','uC','uMetal']);attrs=['aP','aN'].map(n=>gl.getAttribLocation(immediate.p,n));gl.useProgram(immediate.p)}
-function mesh(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return{b,count:data.length/6}}
+// Shares equal [position, normal] vertices, so the GPU transforms each one once per pass.
+function weld(data){const n=data.length/6,bits=new Uint32Array(data.buffer,data.byteOffset,data.length);let size=1024;while(size<n*2)size*=2;
+ const table=new Int32Array(size).fill(-1),index=new Uint16Array(n),first=[];
+ for(let i=0;i<n;i++){const o=i*6;let h=0;for(let k=0;k<6;k++)h=Math.imul(h^bits[o+k],0x9E3779B1)^h>>>15;h=(h^h>>>13)&size-1;
+  for(;;){const v=table[h];if(v<0){if(first.length>65535)return null;table[h]=first.length;index[i]=first.length;first.push(o);break}
+   const q=first[v];let k=0;while(k<6&&bits[q+k]===bits[o+k])k++;if(k===6){index[i]=v;break}h=h+1&size-1}}
+ const vertices=new Float32Array(first.length*6);for(let v=0;v<first.length;v++)vertices.set(data.subarray(first[v],first[v]+6),v*6);return{vertices,index}}
+function indexBuffer(index){const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);return b}
+function mesh(data){let b=gl.createBuffer(),f=data instanceof Float32Array?data:new Float32Array(data),w=inst&&weld(f);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,w?w.vertices:f,gl.STATIC_DRAW);return{b,index:w?indexBuffer(w.index):null,count:data.length/6}}
 let cube=[];for(let [n,verts] of [[[0,0,1],[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]]],[[0,0,-1],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]]],[[1,0,0],[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]]],[[-1,0,0],[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]]],[[0,1,0],[[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]]],[[0,-1,0],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]]])for(let i of [0,1,2,0,2,3])cube.push(...verts[i],...n);
 let sphere=[];const uv=(a,b)=>[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];for(let i=0;i<14;i++)for(let j=0;j<20;j++){let a=i*Math.PI/14,b=j*Math.PI*2/20,da=Math.PI/14,db=Math.PI*2/20;let ps=[uv(a,b),uv(a+da,b),uv(a+da,b+db),uv(a,b+db)];for(let k of [0,1,2,0,2,3])sphere.push(...ps[k],...ps[k])}
 // Thin strings, bows and stage rails do not need the full ball mesh.
@@ -94,24 +102,33 @@ for(let j=0;j<sides;j++){let k=(j+1)%sides,c0=[0,sections[0][0],sections[0][3]||
 const alongZ=data=>{let out=data.slice();for(let i=0;i<out.length;i+=3){let y=out[i+1];out[i+1]=out[i+2];out[i+2]=y}return out};
 
 
-let shapes={box:mesh(cube),sphere:mesh(sphere),rod:mesh(rod),
-forearm:mesh(loft([[-1,1,1],[-.8,1,1],[-.2,.93,.93],[.4,.78,.78],[1,.595238,.595238]])),
-torso:mesh(loft([[-1,.55,.62],[-.93,.73,.80],[-.78,.86,.92],[-.3,.97,1],[.1,1,1],[.4,1,.98],[.8,.9,.86],[.93,.74,.75],[1,.50,.55]],24)),
-jacket:mesh(loft([[-1,.62,.70],[-.95,.74,.80],[-.62,.72,.81],[-.35,.74,.83],[-.15,.79,.87],[.12,.87,.92],[.38,.95,.94],[.56,.995,.92],[.70,1,.88],[.80,.95,.80],[.88,.80,.70],[.95,.56,.55],[1,.30,.36]],28)),
-head:mesh(loft([[-1,.17,.15,.56],[-.95,.33,.30,.48],[-.86,.48,.46,.38],[-.70,.62,.62,.25],[-.48,.76,.80,.10],[-.15,.88,.94,.01],[.2,.95,1,-.02],[.52,.93,.98,-.05],[.78,.8,.85,-.07],[.93,.55,.6,-.08],[1,.2,.24,-.08]],48)),
-hair:mesh(loft([[-.45,.8,.6,-.42],[-.2,.95,.8,-.28],[.12,1.0,.88,-.17],[.4,1.0,.9,-.13],[.64,.96,1.02,-.05],[.86,.76,.82,-.06],[.98,.46,.52,-.07],[1.03,.1,.12,-.07]],48)),
-palm:mesh(loft([[-1,.4,.5,0,2.6],[-.6,.85,.9,0,2.6],[.3,1,1,0,2.6],[.8,.9,.92,0,2.6],[1,.5,.55,0,2.6]],16)),
-shoe:mesh(alongZ(loft([[-1,.55,.55,-.05],[-.92,.72,.82,-.02],[-.82,.80,.94,0],[-.25,.84,1,0],[.10,.88,.90,-.09],[.35,.88,.78,-.18],[.75,.68,.52,-.3],[.92,.45,.36,-.34],[1,.18,.18,-.36]],16))),
-limb:mesh(loft([[-1.04,.25,.25],[-1,.62,.62],[-.9,.9,.9],[-.7,1,1],[.7,1,1],[.9,.9,.9],[1,.62,.62],[1.04,.25,.25]])),
+const solids={box:(cube),sphere:(sphere),rod:(rod),
+forearm:(loft([[-1,1,1],[-.8,1,1],[-.2,.93,.93],[.4,.78,.78],[1,.595238,.595238]])),
+torso:(loft([[-1,.55,.62],[-.93,.73,.80],[-.78,.86,.92],[-.3,.97,1],[.1,1,1],[.4,1,.98],[.8,.9,.86],[.93,.74,.75],[1,.50,.55]],24)),
+jacket:(loft([[-1,.62,.70],[-.95,.74,.80],[-.62,.72,.81],[-.35,.74,.83],[-.15,.79,.87],[.12,.87,.92],[.38,.95,.94],[.56,.995,.92],[.70,1,.88],[.80,.95,.80],[.88,.80,.70],[.95,.56,.55],[1,.30,.36]],28)),
+head:(loft([[-1,.17,.15,.56],[-.95,.33,.30,.48],[-.86,.48,.46,.38],[-.70,.62,.62,.25],[-.48,.76,.80,.10],[-.15,.88,.94,.01],[.2,.95,1,-.02],[.52,.93,.98,-.05],[.78,.8,.85,-.07],[.93,.55,.6,-.08],[1,.2,.24,-.08]],48)),
+hair:(loft([[-.45,.8,.6,-.42],[-.2,.95,.8,-.28],[.12,1.0,.88,-.17],[.4,1.0,.9,-.13],[.64,.96,1.02,-.05],[.86,.76,.82,-.06],[.98,.46,.52,-.07],[1.03,.1,.12,-.07]],48)),
+palm:(loft([[-1,.4,.5,0,2.6],[-.6,.85,.9,0,2.6],[.3,1,1,0,2.6],[.8,.9,.92,0,2.6],[1,.5,.55,0,2.6]],16)),
+shoe:(alongZ(loft([[-1,.55,.55,-.05],[-.92,.72,.82,-.02],[-.82,.80,.94,0],[-.25,.84,1,0],[.10,.88,.90,-.09],[.35,.88,.78,-.18],[.75,.68,.52,-.3],[.92,.45,.36,-.34],[1,.18,.18,-.36]],16))),
+limb:(loft([[-1.04,.25,.25],[-1,.62,.62],[-.9,.9,.9],[-.7,1,1],[.7,1,1],[.9,.9,.9],[1,.62,.62],[1.04,.25,.25]])),
 // Sleeves and trouser legs stay full to the end; a 'joint' of the same radius closes the bend.
-bodyLimb:mesh(loft([[-1.004,.80,.80],[-.99,.96,.96],[-.95,1,1],[-.5,1.01,1.01],[0,.985,.985],[.5,1.01,1.01],[.95,1,1],[.99,.96,.96],[1.004,.80,.80]],18)),
-joint:mesh(loft([[-1,.25,.25],[-.92,.50,.50],[-.75,.76,.76],[-.4,.96,.96],[0,1,1],[.4,.96,.96],[.75,.76,.76],[.92,.50,.50],[1,.25,.25]],18)),
-column:mesh(loft([[-1,1,1],[1,1,1]],20)),
-skirt:mesh(loft([[-1,1.02,1.02],[-.96,1.04,1.04],[-.6,.93,.92],[-.2,.80,.80],[.2,.70,.70],[.6,.63,.64],[.9,.60,.62],[1,.52,.54]],32)),
-nose:mesh(loft([[-1,.62,.55,.25],[-.7,1,.95,.35],[-.2,.72,.7,.18],[.4,.5,.5,.05],[1,.38,.4,0]],12)),
-tail:mesh(loft([[-1,.5,.1],[-.6,.92,.13],[.4,1,.14],[1,.8,.12]],12)),
-fingertip:mesh(loft([[-1,.62,.62],[-.8,1,1],[.45,.75,.75],[1,.12,.12]],10)),
-cushion:mesh(loft([[-1,.9,.88,0,5],[-.55,1,1,0,5],[.45,1,1,0,5],[.85,.96,.94,0,5],[1,.84,.8,0,5]],16))};
+bodyLimb:(loft([[-1.004,.80,.80],[-.99,.96,.96],[-.95,1,1],[-.5,1.01,1.01],[0,.985,.985],[.5,1.01,1.01],[.95,1,1],[.99,.96,.96],[1.004,.80,.80]],18)),
+joint:(loft([[-1,.25,.25],[-.92,.50,.50],[-.75,.76,.76],[-.4,.96,.96],[0,1,1],[.4,.96,.96],[.75,.76,.76],[.92,.50,.50],[1,.25,.25]],18)),
+column:(loft([[-1,1,1],[1,1,1]],20)),
+skirt:(loft([[-1,1.02,1.02],[-.96,1.04,1.04],[-.6,.93,.92],[-.2,.80,.80],[.2,.70,.70],[.6,.63,.64],[.9,.60,.62],[1,.52,.54]],32)),
+nose:(loft([[-1,.62,.55,.25],[-.7,1,.95,.35],[-.2,.72,.7,.18],[.4,.5,.5,.05],[1,.38,.4,0]],12)),
+tail:(loft([[-1,.5,.1],[-.6,.92,.13],[.4,1,.14],[1,.8,.12]],12)),
+fingertip:(loft([[-1,.62,.62],[-.8,1,1],[.45,.75,.75],[1,.12,.12]],10)),
+cushion:(loft([[-1,.9,.88,0,5],[-.55,1,1,0,5],[.45,1,1,0,5],[.85,.96,.94,0,5],[1,.84,.8,0,5]],16))};
+const shapes={};for(const name in solids)shapes[name]=mesh(solids[name]);
+
+// The standard shapes are closed, so their far side never shows and is not drawn. Which
+// winding that is follows from the normals; an instance that is mirrored once more than
+// the usual reflection goes into a second list ('box~') with the opposite winding.
+function closed(name,data){let turn=0;for(let i=0;i<data.length;i+=18){const p=[0,6,12].map(k=>data.slice(i+k,i+k+3)),n=cross(sub(p[1],p[0]),sub(p[2],p[0])),side=dot(n,[3,4,5].map(k=>data[i+k]+data[i+k+6]+data[i+k+12]));
+ if(Math.hypot(...n)<1e-9)continue;if(turn&&turn*side<0)return;turn=Math.sign(side)}
+ const me=shapes[name];me.cull=turn>0?gl.FRONT:gl.BACK;me.mirrored=name+'~';shapes[me.mirrored]={...me,mirrored:null,cull:turn>0?gl.BACK:gl.FRONT}}
+if(inst)for(const [name,data] of Object.entries(solids))closed(name,data);
 
 let faceDetail=false,worldScale=1,lookNow={...DEFAULT_LOOK};
 function setWorldScale(value){worldScale=value;}
@@ -134,14 +151,14 @@ function withPalette(colors,render){const previous=palette;palette=colors?new Ma
 const scratch=new Float32Array(16),normal=new Float32Array(9);
 function draw(shape,source,c,metal=0,physical=false){if(palette)c=palette.get(colorKey(c))||c;const m=scratch;m.set(source);if(!physical)for(let j=0;j<4;j++)for(let i=0;i<3;i++)m[j*4+i]*=worldScale;
 if(parentFrame){const {U,V,W,O}=parentFrame;for(let j=0;j<4;j++){const k=j*4,x=m[k],y=m[k+1],z=m[k+2];for(let i=0;i<3;i++)m[k+i]=U[i]*x+V[i]*y+W[i]*z+(j===3?O[i]:0);}}for(let i=0;i<16;i+=4)m[i]=-m[i];
-if(inst){const q=slot(target,shape),d=q.data,o=q.n++*STRIDE;
+if(inst){const turned=shapes[shape].mirrored;if(turned&&m[0]*(m[5]*m[10]-m[6]*m[9])-m[1]*(m[4]*m[10]-m[6]*m[8])+m[2]*(m[4]*m[9]-m[5]*m[8])>0)shape=turned;const q=slot(target,shape),d=q.data,o=q.n++*STRIDE;
  d[o]=m[0];d[o+1]=m[1];d[o+2]=m[2];d[o+3]=m[12];d[o+4]=m[4];d[o+5]=m[5];d[o+6]=m[6];d[o+7]=m[13];d[o+8]=m[8];d[o+9]=m[9];d[o+10]=m[10];d[o+11]=m[14];d[o+12]=c[0];d[o+13]=c[1];d[o+14]=c[2];d[o+15]=metal;return}
 for(let j=0;j<3;j++){let k=j*4,n=m[k]*m[k]+m[k+1]*m[k+1]+m[k+2]*m[k+2];for(let i=0;i<3;i++)normal[j*3+i]=m[k+i]/Math.max(n,1e-12)}
 const u=immediate.u;gl.uniformMatrix3fv(u.uN,false,normal);let me=shapes[shape];gl.bindBuffer(gl.ARRAY_BUFFER,me.b);for(let i=0;i<2;i++){gl.enableVertexAttribArray(attrs[i]);gl.vertexAttribPointer(attrs[i],3,gl.FLOAT,false,24,i*12)}gl.uniformMatrix4fv(u.uM,false,m);gl.uniform3fv(u.uC,c);gl.uniform1f(u.uMetal,metal);gl.drawArrays(gl.TRIANGLES,0,me.count)}
 // Motionless scenery: fn's primitives are recorded on the first use of `key`.
 function batch(key,fn,shadows=false){if(!inst){fn();return}let b=batches.get(key);if(!b){b={lists:new Map(),shadows};const previous=target;target=b;try{fn()}finally{target=previous}
  for(const q of b.lists.values()){q.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q.buffer);gl.bufferData(gl.ARRAY_BUFFER,q.data.subarray(0,q.n*STRIDE),gl.STATIC_DRAW)}batches.set(key,b)}frameBatches.push(b)}
-function drawLists(lists,count){for(const [shape,q] of lists){if(!q.n)continue;const me=shapes[shape];gl.bindBuffer(gl.ARRAY_BUFFER,me.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,q.buffer);for(let i=0;i<4;i++)gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,STRIDE*4,i*16);inst.drawArraysInstancedANGLE(gl.TRIANGLES,0,me.count,q.n);if(count){stats.draws++;stats.primitives+=q.n;stats.triangles+=q.n*me.count/3}}}
+function drawLists(lists,count){for(const [shape,q] of lists){if(!q.n)continue;const me=shapes[shape];if(me.cull){gl.enable(gl.CULL_FACE);gl.cullFace(me.cull)}else gl.disable(gl.CULL_FACE);gl.bindBuffer(gl.ARRAY_BUFFER,me.b);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,q.buffer);for(let i=0;i<4;i++)gl.vertexAttribPointer(2+i,4,gl.FLOAT,false,STRIDE*4,i*16);if(me.index){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,me.index);inst.drawElementsInstancedANGLE(gl.TRIANGLES,me.count,gl.UNSIGNED_SHORT,0,q.n)}else inst.drawArraysInstancedANGLE(gl.TRIANGLES,0,me.count,q.n);if(count){stats.draws++;stats.primitives+=q.n;stats.triangles+=q.n*me.count/3}}}
 let shadowMap=null;
 function shadowTarget(size){if(shadowMap?.size===size)return shadowMap;if(shadowMap){gl.deleteTexture(shadowMap.depth);gl.deleteTexture(shadowMap.color);gl.deleteFramebuffer(shadowMap.fb)}
  const texture=(format,type)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,format,size,size,0,format,type,null);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
@@ -155,7 +172,8 @@ function end(){if(!pending||!inst){pending=null;return}const {vpM,eye,w,h,scale}
  if(useShadow){light=multiply(perspective(1,1.16,1.6,13),look(K.keyPos,K.keyAt||[0,.5,0]));gl.useProgram(depth.p);gl.bindFramebuffer(gl.FRAMEBUFFER,map.fb);gl.viewport(0,0,map.size,map.size);gl.colorMask(false,false,false,false);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);gl.uniformMatrix4fv(depth.u.uLight,false,light);gl.uniform1f(depth.u.uWorldScale,scale);drawLists(frameQueue.lists,false);for(const b of frameBatches)if(b.shadows)drawLists(b.lists,false);gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
  const P=useShadow?shaded:plain;gl.useProgram(P.p);gl.viewport(0,0,w,h);gl.clearColor(...K.clear,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);lightUniforms(P.u,vpM,eye,scale);
  if(useShadow){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,map.depth);gl.uniform1i(P.u.uShadow,0);gl.uniformMatrix4fv(P.u.uLight,false,light);gl.uniform1f(P.u.uTexel,1/map.size)}
- drawLists(frameQueue.lists,true);for(const b of frameBatches)drawLists(b.lists,true);
+ // Nearest first: performers, their instruments (which cast shadows), then the room behind them.
+ drawLists(frameQueue.lists,true);for(const near of [true,false])for(const b of frameBatches)if(b.shadows===near)drawLists(b.lists,true);
  for(const q of frameQueue.lists.values())q.n=0;frameBatches.length=0}
 function lightUniforms(u,vpM,eye,scale){const K=lookNow;gl.uniformMatrix4fv(u.uVP,false,vpM);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uWorldScale,scale);for(const [name,key] of [['uKeyPos','keyPos'],['uKey','key'],['uSky','sky'],['uGround','ground'],['uRimA','rimA'],['uRimAC','rimAColor'],['uRimB','rimB'],['uRimBC','rimBColor'],['uFog','fog']])gl.uniform3fv(u[name],K[key]);gl.uniform2fv?.(u.uPool,K.pool);gl.uniform1f(u.uExposure,K.exposure)}
 
@@ -176,10 +194,11 @@ const meshBuffers=new WeakMap();
 function drawMesh(data,color,F,metal=0){let key=meshBuffers.get(data);if(!key){key='custom'+Object.keys(shapes).length;shapes[key]=mesh(data);meshBuffers.set(data,key)}const {U,V,W,O}=F||{U:[1,0,0],V:[0,1,0],W:[0,0,1],O:[0,0,0]};draw(key,new Float32Array([...U,0,...V,0,...W,0,...O,1]),color,metal)}
 const dynamicBuffers=new Map(),identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 let dynamicUploads=0,dynamicBytes=0;
-function dynamicMesh(key,data,color){
+// `indices` (only where R.indexed): data then holds each vertex once.
+function dynamicMesh(key,data,color,indices){
   let entry=dynamicBuffers.get(key);
   if(!entry){
-    const b=gl.createBuffer();entry={b,count:data.length/6,bytes:data.byteLength,shape:'dynamic:'+key};dynamicBuffers.set(key,entry);shapes[entry.shape]=entry;
+    const b=gl.createBuffer();entry={b,index:indices?indexBuffer(indices):null,count:indices?indices.length:data.length/6,bytes:data.byteLength,shape:'dynamic:'+key};dynamicBuffers.set(key,entry);shapes[entry.shape]=entry;
     gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
   }else{
     if(entry.bytes!==data.byteLength)throw Error('Dynamic mesh topology changed: '+key);
@@ -189,6 +208,10 @@ function dynamicMesh(key,data,color){
 }
 function dynamicStats(){return {buffers:dynamicBuffers.size,uploads:dynamicUploads,bytes:dynamicBytes};}
 let vp;function project(p){p=toWorld(p.map(v=>v*worldScale));if(!vp)return null;let q=[...p,1],v=[0,0,0,0];for(let i=0;i<4;i++)for(let k=0;k<4;k++)v[i]+=vp[k*4+i]*q[k];return{x:(v[0]/v[3]+1)/2,y:(1-v[1]/v[3])/2,visible:v[3]>0&&Math.abs(v[0]/v[3])<.95&&Math.abs(v[1]/v[3])<.95}}
+
+// Whether a dynamic mesh within `radius` of p (in the current parent frame) can reach the picture.
+function near(p,radius){if(!vp)return true;const F=parentFrame,q=F?F.O.map((o,i)=>o+F.U[i]*p[0]+F.V[i]*p[1]+F.W[i]*p[2]):p,row=i=>-vp[i]*q[0]+vp[4+i]*q[1]+vp[8+i]*q[2]+vp[12+i],w=row(3);
+ return w>-radius&&[0,1].every(i=>w-Math.abs(row(i))>-radius*Math.hypot(1,vp[i],vp[4+i],vp[8+i]))}
 
 // ---- Adaptive quality -----------------------------------------------------
 // Playback steps down when frames arrive late and never climbs back while
@@ -203,7 +226,7 @@ function begin(eye,at,up=[0,1,0]){if(pending)end();eye=toWorld(eye.map(v=>v*worl
 let dpr=Math.min(globalThis.devicePixelRatio||1,quality.dpr),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
 vp=multiply(perspective(w/h),look(eye,at,up));pending={vpM:vp,eye,w,h,scale:worldScale};
 if(!inst){gl.useProgram(immediate.p);gl.viewport(0,0,w,h);gl.clearColor(...lookNow.clear,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);lightUniforms(immediate.u,vp,eye,worldScale)}}
-const R={box,ball,bone,piece,segment,setFaceDetail,setWorldScale,setLook,withPalette,withTransform,oriented,mesh:drawMesh,staticMesh:drawMesh,dynamicMesh,dynamicStats,batch,begin,end,project,pace,due,stats,gl,
+const R={box,ball,bone,piece,segment,setFaceDetail,setWorldScale,setLook,withPalette,withTransform,oriented,mesh:drawMesh,staticMesh:drawMesh,dynamicMesh,dynamicStats,indexed:!!inst,batch,begin,end,project,near,pace,due,stats,gl,
  get quality(){return{level,...quality}},setQuality(l){level=Math.max(0,Math.min(LEVELS.length-1,l));quality=LEVELS[level];late=0}};
 renderers.set(canvas,R);return R;}
 return{create,toWorld,look,perspective,multiply,DEFAULT_LOOK};})();
