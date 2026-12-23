@@ -16,11 +16,13 @@ const fs = require('fs'), vm = require('vm'), path = require('path'), crypto = r
 const DIST = path.join(__dirname, '..', 'dist', 'instruments');
 const stamp = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(DIST, f))).digest('hex').slice(0, 16);
 global.window = global;
-for (const f of ['kin.js', 'guitar-songs.js', 'guitar-fingering.js', 'guitar-motion.js'])
+for (const f of ['kin.js', 'guitar-songs.js', 'guitar-fingering.js', 'guitar-motion.js', 'ensemble-songs.js'])
   vm.runInThisContext(fs.readFileSync(path.join(DIST, f), 'utf8'));
 
 const cache = {}, report = [];
-for (const song of window.GUITAR_SONGS) {
+// The ensembles' guitar parts, under 'ensemble:<song id>'.
+const parts = Object.values(window.ENSEMBLE_SONGS).flat().flatMap(s => s.parts.filter(p => p.kind === 'guitar').map(p => ['ensemble:' + s.id, p.song]));
+for (const [key, song] of [...window.GUITAR_SONGS.map(s => [s.id, s]), ...parts]) {
   const t0 = Date.now();
   window.GuitarFingering.build(song);
   const buildMs = Date.now() - t0;
@@ -40,9 +42,9 @@ for (const song of window.GUITAR_SONGS) {
     const t = song.duration * s / 24;
     diff(window.GuitarMotion.pose(planA, t), window.GuitarMotion.pose(planB, t));
   }
-  if (maxDiff > 0) throw new Error(song.id + ': revived plan pose differs by ' + maxDiff);
-  cache[song.id] = revived;
-  report.push({ song: song.id, buildMs, bytes: json.length, maxPoseDiff: maxDiff });
+  if (maxDiff > 0) throw new Error(key + ': revived plan pose differs by ' + maxDiff);
+  cache[key] = revived;
+  report.push({ song: key, buildMs, bytes: json.length, maxPoseDiff: maxDiff });
 }
 const out = "'use strict';\n/* Precomputed guitar fingering plans (see tools/precompute-guitar-plans.cjs).\n * Injected into song.fingering by the shell so GuitarFingering.build()\n * (a multi-second beam search) never runs in the page.\n * Stamps (sha256[0:16]) — tools/pack-data.cjs checks them:\n * guitar-fingering.js " + stamp('guitar-fingering.js') + ", guitar-songs.js " + stamp('guitar-songs.js') + ". */\n";
 const packed = require('./json-pack.cjs').script('GUITAR_PLAN_CACHE', cache, out.replace("'use strict';\n", ''));

@@ -143,9 +143,10 @@ function groupAssignments(group,song){
   out.sort((a,b)=>a.cost-b.cost||a.assign[0].string-b.assign[0].string||a.pos-b.pos);
   return out.slice(0,48);
 }
+// aG.end, state.open and state.mean are set by assign() before the search.
 function transitionCost(aG,a,bG,b){
-  let cost=0,aEnd=Math.max(...aG.notes.map(n=>n.start+n.dur)),gap=bG.start-aEnd;
-  let hasOpen=a.assign.some(c=>c.finger===0)||b.assign.some(c=>c.finger===0);
+  let cost=0,gap=bG.start-aG.end;
+  let hasOpen=a.open||b.open;
   if(a.pos!==b.pos)cost+=(gap>0.04||hasOpen)?0.3:2.2*Math.abs(b.pos-a.pos)+1.5;
   if(aG.notes.length===1&&bG.notes.length===1){
     let x=a.assign[0],y=b.assign[0];
@@ -159,8 +160,7 @@ function transitionCost(aG,a,bG,b){
       if(Math.abs(y.finger-x.finger)>=2&&ex(x)&&ex(y))cost+=0.4;
     }
   }else{
-    let mean=s=>s.assign.reduce((v,c)=>v+c.string,0)/s.assign.length;
-    cost+=0.4*Math.abs(mean(b)-mean(a));
+    cost+=0.4*Math.abs(b.mean-a.mean);
   }
   return cost;
 }
@@ -184,14 +184,16 @@ function assign(song){
   let layers=[],choices=[];
   if(groups.length){
     let states=groups.map(g=>groupAssignments(g,song));
+    for(let g of groups)g.end=Math.max(...g.notes.map(n=>n.start+n.dur));
+    for(let s of states.flat()){s.open=s.assign.some(c=>c.finger===0);s.mean=s.assign.reduce((v,c)=>v+c.string,0)/s.assign.length;}
     for(let gi=0;gi<groups.length;gi++){let layer=[];
       for(let si=0;si<states[gi].length;si++){let st=states[gi][si];
         if(gi===0){layer.push({cost:st.cost,index:si,parent:null});continue;}
-        let best=null;
+        let best=null,bestCost=Infinity;
         for(let pi=0;pi<layers[gi-1].length;pi++){let prev=layers[gi-1][pi],
           v=prev.cost+st.cost+transitionCost(groups[gi-1],states[gi-1][prev.index],groups[gi],st);
-          if(!best||v<best.cost)best={cost:v,index:si,parent:prev};}
-        layer.push(best);}
+          if(!best||v<bestCost){best=prev;bestCost=v;}}
+        layer.push({cost:bestCost,index:si,parent:best});}
       layers.push(layer);}
     let s=layers[layers.length-1].reduce((a,b)=>a.cost<b.cost?a:b);
     for(let gi=groups.length-1;gi>=0;gi--){choices[gi]=states[gi][s.index];s=s.parent;}
@@ -213,8 +215,9 @@ function assign(song){
     const overlaps=(a,b)=>Math.min(a.n.start+a.n.dur,b.n.start+b.n.dur)-Math.max(a.n.start,b.n.start)>0.03;
     const clashes=(cand,self)=>flat.some(o=>o!==self&&overlaps(o,self)&&o.c.string!==cand.string&&
       cand.finger!==0&&o.c.finger===cand.finger&&o.c.semi!==cand.semi);
-    for(let e of flat)for(let o of flat){
-      if(o===e||o.n.start<=e.n.start||!overlaps(e,o)||o.c.string!==e.c.string)continue;
+    // Notes come in order of their start, so only the few after e that begin before it ends can overlap.
+    for(let ei=0;ei<flat.length;ei++)for(let oi=ei+1,e=flat[ei];oi<flat.length&&flat[oi].n.start<e.n.start+e.n.dur;oi++){
+      let o=flat[oi];if(o.n.start<=e.n.start||!overlaps(e,o)||o.c.string!==e.c.string)continue;
       if(groups[o.gi].notes.length!==1){collisionsLeft++;continue;}
       let cands=candidatesFor(o.n.pitch,song).filter(c=>c.string!==e.c.string&&
         !flat.some(x=>x!==o&&overlaps(x,o)&&x.c.string===c.string)&&!clashes(c,o));
@@ -239,7 +242,8 @@ function assign(song){
       cur.push(gi);});
     if(cur.length)strokeGroups.push(cur);
   }
-  strokeGroups=strokeGroups.flatMap(gs=>splitStroke(gs.map(gi=>groups[gi]))).map(gs=>gs.map(g=>groups.indexOf(g)));
+  groups.forEach((g,gi)=>{g.at=gi;});
+  strokeGroups=strokeGroups.flatMap(gs=>splitStroke(gs.map(gi=>groups[gi]))).map(gs=>gs.map(g=>g.at));
   // Direction, with the long-rest retake restarting down-bow.
   let strokes=[];
   strokeGroups.forEach((gs,si)=>{let start=groups[gs[0]].start,

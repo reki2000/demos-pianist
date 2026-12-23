@@ -423,8 +423,8 @@ window.HarpBassPercEngine = (() => {
     window.BowHand.sleeve(R, armR, handR, { suit: gown, skin, shirt: gown });
     const skins = getSkinPair(harpSkins, R, HARP_TR_F);
     if (skins && R.dynamicMesh) {
-      R.dynamicMesh('harp-hand-0', window.HandMesh.update(skins[0], handL), skin);
-      R.dynamicMesh('harp-hand-1', window.HandMesh.update(skins[1], handR), skin);
+      window.HandMesh.draw(R, 'harp-hand-0', skins[0], handL, skin);
+      window.HandMesh.draw(R, 'harp-hand-1', skins[1], handR, skin);
     }
   }
 
@@ -568,8 +568,8 @@ window.HarpBassPercEngine = (() => {
     window.BowHand.sleeve(R, armR, handR, { suit, skin, shirt });
     const skins = getSkinPair(bassSkins, R, HARP_TR_M);
     if (skins && R.dynamicMesh) {
-      R.dynamicMesh('bass-hand-0', window.HandMesh.update(skins[0], handL), skin);
-      R.dynamicMesh('bass-hand-1', window.HandMesh.update(skins[1], handR), skin);
+      window.HandMesh.draw(R, 'bass-hand-0', skins[0], handL, skin);
+      window.HandMesh.draw(R, 'bass-hand-1', skins[1], handR, skin);
     }
   }
 
@@ -643,8 +643,8 @@ window.HarpBassPercEngine = (() => {
     window.BowHand.sleeve(R, S.armR, S.handR, { suit, skin, shirt });
     const skins = getSkinPair(percSkins, R, HARP_TR_M);
     if (skins && R.dynamicMesh) {
-      R.dynamicMesh('perc-hand-0', window.HandMesh.update(skins[0], S.handL), skin);
-      R.dynamicMesh('perc-hand-1', window.HandMesh.update(skins[1], S.handR), skin);
+      window.HandMesh.draw(R, 'perc-hand-0', skins[0], S.handL, skin);
+      window.HandMesh.draw(R, 'perc-hand-1', skins[1], S.handR, skin);
     }
     // Birch shafts with wound yarn or felt heads
     const head = isTimp ? MALLET.timpani.head : MALLET.marimba.head;

@@ -34,6 +34,6 @@ window.GuitarHandSkin=(()=>{
  function update(state,hand){
   return HandMesh.update(state,hand,conform);
  }
- function draw(R,hands,color){let pair=states.get(R);if(!pair){pair=[create(0),create(1)];states.set(R,pair);}for(let h=0;h<2;h++)R.dynamicMesh('guitar-hand-'+h,update(pair[h],hands[h]),color);}
+ function draw(R,hands,color){let pair=states.get(R);if(!pair){pair=[create(0),create(1)];states.set(R,pair);}for(let h=0;h<2;h++)HandMesh.draw(R,'guitar-hand-'+h,pair[h],hands[h],color,conform);}
  return {create,update,draw};
 })();

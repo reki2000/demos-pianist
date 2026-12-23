@@ -39,4 +39,6 @@ const groups=new Map();for(const n of P.notes){assert.equal(ViolinFingering.STRI
 let previous=null;for(const n of groups.values()){if(previous){assert.notEqual(n.bowId,previous.bowId,'Fast notes merged into long bow stroke');assert.notEqual(n.bow,previous.bow);}previous=n;}
 for(const n of P.notes){const S=ViolinMotion.at(P,n.t0);assert.equal(S.handL.model,'natural');assert(S.handL.fingers.every(f=>f.points.flat().every(Number.isFinite)));}
 assert.equal(ViolinMotion.NH.stats().solves,0);assert.equal(GuitarHands.stats().fits,0);
+// The search for a fingering never runs in the page: the ensembles' guitar parts ship theirs, too.
+loadDist(['ensemble-songs'],'instruments');for(const s of Object.values(ENSEMBLE_SONGS).flat())for(const p of s.parts)if(p.kind==='guitar'){const F=GUITAR_PLAN_CACHE['ensemble:'+s.id];assert(F,s.id+': run tools/precompute-guitar-plans.cjs');assert.deepEqual(F.assignments.map(a=>F.open[a.string]+a.fret),p.song.notes.map(n=>n[2]),s.id);}
 console.log(JSON.stringify({guitar:{unchangedSourceNotes:true,unchangedOtherPlans:5,sourceHints:Object.keys(song.fingeringHints).length,equivalentBarres,melody,thumb,validation},violin:{id:violin.id,notes:raw.length,bpm:120,duration:violin.duration,strokes:fp.stats.strokes,stats:fp.stats},runtimeFits:0},null,2));

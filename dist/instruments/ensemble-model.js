@@ -50,7 +50,7 @@ window.EnsembleEngine = (() => {
       R2 = {
         box: R.box, ball: R.ball, bone: R.bone, piece: R.piece, segment: R.segment,
         oriented: R.oriented, mesh: R.mesh, staticMesh: R.staticMesh,
-        dynamicMesh: R.dynamicMesh ? (k, d, c) => R.dynamicMesh(partId + ':' + k, d, c) : undefined,
+        dynamicMesh: R.dynamicMesh ? (k, d, c, i) => R.dynamicMesh(partId + ':' + k, d, c, i) : undefined, indexed: R.indexed, near: R.near,
         setFaceDetail: R.setFaceDetail,
         withTransform(inner, fn) {
           return R.withTransform(inner ? composeFrame(R2._seat, inner) : R2._seat, fn);
@@ -128,7 +128,7 @@ window.EnsembleEngine = (() => {
     const key = R.base || R, meshes = pianistHands.get(key) || [window.HandMesh.create(), window.HandMesh.create()]; pianistHands.set(key, meshes);
     [[S.armL, S.handL], [S.armR, S.handR]].forEach(([A, H], i) => {
       window.BowHand.sleeve(R, A, H, { suit: attire, skin, shirt: female ? attire : shirt });
-      if (R.dynamicMesh) R.dynamicMesh('pianist-hand-' + i, window.HandMesh.update(meshes[i], H), skin);
+      if (R.dynamicMesh) window.HandMesh.draw(R, 'pianist-hand-' + i, meshes[i], H, skin);
     });
   }
 
@@ -201,12 +201,14 @@ window.EnsembleEngine = (() => {
     return { U: rot([1, 0, 0]), V: rot([0, 1, 0]), W: rot([0, 0, 1]), O: [0, 0, 0] };
   }
 
+  // The search for a guitar fingering takes seconds; guitar-plans.js ships the results.
+  const fingered = (song, key) => { const F = window.GUITAR_PLAN_CACHE?.[key]; if (!song.fingering && F) song.fingering = F; return song; };
   function plan(kind, song) {
     const parts = song.parts.map(pt => {
       let partPlan = null;
       if (pt.kind === 'violin' || pt.kind === 'viola') partPlan = window.ViolinMotion.plan(pt.song);
       else if (pt.kind === 'cello') { window.CelloMotion.plan(pt.song); partPlan = pt.song; }
-      else if (pt.kind === 'guitar') partPlan = window.GuitarMotion.plan(pt.song);
+      else if (pt.kind === 'guitar') { fingered(pt.song, 'ensemble:' + song.id); partPlan = window.GuitarMotion.plan(pt.song); }
       else if (pt.kind === 'flute' || pt.kind === 'oboe') partPlan = window.WoodwindEngine.plan(pt.kind, pt.song);
       else if (pt.kind === 'clarinet' || pt.kind === 'trumpet') partPlan = window.BrassClarinetEngine.plan(pt.kind, pt.song);
       else if (pt.kind === 'horn') partPlan = window.HornEngine.plan(pt.song);
@@ -237,7 +239,7 @@ window.EnsembleEngine = (() => {
     if (!window.GUITAR_SONGS || !window.GuitarMotion || !window.GuitarHands) return guitarAtlas;
     const s = window.GUITAR_SONGS[0];
     if (!s) return guitarAtlas;
-    const P = window.GuitarMotion.plan(s);
+    const P = window.GuitarMotion.plan(fingered(s, s.id));
     for (let i = 0; i < 40; i++) {
       const p = window.GuitarMotion.pose(P, (s.duration * 0.85 * i) / 40 + 0.5);
       if (p?.hands?.[0] && p?.hands?.[1]) {

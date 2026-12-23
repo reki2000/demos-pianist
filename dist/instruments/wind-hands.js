@@ -69,8 +69,8 @@ window.WindHands = (() => {
       }
       const hL = S.armL ? { ...S.handL, armDir: unit(sub(S.armL.wrist, S.armL.elbow)) } : S.handL;
       const hR = S.armR ? { ...S.handR, armDir: unit(sub(S.armR.wrist, S.armR.elbow)) } : S.handR;
-      R.dynamicMesh(S.kind + '-hand-0', window.HandMesh.update(pair[0], hL), skin);
-      R.dynamicMesh(S.kind + '-hand-1', window.HandMesh.update(pair[1], hR), skin);
+      window.HandMesh.draw(R, S.kind + '-hand-0', pair[0], hL, skin);
+      window.HandMesh.draw(R, S.kind + '-hand-1', pair[1], hR, skin);
     };
   }
 

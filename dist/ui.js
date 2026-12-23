@@ -140,10 +140,11 @@ function renderSong() {
   $('scene').setAttribute('aria-label', '3D animation: ' + Rep.label(i.instrument) + ' playing ' + s.title);
   if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.composer, album: Rep.label(i.instrument) + (program ? ' · ' + program.name : '') });
 }
-let lastSecond = -1;
+let lastSecond = -1, lastThumb = -1;
 function renderTime() {
   const t = T(); if (!t?.song) return; const at = t.time(), sec = Math.floor(at);
-  if (document.activeElement !== $('seek') || !dragging) $('seek').value = at;
+  // Moving the slider costs a layout: five steps a second already move it by less than a pixel or two.
+  if ((document.activeElement !== $('seek') || !dragging) && (lastSecond < 0 || Math.abs(at - lastThumb) >= 0.2)) $('seek').value = lastThumb = at;
   if (sec !== lastSecond) { lastSecond = sec; setText('time', fmt(at)); $('seek').setAttribute('aria-valuetext', fmt(at) + ' of ' + fmt(t.song.duration)); try { navigator.mediaSession?.setPositionState?.({ duration: t.song.duration, position: Math.min(at, t.song.duration), playbackRate: settings.speed }); } catch { /* unsupported */ } }
 }
 let dragging = false;

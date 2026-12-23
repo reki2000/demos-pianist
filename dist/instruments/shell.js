@@ -161,10 +161,18 @@ function resolveCamera(t, dt, pose) {
 
 // ---- Frame ---------------------------------------------------------------
 const CAST = { guitar: 1, violin: 2, viola: 5, cello: 3, flute: 7, oboe: 0, clarinet: 4, bassoon: 9, saxophone: 6, trumpet: 10, horn: 11, trombone: 8, tuba: 12, harp: 13, bass: 14, percussion: 15, drums: 16 };
+// While the clock stands still (paused, or only the camera moves) one pose serves every frame.
+let still = { plan: null, t: -1, mode: '', pose: null };
+function poseAt(t) {
+  const mode = H.camera.mode === 'auto' ? 'auto' : '';
+  if (still.plan === plan && still.t === t && still.mode === mode) return still.pose;
+  const pose = active.id === 'cello' ? (mode ? window.CelloMotion.poseCached(song, t) : null) : isEnsemble(active) || active.trackPose !== false ? active.pose(plan, t) : null;
+  still = { plan, t, mode, pose }; return pose;
+}
 function frame(now, dt) {
   if (!active || !song) return false;
-  const t = transport.time(), R = H.renderer, tracks = active.trackPose !== false, ensemble = isEnsemble(active);
-  const cello = active.id === 'cello', pose = cello ? (H.camera.mode === 'auto' ? window.CelloMotion.poseCached(song, t) : null) : (ensemble || tracks ? active.pose(plan, t) : null);
+  const t = transport.time(), R = H.renderer, ensemble = isEnsemble(active);
+  const cello = active.id === 'cello', pose = poseAt(t);
   const cam = resolveCamera(t, dt, pose), canvas = H.$('scene');
   const sig = transport.playing ? '' : [active.id, song.id, t.toFixed(3), H.venue, H.camera.mode, H.camera.focus, canvas.clientWidth, canvas.clientHeight, ...cam.eye.map(v => v.toFixed(3)), ...cam.at.map(v => v.toFixed(3))].join();
   if (sig && sig === lastSig) return false;

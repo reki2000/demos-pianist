@@ -10,6 +10,7 @@
  *
  *   state = create()            storage of one hand
  *   update(state, hand, deform) -> interleaved [position, normal] triangles
+ *   draw(R, key, state, hand, color, deform)  the same surface, drawn with shared vertices
  * hand: { wrist, armDir?, fingers: [index, middle, ring, little].points[4],
  *         thumb: points[4] or { points }, pads?: [thumb, index...] where the skin
  *         ends if the last joint is the centre of the pad: its radius or a point }
@@ -36,7 +37,7 @@ window.HandMesh = (() => {
 
   // ---- Rest surface ---------------------------------------------------------
   function field() {
-    const caps = [], cap = (a, b, ra, rb = ra, k = 0.004) => { const d = sub(b, a); caps.push({ a, d, l: dot(d, d), ra, rb, k }); };
+    const caps = [], cap = (a, b, ra, rb = ra, k = 0.004) => { const d = sub(b, a); caps.push({ ax: a[0], ay: a[1], az: a[2], dx: d[0], dy: d[1], dz: d[2], l: dot(d, d), ra, rb: rb - ra, k }); };
     // The tip's centre line runs above the bone, so the pad meets what the bone's end touches.
     CHAINS.forEach((c, i) => {
       const r = FINGERS[i][3], end = unit(sub(c[3], c[2])), up = unit(sub([0, 0, 1], mul(end, end[2]))), tip = add(sub(c[3], mul(end, r * 0.74)), mul(up, r * 0.42));
@@ -58,9 +59,10 @@ window.HandMesh = (() => {
     return p => {
       let d = 1;
       for (const c of caps) {
-        const x = p[0] - c.a[0], y = p[1] - c.a[1], z = p[2] - c.a[2], t = clamp((x * c.d[0] + y * c.d[1] + z * c.d[2]) / c.l, 0, 1);
-        const e = Math.hypot(x - c.d[0] * t, y - c.d[1] * t, z - c.d[2] * t) - (c.ra + (c.rb - c.ra) * t), h = Math.max(0, c.k - Math.abs(d - e)) / c.k;
-        d = Math.min(d, e) - h * h * c.k * 0.25;
+        const x = p[0] - c.ax, y = p[1] - c.ay, z = p[2] - c.az, u = (x * c.dx + y * c.dy + z * c.dz) / c.l, t = u < 0 ? 0 : u > 1 ? 1 : u;
+        const ex = x - c.dx * t, ey = y - c.dy * t, ez = z - c.dz * t, e = Math.sqrt(ex * ex + ey * ey + ez * ez) - (c.ra + c.rb * t), gap = Math.abs(d - e);
+        if (e < d) d = e;
+        if (gap < c.k) { const h = (c.k - gap) / c.k; d -= h * h * c.k * 0.25; }
       }
       return d;
     };
@@ -160,35 +162,55 @@ window.HandMesh = (() => {
     P.forEach((p, i) => { for (let j = 0; j < INFLUENCES; j++) { const o = index[i * INFLUENCES + j] * 12, d = [p[0] - M[o + 3], p[1] - M[o + 7], p[2] - M[o + 11]]; for (let k = 0; k < 3; k++) local[(i * INFLUENCES + j) * 3 + k] = d[0] * M[o + k] + d[1] * M[o + 4 + k] + d[2] * M[o + 8 + k]; } });
     // Digit of each triangle (0-3 index to little finger, 4 thumb, 5 hand), for audits.
     const digits = new Uint8Array(tri.length / 3).map((_, t) => { const b = Math.min(...[0, 1, 2].map(k => index[tri[t * 3 + k] * INFLUENCES])); return b >= 17 ? 4 : b >= 5 ? (b - 5) / 3 | 0 : 5; });
-    return { digits, count: P.length, tri: new Uint16Array(tri), index, weight, local, lengths };
+    // Skinning reads bones and weights in one run per vertex; influences below 0.0001 move it by microns.
+    const start = new Uint16Array(P.length + 1), bone = [], share = [], at = [];
+    for (let i = 0; i < P.length; i++) {
+      let sum = 0; for (let j = 0; j < INFLUENCES; j++) if (weight[i * INFLUENCES + j] >= 1e-4) sum += weight[i * INFLUENCES + j];
+      for (let j = 0; j < INFLUENCES; j++) { const e = i * INFLUENCES + j; if (weight[e] < 1e-4) continue; bone.push(index[e] * 12); share.push(weight[e] / sum); at.push(local[e * 3], local[e * 3 + 1], local[e * 3 + 2]); }
+      start[i + 1] = bone.length;
+    }
+    return { digits, count: P.length, tri: new Uint16Array(tri), start, bone: new Uint8Array(bone), share: new Float64Array(share), at: new Float64Array(at), lengths };
   }
   function create() {
     model ||= build();
-    return { positions: new Float64Array(model.count * 3), normals: new Float64Array(model.count * 3), data: new Float32Array(model.tri.length * 6), matrices: new Float64Array(240), curl: 0, indices: model.tri, digits: model.digits };
+    return { positions: new Float64Array(model.count * 3), normals: new Float64Array(model.count * 3), data: new Float32Array(model.tri.length * 6), vertices: new Float32Array(model.count * 6), matrices: new Float64Array(240), curl: 0, indices: model.tri, digits: model.digits };
   }
-  function update(state, hand, deform) {
-    const { count, tri, index, weight, local, lengths } = model, p = state.positions, n = state.normals, M = state.matrices, chains = hand.fingers.map(f => f.points), thumb = hand.thumb.points || hand.thumb, roots = chains.map(c => c[0]);
+  // Fills state.positions and state.normals.
+  function skin(state, hand, deform) {
+    const { count, tri, start, bone, share, at, lengths } = model, p = state.positions, n = state.normals, M = state.matrices, chains = hand.fingers.map(f => f.points), thumb = hand.thumb.points || hand.thumb, roots = chains.map(c => c[0]);
     // Knuckles bulge towards the back of the hand and the tips lie on the side of the
     // palm (also when a finger only bends at its root): that fixes left or right.
     if (Math.abs(state.curl) < 0.05) { const Z = unit(cross(sub(roots[0], roots[3]), sub(mul(roots.reduce(add), 0.25), hand.wrist))); for (const c of chains) state.curl += dot(add(sub(add(c[1], c[2]), add(c[0], c[3])), sub(c[0], c[3])), Z); }
     const s = state.curl < 0 ? -1 : 1;
     pose(M, hand.wrist, hand.armDir, roots, chains, thumb, s, lengths, hand.pads);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0, e = 0, q = 0; i < count; i++) {
       let x = 0, y = 0, z = 0;
-      for (let j = 0; j < INFLUENCES; j++) { const e = i * INFLUENCES + j, w = weight[e], o = index[e] * 12, q = e * 3, a = local[q], b = local[q + 1], c = local[q + 2]; x += w * (M[o] * a + M[o + 1] * b + M[o + 2] * c + M[o + 3]); y += w * (M[o + 4] * a + M[o + 5] * b + M[o + 6] * c + M[o + 7]); z += w * (M[o + 8] * a + M[o + 9] * b + M[o + 10] * c + M[o + 11]); }
+      for (const end = start[i + 1]; e < end; e++, q += 3) { const w = share[e], o = bone[e], a = at[q], b = at[q + 1], c = at[q + 2]; x += w * (M[o] * a + M[o + 1] * b + M[o + 2] * c + M[o + 3]); y += w * (M[o + 4] * a + M[o + 5] * b + M[o + 6] * c + M[o + 7]); z += w * (M[o + 8] * a + M[o + 9] * b + M[o + 10] * c + M[o + 11]); }
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
     }
     if (deform) deform(p);
     n.fill(0);
     for (let i = 0; i < tri.length; i += 3) {
-      const a = tri[i] * 3, b = tri[i + 1] * 3, c = tri[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+      const a = tri[i] * 3, b = tri[i + 1] * 3, c = tri[i + 2] * 3, ax = p[a], ay = p[a + 1], az = p[a + 2], ux = p[b] - ax, uy = p[b + 1] - ay, uz = p[b + 2] - az, vx = p[c] - ax, vy = p[c + 1] - ay, vz = p[c + 2] - az;
       const x = s * (uy * vz - uz * vy), y = s * (uz * vx - ux * vz), z = s * (ux * vy - uy * vx);
       n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z;
     }
-    for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
-    const data = state.data;
+    for (let i = 0; i < n.length; i += 3) { const x = n[i], y = n[i + 1], z = n[i + 2], l = Math.sqrt(x * x + y * y + z * z) || 1; n[i] = x / l; n[i + 1] = y / l; n[i + 2] = z / l; }
+  }
+  function update(state, hand, deform) {
+    skin(state, hand, deform);
+    const { positions: p, normals: n, data } = state, { tri } = model;
     for (let i = 0; i < tri.length; i++) { const a = tri[i] * 3, o = i * 6; data[o] = p[a]; data[o + 1] = p[a + 1]; data[o + 2] = p[a + 2]; data[o + 3] = n[a]; data[o + 4] = n[a + 1]; data[o + 5] = n[a + 2]; }
     return data;
   }
-  return { create, update, REST: { CHAINS, THUMB, CARPAL, BONES }, get size() { model ||= build(); return { vertices: model.count, triangles: model.tri.length / 3 }; } };
+  // What the models call: skins the hand and hands it to the renderer, each vertex once if it can.
+  function draw(R, key, state, hand, color, deform) {
+    if (!R.indexed) return R.dynamicMesh(key, update(state, hand, deform), color);
+    if (R.near && !R.near(hand.wrist, 2)) return; // so far outside the picture that not even its shadow falls into it
+    skin(state, hand, deform);
+    const { positions: p, normals: n, vertices: v } = state;
+    for (let a = 0, o = 0; a < p.length; a += 3, o += 6) { v[o] = p[a]; v[o + 1] = p[a + 1]; v[o + 2] = p[a + 2]; v[o + 3] = n[a]; v[o + 4] = n[a + 1]; v[o + 5] = n[a + 2]; }
+    R.dynamicMesh(key, v, color, state.indices);
+  }
+  return { create, update, draw, REST: { CHAINS, THUMB, CARPAL, BONES }, get size() { model ||= build(); return { vertices: model.count, triangles: model.tri.length / 3 }; } };
 })();
