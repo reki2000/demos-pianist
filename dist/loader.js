@@ -31,6 +31,28 @@ window.Loader = (() => {
     fusion: [...one('sax'), ...DRUMS, ...many('string-heads', 'electric-model', 'keys-model', 'fusion-songs', 'fusion-audio'), ...ENSEMBLE],
     ensemble: [...VIOLIN, ...CELLO, ...GUITAR, ...WOODWIND, I('keys-model'), I('ensemble-songs'), ...ENSEMBLE],
   };
+  // The world collection (world.js): engine files by name, one song file per instrument.
+  const W = { lute: ['string-heads', 'electric-model', 'world-lute'], bowed: ['string-heads', 'electric-model', 'world-lute', 'world-bowed'], zither: ['string-heads', 'electric-model', 'world-lute', 'world-zither'], wind: ['world-wind'], keys: ['keys-model', 'world-keys'], struck: ['stick-hands', 'world-struck'] };
+  const world = (id, ...engines) => [...many('string-heads', 'bow-hand', 'wind-hands', 'wind-shapes', 'world-body', ...engines.flatMap(e => W[e]), 'world-songs/' + id), ...NEW, I('world-audio')];
+  for (const [engine, ids] of Object.entries({
+    lute: ['mandolin', 'ukulele', 'banjo', 'lute', 'oud', 'sitar', 'shamisen', 'pipa', 'balalaika'], zither: ['koto', 'guzheng', 'gayageum', 'kora'], bowed: ['gamba', 'erhu', 'morinkhuur'], keys: ['harpsichord', 'organ', 'celesta', 'accordion'],
+    wind: ['piccolo', 'recorder', 'tinwhistle', 'shakuhachi', 'bansuri', 'dizi', 'panflute', 'duduk', 'bagpipe', 'harmonica', 'didgeridoo', 'alphorn'], struck: ['vibraphone', 'steelpan', 'balafon', 'kalimba', 'dulcimer', 'taiko', 'djembe', 'tabla'],
+  })) for (const id of ids) GROUPS[id] = world(id, engine);
+  const BASS = HBP;
+  Object.assign(GROUPS, {
+    pianotrio: [...VIOLIN, ...CELLO, ...world('pianotrio', 'keys'), ...ENSEMBLE],
+    baroque: [...VIOLIN, ...world('baroque', 'wind', 'bowed', 'keys'), ...ENSEMBLE],
+    dixieland: [...BC, ...one('trombone'), ...one('tuba'), ...DRUMS, ...world('dixieland', 'lute'), ...ENSEMBLE],
+    tango: [...VIOLIN, ...BASS, ...world('tango', 'keys'), ...ENSEMBLE],
+    klezmer: [...VIOLIN, ...BC, ...BASS, ...world('klezmer', 'keys', 'struck'), ...ENSEMBLE],
+    bluegrass: [...VIOLIN, ...BASS, ...world('bluegrass', 'lute'), ...ENSEMBLE],
+    celtic: [...VIOLIN, ...world('celtic', 'wind', 'keys', 'lute'), ...ENSEMBLE],
+    andean: [...world('andean', 'wind', 'lute'), ...ENSEMBLE],
+    sankyoku: [...world('sankyoku', 'wind', 'lute', 'zither'), ...ENSEMBLE],
+    silkbamboo: [...world('silkbamboo', 'wind', 'lute', 'bowed', 'zither'), ...ENSEMBLE],
+    hindustani: [...world('hindustani', 'lute', 'wind', 'struck'), ...ENSEMBLE],
+    westafrican: [...world('westafrican', 'zither', 'struck'), ...ENSEMBLE],
+  });
   for (const id in GROUPS) GROUPS[id] = [...new Set(GROUPS[id])];
   const files = new Map(), groups = new Map();
   function script(src) {

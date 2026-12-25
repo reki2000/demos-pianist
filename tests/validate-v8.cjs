@@ -34,7 +34,8 @@ for(const instName of ['SAX_INSTRUMENT','DRUMS_INSTRUMENT','JAZZ_QUARTET_INSTRUM
 // and every instrument (the piano included) plays its synthesized voice.
 const manifest=c.PIANO_AUDIO_MANIFEST;
 assert.equal(c.PIANO_AUDIO_DATA,undefined,'no embedded recordings');
-assert.equal(c.SAMPLE_BANK_DISABLED,true);assert(!/\.mp3["']/.test(html),'no mp3 reference');
+assert.equal(c.SAMPLE_BANK_DISABLED,true);assert(!/data:audio|(?:src|href)=["'][^"']*\.(?:mp3|ogg|m4a)/.test(html),'no recording embedded or linked'); // the sample catalogue only names files
+
 assert(order.get('sample-bank-offline')<order.get('sample-bank.js'));
 const hashes=JSON.parse(fs.readFileSync(inRepo('tests/piano-performance-hashes.json')));
 for(const song of c.SONGS){assert.equal(crypto.createHash('sha256').update(JSON.stringify(song.notes)).digest('hex'),hashes[song.id].notes);for(const n of song.notes)for(const p of c.PianoAudio.notePlan(n))assert(manifest.assets[p.id]);}

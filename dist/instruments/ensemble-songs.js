@@ -69,10 +69,10 @@ window.ENSEMBLE_SONGS = Object.assign(window.ENSEMBLE_SONGS || {}, (() => {
     vn2a:  { x:  0.55, z:  0.48, yaw: -0.12, scale: 0.94, female: true,  gown: [.048, .068, .098] },
     vn2b:  { x: -0.20, z:  0.55, yaw:  0.04, scale: 1.00, female: false },
     vc1:   { x: -1.18, z: -0.18, yaw:  0.30, scale: 0.94, female: true,  gown: [.062, .045, .098] },
-    vc2:   { x: -1.90, z: -0.52, yaw:  0.42, scale: 1.00, female: false },
-    guitar:{ x: -0.32, z: -0.45, yaw:  0.14, scale: 1.00, female: false },
-    flute: { x:  0.48, z:  1.32, yaw: -0.08, scale: 0.94, female: true,  gown: [.052, .058, .105] },
-    oboe:  { x: -0.45, z:  1.32, yaw:  0.08, scale: 1.00, female: false },
+    vc2:   { x: -2.06, z: -0.62, yaw:  0.42, scale: 1.00, female: false },
+    guitar:{ x: -0.32, z: -0.62, yaw:  0.14, scale: 1.00, female: false },
+    flute: { x:  0.52, z:  1.56, yaw: -0.08, scale: 0.94, female: true,  gown: [.052, .058, .105] },
+    oboe:  { x: -0.45, z:  1.56, yaw:  0.08, scale: 1.00, female: false },
     piano: { x:  2.05, z:  1.52, yaw: -0.55, scale: 0.94, female: true,  gown: [.115, .042, .055] },
   };
 

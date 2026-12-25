@@ -53,6 +53,7 @@
   // Which catalog kind sounds this note (null: no recording for it).
   function kindFor(kind, midi) {
     if (kind === 'drums') kind = 'drums:' + midi;
+    else if ((kind === 'djembe' || kind === 'taiko') && kinds()[kind + ':' + midi]) kind += ':' + midi; // one stroke, not one pitch
     return kinds()[kind] ? kind : null;
   }
 

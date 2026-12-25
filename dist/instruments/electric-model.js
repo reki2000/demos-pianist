@@ -113,7 +113,7 @@ window.ElectricEngine = (() => {
   const BOARD = -0.0035, TOP = -0.014, BACK = -0.056, NECK_BACK = -0.0265;
 
   function frameOf(spec) {
-    const a = spec.angle * Math.PI / 180, A = unit([Math.cos(a), Math.sin(a), -0.07]), n0 = [0, 0.14, -1], N = unit(sub(n0, mul(A, dot(n0, A)))), B = unit(cross(A, N)), O = spec.origin;
+    const a = spec.angle * Math.PI / 180, A = unit([Math.cos(a), Math.sin(a), spec.lean ?? -0.07]), n0 = [0, 0.14, -1], N = unit(sub(n0, mul(A, dot(n0, A)))), B = unit(cross(A, N)), O = spec.origin;
     const point = (d, b, n) => [O[0] + A[0] * d + B[0] * b + N[0] * n, O[1] + A[1] * d + B[1] * b + N[1] * n, O[2] + A[2] * d + B[2] * b + N[2] * n];
     return { A, B, N, O, point, F: { U: A, V: B, W: N, O } };
   }
@@ -127,7 +127,7 @@ window.ElectricEngine = (() => {
 
   // ---- Fretting planner -----------------------------------------------------
   // Fret under each finger at position p: one finger per fret, except 1-2-4 low on the bass.
-  const reach = (kind, p) => (kind === 'ebass' ? (p < 5 ? 2 : 3) : 4); // a guitar chord may stretch one fret
+  const reach = (kind, p) => SPEC[kind].reach || (kind === 'ebass' ? (p < 5 ? 2 : 3) : 4); // a guitar chord may stretch one fret
   const fingerFret = (kind, p, i) => p + (kind === 'ebass' && p < 5 ? [0, 1, 1.6, 2][i] : i);
   const fingerFor = (kind, p, f) => (kind === 'ebass' && p < 5 ? [0, 1, 3][f - p] : Math.min(3, f - p));
   function voicing(spec, kind, pitches, p) {
@@ -148,7 +148,7 @@ window.ElectricEngine = (() => {
       }
       for (let s = 0; s < spec.open.length; s++) {
         const f = pitches[k] - spec.open[s];
-        if (used.has(s) || f < 0 || f > spec.frets || (f > 0 && (f < p || f > p + span))) continue;
+        if (used.has(s) || f < 0 || f > spec.frets || (f > 0 && spec.openOnly?.includes(s)) || (f > 0 && (f < p || f > p + span))) continue;
         used.add(s); pick.push({ s, f });
         assign(k + 1, cost + (f === 0 ? 0.35 : 0.02 * Math.abs(f - p - 1) + (f - p > 3 ? 0.4 : 0)));
         pick.pop(); used.delete(s);
@@ -166,8 +166,8 @@ window.ElectricEngine = (() => {
     return out;
   }
   function plan(kind, song) {
-    const spec = SPEC[kind], events = onsets(song.notes), P = 19, cache = new Map();
-    const home = kind === 'ebass' ? p => 0.03 * p : p => 0.03 * Math.abs(p - 7);
+    const spec = SPEC[kind], events = onsets(song.notes), P = Math.min(spec.top || 19, spec.frets - 3), cache = new Map();
+    const home = kind === 'ebass' || spec.low ? p => 0.03 * p : p => 0.03 * Math.abs(p - 7);
     let cost = new Float64Array(P + 1);
     const back = [], picks = [];
     events.forEach((e, k) => {
@@ -209,6 +209,11 @@ window.ElectricEngine = (() => {
       e.first = e.dir > 0 ? low : high; e.last = e.dir > 0 ? high : low;
       e.sweep = Math.min(0.035, (high - low) * 0.011, next ? (next.t - e.t) * 0.3 : 1);
     });
+    // A finger does not hold a fret, or reach for the next one, while the hand is far from it.
+    events.forEach((e, k) => {
+      const next = events[k + 1]; if (!next || Math.abs(next.p - e.p) < 2) return;
+      e.until = Math.max(e.t + 0.01, Math.min(e.until, next.t - next.shift * 0.85)); next.lead = Math.min(next.lead, next.shift * 0.40);
+    });
     const G = frameOf(spec);
     return { kind, spec, G, events, slapped: events.some(e => e.tone), meshes: null };
   }
@@ -246,28 +251,33 @@ window.ElectricEngine = (() => {
     const low = Math.floor(p + 1e-6), frac = p - low;
     const fretD = f => fretAt(spec, f) + Math.min(0.012, (fretAt(spec, f - 1) - fretAt(spec, f)) * 0.34);
     const fretOf = i => fingerFret(kind, low, i) * (1 - frac) + fingerFret(kind, low + 1, i) * frac;
+    // Hand: knuckles under the neck and clear of it, palm facing it, index nearest the nut. From
+    // there the fingers curl over the edge without the knuckles bending back.
+    const centre = (fretD(fretOf(0)) + fretD(fretOf(3))) / 2;
+    // Where the neck has run into the body the hand comes over the edge instead.
+    const over = spec.over ? smooth((spec.body.at(-1)[0] + 0.055 - centre) / 0.06) : 0;
+    const Y = unit(add(mul(G.B, 0.80 + 0.17 * over), mul(G.N, 0.60 - 0.50 * over))), Z = ortho(G.N, Y);
+    const sb = stringB(spec, clamp(s, 0, spec.open.length - 1), centre);
+    const knuckle = G.point(centre, -0.056 + sb * 0.45, 0.007 + 0.036 * over);
+    const wrist = add(knuckle, mul(Y, -0.070));
+    // Idle fingers keep the round shape of the hand, near their frets.
+    const X = mul(cross(Y, Z), -1), idle = [0, 1, 2, 3].map(i => { const q = add(ROOT[i], [0, [0.050, 0.052, 0.050, 0.043][i], -0.034]); return add(add(add(wrist, mul(X, q[0])), mul(Y, q[1])), mul(Z, q[2])); });
     const contacts = [];
     const targets = [0, 1, 2, 3].map(i => {
       const d = fretD(fretOf(i)), hover = G.point(d, stringB(spec, clamp(s, 0, spec.open.length - 1), d) - 0.002, 0.012);
       const h = held[i];
-      if (!h || press[i] <= 0) return hover;
+      if (!h || press[i] <= 0) return lerp(hover, idle[i], 0.65);
       const c = stop(spec, h.n.s, h.n.f);
       // Vibrato on long notes, along the string.
       const age = t - h.e.t;
       if (h.e.end - h.e.t > 0.5 && h.e.notes.length === 1 && age > 0.18) c[0] += 0.0016 * Math.sin(2 * Math.PI * 5.6 * age) * smooth((age - 0.18) / 0.2);
       const contact = G.point(c[0], c[1], c[2]);
       if (press[i] > 0.999) contacts.push({ finger: i, string: h.n.s, fret: h.n.f, point: contact });
-      return lerp(hover, contact, press[i]);
+      return lerp(lerp(hover, idle[i], 0.65), contact, press[i]);
     });
-    // Hand: knuckles just under the neck, palm facing it, index nearest the nut.
-    const centre = (fretD(fretOf(0)) + fretD(fretOf(3))) / 2;
-    const Y = unit(add(mul(G.B, 0.86), mul(G.N, 0.46))), Z = ortho(unit(add(mul(G.N, 0.90), mul(G.B, -0.35))), Y);
-    const sb = stringB(spec, clamp(s, 0, spec.open.length - 1), centre);
-    const knuckle = G.point(centre, -0.043 + sb * 0.35, 0.004);
-    const wrist = add(knuckle, mul(Y, -0.070));
-    const thumbD = fretD(p + 0.7), thumbTarget = G.point(thumbD + 0.012, -0.010, NECK_BACK - 0.001);
+    const thumbD = fretD(p + 0.7), thumbTarget = lerp(G.point(thumbD + 0.012, -0.010, spec.neckDepth ? -spec.neckDepth - 0.010 : NECK_BACK - 0.001), G.point(centre + 0.030, -0.052, 0.004), over);
     const thumbHint = add(mul(G.B, -0.8), mul(G.N, -0.4));
-    let hand = buildHand(-1, wrist, Y, Z, targets, thumbTarget, thumbHint);
+    let hand = buildHand(-1, wrist, Y, Z, targets, thumbTarget, thumbHint), lifted = 0;
     // A stretched chord: the hand gives way until the stopping fingers arrive.
     for (let it = 0; it < 6; it++) {
       let shift = [0, 0, 0], worst = 0;
@@ -276,16 +286,18 @@ window.ElectricEngine = (() => {
         if (d > worst) worst = d;
         shift = add(shift, mul(miss, press[i] * 0.7));
       });
-      if (worst < 0.001) break;
+      const lift = Math.min(0.030 - lifted, window.WindHands.backBend(hand.fingers, Z)); lifted += lift; shift = add(shift, mul(Z, lift)); // no knuckle bends back
+      if (worst < 0.001 && lift < 0.0005) break;
       hand = buildHand(-1, add(hand.wrist, shift), Y, Z, targets, thumbTarget, thumbHint);
     }
     return { hand, contacts, position: p };
   }
 
+  const PICK_D = 0.108, pickD = spec => spec.pickD || PICK_D;
   // Keyframed pick: [time, b across the strings, lift].
   function pickAt(P, t) {
     const { spec, events } = P, k = indexAt(events, t), e = events[Math.max(0, k)], next = events[k + 1];
-    const sb = s => stringB(spec, s, 0.11), swing = 0.008;
+    const sb = s => stringB(spec, s, pickD(spec)), swing = 0.008;
     const startOf = x => [sb(x.first) + x.dir * swing, 0.004], endOf = x => [sb(x.last) - x.dir * swing, 0.003];
     if (next) {
       const lead = Math.min(0.06, (next.t - e.t) * 0.4);
@@ -305,9 +317,9 @@ window.ElectricEngine = (() => {
   // The pick sits between the pad of the thumb and the side of the curled index finger, its point
   // towards the strings. The forearm comes over the top of the body with the hand angled to the
   // neck; the wrist follows the strings slowly and the strokes come from turning it.
-  const PICK_D = 0.108, PINCH = [.050, .085, -.031];
+  const PINCH = [.050, .085, -.031];
   function pickHand(P, t) {
-    const { G } = P, [b, lift] = pickAt(P, t);
+    const { G } = P, PICK_D = pickD(P.spec), [b, lift] = pickAt(P, t);
     let slow = 0; for (let i = -4; i <= 4; i++) slow += pickAt(P, t + i * 0.03)[0] * (5 - Math.abs(i)) / 25;
     const tip = G.point(PICK_D, b, lift), grip = G.point(PICK_D, b + 0.001, lift + 0.0145);
     let Y = unit(add(add(mul(G.B, -0.72), mul(G.A, 0.62)), mul(G.N, -0.10))), Z = ortho(unit(add(G.N, mul(G.B, 0.16))), Y), X = cross(Y, Z);
@@ -365,11 +377,11 @@ window.ElectricEngine = (() => {
     const D = 0.092, sOf = x => (x.notes[0] ? x.notes[0].s : 1), sb = s => stringB(spec, s, D);
     let drop = sb(sOf(e));
     if (next) { const move = Math.min(0.16, (next.t - e.t) * 0.7); if (t > next.t - move) drop += (sb(sOf(next)) - drop) * smooth((t - next.t + move) / move); }
-    const Y = unit(add(add(mul(G.B, -0.86), mul(G.A, -0.34)), mul(G.N, -0.20))), Z = ortho(G.N, Y), X = cross(Y, Z);
+    const Y = unit(add(add(mul(G.B, -0.86), mul(G.A, -0.34)), mul(G.N, -0.06))), Z = ortho(G.N, Y), X = cross(Y, Z);
     const anchor = G.point(0.140, 0.052, -0.002);
     // The thumb stays on the pickup; the wrist sinks as the higher strings are played.
     const down = (sb(0) - drop) * 0.45;
-    const wrist = add(add(add(add(anchor, mul(X, -0.066)), mul(Y, -0.062)), mul(Z, 0.028)), mul(G.B, -down));
+    const wrist = add(add(add(add(anchor, mul(X, -0.066)), mul(Y, -0.064)), mul(Z, 0.034)), mul(G.B, -down));
     const contacts = [];
     const targets = [0, 1].map(finger => {
       // Where this finger last played and where it plays next.
@@ -391,22 +403,24 @@ window.ElectricEngine = (() => {
       return target;
     });
     const hp = p => add(add(add(wrist, mul(X, p[0])), mul(Y, p[1])), mul(Z, p[2]));
-    const hand = buildHand(1, wrist, Y, Z, [...targets, hp([-0.012, 0.118, -0.046]), hp([-0.030, 0.106, -0.042])], anchor);
+    const tips = [...targets, hp([-0.012, 0.118, -0.046]), hp([-0.030, 0.106, -0.042])];
+    let hand = buildHand(1, wrist, Y, Z, tips, anchor);
+    for (let it = 0, up = 0; it < 4; it++) { const lift = WH.backBend(hand.fingers, Z); if (lift < 0.0004 || (up += lift) > 0.025) break; hand = buildHand(1, add(hand.wrist, mul(Z, lift)), Y, Z, tips, anchor); }
     return { hand, contacts };
   }
 
   const SHOULDER_L = [0.180, 1.39, -0.015], SHOULDER_R = [-0.180, 1.39, -0.015];
   function stateAt(P, t, groove = { dip: 0, nod: 0, yaw: 0, sway: 0 }) {
-    const tc = Number.isFinite(t) ? t : 0, left = fretHand(P, tc), right = P.kind !== 'ebass' ? pickHand(P, tc) : P.slapped ? slapHand(P, tc) : pluckHand(P, tc);
-    const armL = solveArm(SHOULDER_L, left.hand.wrist, [0.35, -1.0, 0.10]);
-    const armR = solveArm(SHOULDER_R, right.hand.wrist, [-1.0, -0.10, -0.25]);
+    const tc = Number.isFinite(t) ? t : 0, left = fretHand(P, tc), right = P.spec.right ? P.spec.right(P, tc) : P.kind !== 'ebass' ? pickHand(P, tc) : P.slapped ? slapHand(P, tc) : pluckHand(P, tc);
+    const armL = solveArm(SHOULDER_L, left.hand.wrist, P.spec.elbowL || [0.35, -1.0, 0.10]);
+    const armR = solveArm(SHOULDER_R, right.hand.wrist, P.spec.elbowR || [-1.0, 0.20, -0.55]);
     // Eyes go to the neck unless someone starts a solo.
     const look = Math.min(1, Math.abs(groove.yaw) * 1.6);
     const head = { pos: [groove.sway * 0.008, 1.590, -0.016 - groove.nod * 0.10], pitch: 0.10 + groove.nod + 0.10 * (1 - look), yaw: Math.PI + groove.yaw + (1 - look) * 0.30, roll: groove.sway * 0.03 };
     const events = P.events, k = indexAt(events, tc), e = events[k];
     return {
       kind: P.kind, time: tc, plan: P, head, dip: groove.dip,
-      handL: left.hand, handR: right.hand, armL, armR, pick: right.pick, contacts: [...left.contacts, ...right.contacts], position: left.position,
+      handL: left.hand, handR: right.hand, armL, armR, pick: right.pick, bow: right.bow, contacts: [...left.contacts, ...right.contacts], position: left.position,
       sounding: e && tc < e.end ? e.notes : [],
       expression: { breath: 0, energy: 0, frame: { U: [1, 0, 0], V: [0, 1, 0], W: [0, 0, 1], O: [0, -groove.dip, 0] } },
       cameraSubjects: { left: left.hand.wrist, right: right.hand.wrist, hands: lerp(left.hand.wrist, right.hand.wrist, 0.5), neck: P.G.point(P.spec.scale * 0.6, 0, 0) },
@@ -499,7 +513,7 @@ window.ElectricEngine = (() => {
     }
     for (let i = 0; i < 3; i++) R.oriented('sphere', point(-.012 + i * .034, -.112 - i * .006, TOP + .008), [.011, .011, .009], chrome, 0.85, A, B, N);
     // Strap: upper horn, over the left shoulder, down the back to the end pin.
-    const path = [point(bass ? .345 : .292, .146, TOP - .02), [0.185, 1.33, -0.135], [0.140, 1.440, -0.030], [0.060, 1.34, 0.130], [-0.140, 1.12, 0.125], [-0.235, 0.98, 0.010], point(bass ? -.098 : -.083, 0, BACK + .02)];
+    const path = window.Figure.strapPath(point(bass ? .345 : .292, .146, TOP - .02), point(bass ? -.098 : -.083, 0, BACK + .02), .194, .132);
     for (let i = 0; i + 1 < path.length; i++) ribbon(R, path[i], path[i + 1], .046, .005, strap);
     for (const end of [path[0], path.at(-1)]) R.ball(end, [.009, .009, .009], chrome, 0.9);
     // Cable from the jack to the floor behind the player.
@@ -523,5 +537,5 @@ window.ElectricEngine = (() => {
   function draw(R, S, opts) {
     return WH.drawPlayer(R, S, opts, { female: false, gown: [0.048, 0.050, 0.062], ebony, hands: drawHands, instrument: drawInstrument });
   }
-  return { SPEC, PICK_D, SLAP_D, POP_D, plan, stateAt, draw, stop, fretAt, stringB };
+  return { SPEC, PICK_D, SLAP_D, POP_D, plan, stateAt, draw, stop, fretAt, stringB, pickAt, frameOf, buildHand, ortho, extrude, indexAt };
 })();

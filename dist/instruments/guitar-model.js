@@ -168,8 +168,8 @@ function drawPerformer(R, pose, t) {
   const hf = headFrame(pose), hp = hf.point;
   if (expr) {
     const T = expr.torso, br = 1 + T.breath * 0.012;
-    R.piece('torso', [0, 0.77, 0.04], [.192, .165, .135], suit);
-    R.piece('jacket', T.pos, [.225 * br, .295, .152 * br], suit, T.pitch, T.yaw, T.roll);
+    R.piece('torso', [0, 0.77, 0.10], [.170, .165, .100], suit);
+    window.Figure.coat(R, add(T.pos, [0, 0, 0.035]), [.212 * br, .295, .136 * br], suit, T.pitch - 0.11, T.yaw, T.roll, { shirt });
     window.Figure.neck(R, add(T.neckBase, [0, 0, 0.034]), { pos: hf.centre, pitch: hf.rx, yaw: hf.ry, roll: hf.rz }, { attire: suit, shirt, skin });
   } else {
     R.piece('jacket', [0, 1.165, 0.03], [.205, .295, .148], suit, lean, 0, sway);

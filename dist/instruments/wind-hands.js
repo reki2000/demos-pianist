@@ -18,6 +18,12 @@ window.WindHands = (() => {
   // Wind/harp hands curl PIP q, DIP 1.67q over 0..2 rad.
   const resultant = (L, q) => K.resultant(L, q, 1.67);
   const solveFinger = (base, target, L, hint, iterations = 18) => K.finger(base, target, L, hint, { ratio: 1.67, qmax: 2.0, iterations, fallback: [0, 1, 0] });
+  /* How far a hand should rise out of its palm (metres along Z) so that no finger bends back at the
+   * knuckle: the first bone of the worst one is brought down to `free` radians over the back of the hand. */
+  function backBend(fingers, Z, free = .10) {
+    let up = 0; for (const f of fingers) { const [a, b] = f.points, v = sub(b, a); up = Math.max(up, Math.asin(clamp(dot(v, Z) / Math.hypot(...v), -1, 1)) - free); }
+    return up * .034;
+  }
   const solveArm = (S, W, hint, [L1, L2] = ARM_LEN, min = 0.04, slack = 1e-5) => K.arm(S, W, L1, L2, hint, { min, slack });
 
   // ---- Shared concert-player figure (flute, oboe, clarinet, trumpet; head also harp/bass/percussion) ----
@@ -80,44 +86,46 @@ window.WindHands = (() => {
     const attire = o?.top || (female ? gown : suit);
     const hairCol = female ? hairF : hairC;
     const br = 1 + S.expression.breath * 0.012;
-    R.piece('torso', [0, 0.95, 0.010], [female ? .122 : .134, .102, female ? .092 : .100], attire);
-    R.piece('jacket', [0, 1.18, 0.012], [(female ? .166 : .194) * br, .254, (female ? .114 : .132) * br], attire, -0.02, 0, 0);
+    const style = o?.style || (o?.top ? (o.open ? 'open' : 'shirt') : female ? 'gown' : 'suit'), under = o?.open || shirt, tucked = style === 'vest' || style === 'shirt';
+    R.piece('torso', [0, tucked ? 1.01 : 0.95, 0.010], [female ? .122 : .134, tucked ? .055 : .102, female ? .092 : .100], attire);
+    window.Figure.coat(R, [0, 1.18, 0.012], [(female ? .166 : .194) * br, .254, (female ? .114 : .132) * br], attire, -0.02, 0, 0, { style, shirt: under, tie: o?.tie, accent: o?.accent, trim: o?.trim });
+    const arms = window.Figure.sleeves({ style, shirt: under }) || attire, wide = ['kimono', 'hanbok', 'happi', 'tunic'].includes(style);
     // Clavicle-to-shoulder bridge so shoulders connect smoothly to the bodice/jacket
-    R.segment([0.082, 1.375, 0.002], S.armL.shoulder, 0.045, attire, 'bodyLimb');
-    R.segment([-0.082, 1.375, 0.002], S.armR.shoulder, 0.045, attire, 'bodyLimb');
+    R.segment([0.082, 1.375, 0.002], S.armL.shoulder, 0.045, arms, 'bodyLimb');
+    R.segment([-0.082, 1.375, 0.002], S.armR.shoulder, 0.045, arms, 'bodyLimb');
     // Neck + white dress-shirt collar (or optional pearl necklace with a concert gown)
     const H = S.head;
-    window.Figure.neck(R, [0, 1.430, 0.034], H, { female, attire, shirt: o?.top ? o.open : shirt, skin });
-    if (o?.open) R.piece('jacket', [0, 1.23, -0.108], [.036, .17, .012], o.open, -0.06, 0, 0);
+    window.Figure.neck(R, [0, 1.430, 0.034], H, { female, attire: arms, shirt: o?.top ? under === shirt && !o.open ? attire : under : shirt, skin, style });
     if (female && c.necklace && !o?.top) for (let i = -3; i <= 3; i++) {
       const a = i * 0.28;
       R.ball([Math.sin(a) * 0.058, 1.424 - Math.cos(a) * 0.012, -0.056 * Math.cos(a)], [.0048, .0048, .0048], pearl, 0.6);
     }
     drawHead(R, H, female, hairCol, { effort: S.expression?.energy, blow: c.blow });
     // Arms (continuous wrist bridge meets inside cuff)
-    drawArm(R, S.armL, S.handL, { suit: attire, skin, shirt: female || o?.top ? attire : shirt });
-    drawArm(R, S.armR, S.handR, { suit: attire, skin, shirt: female || o?.top ? attire : shirt });
+    drawArm(R, S.armL, S.handL, { suit: arms, skin, shirt: female || o?.top ? arms : shirt, wide });
+    drawArm(R, S.armR, S.handR, { suit: arms, skin, shirt: female || o?.top ? arms : shirt, wide });
     c.hands(R, S, female);
     c.instrument(R, S);
   }
 
   // Full standing player. c: { female, gown } defaults (overridable by opts), ebony shoe colour,
-  // necklace / roll / ears flags, hands (from handDrawer) and instrument(R, S).
+  // necklace / roll / ears flags, hands (from handDrawer), instrument(R, S) and lower(R, dress).
   function drawPlayer(R, S, opts, c) {
     const female = opts?.female !== undefined ? !!opts.female : c.female;
     const gown = opts?.gown || c.gown;
     const trousers = opts?.trousers, dip = S.dip || 0;
-    if (female && !trousers) {
+    if (c.lower) c.lower(R, { ...opts, female, gown, trousers, ebony: c.ebony }); // seated players bring their own legs (world-body.js)
+    else if (female && !trousers) {
       // One long skirt from the floor to the waist; its top (.52 of rx) meets the bodice.
       R.piece('skirt', [0, 0.515, 0.008], [.235, .515, .185], gown);
       for (const s of [-1, 1]) R.piece('shoe', [s * 0.085, 0.032, -0.105], [.046, .032, .120], c.ebony, 0, Math.PI, 0);
     } else {
-      window.Figure.standing(R, p => p, trousers || suit, c.ebony, { dip, female });
+      window.Figure.standing(R, p => p, trousers || suit, opts?.shoe || c.ebony, { dip, female, dress: { ...opts, coat: opts?.top || (female ? gown : suit), style: opts?.style || (opts?.top ? (opts.open ? 'open' : 'shirt') : 'suit') } });
     }
     const upper = () => drawUpperBody(R, S, female, gown, c, opts);
     if (S.expression && R.withTransform) return R.withTransform(S.expression.frame, upper);
     return upper();
   }
 
-  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, solveArm, skin, skinLight, suit, shirt, hairC, hairF, pearl, headPoint, embouchure, HEAD_F, HEAD_M, drawHead, drawArm, handDrawer, drawPlayer };
+  return { clamp, smooth, add, sub, mul, dot, cross, unit, rotAxis, FINGER_LEN, THUMB_LEN, FINGER_RADII, FINGER_RADII_F, THUMB_RADII, THUMB_RADII_F, ROOT, ARM_LEN, resultant, solveFinger, backBend, solveArm, skin, skinLight, suit, shirt, hairC, hairF, pearl, headPoint, embouchure, HEAD_F, HEAD_M, drawHead, drawArm, handDrawer, drawPlayer };
 })();

@@ -88,14 +88,15 @@ window.BrassClarinetEngine = (() => {
     }
 
     let handL, handR;
+    const inF = v => unit(add(mul(F.U, v[0]), add(mul(F.F, v[1]), mul(F.N, v[2]))));
     if (P.kind === 'trumpet') {
       // Left hand grips valve casing from +L; Right hand fingers 1-3 sit atop pistons 1-3
       const buildH = isRight => {
-        const wrist = isRight ? F.pt(0.248, -0.098, 0.036) : F.pt(0.194, 0.072, -0.052);
+        const wrist = isRight ? F.pt(0.2619, -0.0998, -0.0019) : F.pt(0.2187, 0.0800, -0.0882);
         const Y = isRight
-          ? unit(add(mul(F.F, 0.80), mul(F.N, 0.60)))
-          : unit(add(mul(F.U, 0.68), add(mul(F.F, -0.60), mul(F.N, 0.42))));
-        const X = isRight ? mul(F.U, -1) : unit(sub(F.N, mul(Y, dot(F.N, Y))));
+          ? inF([-0.0125, 0.5985, 0.8010])
+          : inF([0.7507, -0.3854, 0.5366]);
+        const X0 = isRight ? inF([-0.9885, -0.1280, 0.0803]) : inF([-0.4631, 0.2724, 0.8434]), X = unit(sub(X0, mul(Y, dot(X0, Y))));
         let Z = unit(cross(X, Y));
         if (!isRight && dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
         if (isRight && dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
@@ -103,9 +104,9 @@ window.BrassClarinetEngine = (() => {
         const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
         const targets = isRight
           ? [F.pt(0.215, 0, 0.0728 - keys.v1 * 0.014), F.pt(0.242, 0, 0.0728 - keys.v2 * 0.014), F.pt(0.269, 0, 0.0728 - keys.v3 * 0.014), F.pt(0.296, 0.000, 0.068)]
-          : [F.pt(0.280, 0.004, -0.009), F.pt(0.2798, 0.002, -0.026), F.pt(0.2795, 0.003, -0.041), F.pt(0.278, 0.007, -0.052)];
-        const thTgt = isRight ? F.pt(0.205, -0.0155, 0.022) : F.pt(0.215, 0.017, 0.016);
-        const thumbHint = isRight ? add(mul(F.N, -0.7), mul(F.F, -0.7)) : add(mul(Z, 0.6), mul(F.N, 0.8));
+          : [F.pt(0.2578, 0.0104, -0.0036), F.pt(0.2846, 0.0003, -0.0129), F.pt(0.2861, 0.0107, -0.0500), F.pt(0.2765, 0.0063, -0.0664)];
+        const thTgt = isRight ? F.pt(0.205, -0.0155, 0.022) : F.pt(0.2162, 0.0166, -0.0034);
+        const thumbHint = isRight ? add(mul(Z, 0.60), mul(X, 0.80)) : add(mul(Z, 0.60), mul(X, 0.80));
         const fingers = targets.map((pt, i) => ({ ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z), radii: FINGER_RADII[i] }));
         const th = solveFinger(hpt(ROOT[4]), thTgt, THUMB_LEN, thumbHint);
         return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: th.points, thumbInfo: th };
@@ -115,9 +116,9 @@ window.BrassClarinetEngine = (() => {
       const K = CLARINET_KEYS;
       const keyPt = (spec, p) => F.pt(spec[0], spec[1], spec[2] + (1 - p) * 0.011 - p * 0.0025 + 0.0023);
       const buildH = isRight => {
-        const wrist = isRight ? F.pt(0.432, -0.096, -0.026) : F.pt(0.258, 0.094, -0.030);
-        const X = mul(F.U, -1);
-        const Y = unit(add(mul(F.F, isRight ? 0.76 : -0.76), mul(F.N, 0.65)));
+        const wrist = isRight ? F.pt(0.4189, -0.0860, -0.0668) : F.pt(0.2511, 0.0932, -0.0516);
+        const X0 = inF(isRight ? [-0.9331, -0.1593, 0.3225] : [-0.9714, -0.0591, 0.2300]);
+        const Y = inF(isRight ? [0.2398, 0.3927, 0.8879] : [0.2259, -0.5287, 0.8182]), X = unit(sub(X0, mul(Y, dot(X0, Y))));
         let Z = unit(cross(X, Y));
         if (!isRight && dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
         if (isRight && dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
@@ -132,7 +133,7 @@ window.BrassClarinetEngine = (() => {
         const thN = thBaseN - 0.0082 - (1 - active) * 0.005;
         const thTgt = isRight ? F.pt(K.rth[0], K.rth[1], K.rth[2]) : F.pt(thS, 0, thN);
         const fingers = targets.map((pt, i) => ({ ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z), radii: FINGER_RADII_F[i] }));
-        const th = solveFinger(hpt(ROOT[4]), thTgt, THUMB_LEN, add(mul(F.F, isRight ? -0.8 : 0.8), mul(F.N, -0.6)));
+        const th = solveFinger(hpt(ROOT[4]), thTgt, THUMB_LEN, add(mul(Z, isRight ? 0.93 : 0.99), mul(X, isRight ? 0.36 : -0.14)));
         return { model: 'clarinet', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: th.points, thumbInfo: th };
       };
       handL = buildH(false); handR = buildH(true);

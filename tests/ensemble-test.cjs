@@ -232,7 +232,7 @@ checkPalmarAnatomy('trumpet', BRASS_CLARINET_DATA.trumpet[0]);
     const lArmDist = vlen(Kin.sub(S.handL.wrist, [0.15, 1.39, 0.02]));
     assert(rArmDist < 0.569, `pizz RH arm over-extended: ${rArmDist.toFixed(4)}m`);
     assert(lArmDist < 0.549, `pizz LH arm over-extended: ${lArmDist.toFixed(4)}m`);
-    const strCenter = [0.20 + (nt.string - 1.5) * 0.018 + (0.18 + (nt.string - 1.5) * 0.018 * 0.7 - (0.20 + (nt.string - 1.5) * 0.018)) * ((0.90 - 0.68) / 1.10), 0.90, -0.395 + 0.135 * ((0.90 - 0.68) / 1.10)];
+    const strCenter = [0.20 + (nt.string - 1.5) * 0.018 + (0.18 + (nt.string - 1.5) * 0.018 * 0.7 - (0.20 + (nt.string - 1.5) * 0.018)) * ((1.005 - 0.68) / 1.10), 1.005, -0.395 + 0.135 * ((1.005 - 0.68) / 1.10)];
     const pluckDist = vlen(Kin.sub(S.handR.fingers[nt.i & 1].points[3], strCenter));
     const thDist = vlen(Kin.sub(S.handR.thumb[3], S.handR.thumbAnchor));
     assert(pluckDist < 0.022, `pizz RH pluck finger off string: ${(pluckDist * 1000).toFixed(2)}mm`);

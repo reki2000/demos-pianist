@@ -5,7 +5,7 @@
  *  - Concert Percussion (Rosewood Marimba with mallets + 4 Copper Timpani)
  */
 window.HarpBassPercEngine = (() => {
-  const WH = window.WindHands, { clamp, smooth, add, sub, mul, unit, dot, cross } = WH, { lerp } = window.Kin;
+  const WH = window.WindHands, { clamp, smooth, add, sub, mul, unit, dot, cross, rotAxis } = WH, { lerp } = window.Kin;
   // Upper arm / forearm lengths, elbow bend hint.
   const solveArm2 = (S, W, L1, L2, hint) => WH.solveArm(S, W, hint, [L1, L2], 0.05, 1e-4);
 
@@ -42,18 +42,20 @@ window.HarpBassPercEngine = (() => {
     return { fb, str };
   }
 
-  // 5-digit left hand stopping the Double Bass ebony fingerboard cleanly outside FB & strings.
+  /* Left hand on the double bass. Along the neck the thumb stands behind it; from the heel on
+   * (stops below about 1.40 m) the arm comes over the shoulder of the body and the thumb moves
+   * out beside the strings: the thumb position. */
+  const bassHigh = y => smooth(clamp((1.43 - y) / 0.10, 0, 1));
+  const BASS_NECK = { at: [0.0934, -0.0559, 0.0407], swing: [-0.0236, -0.0091, -0.0056], Y: [-0.4081, 0.5442, -0.7330], X: [0.1471, 0.8316, 0.5355], thumb: [1, 0.016] };
+  const BASS_OVER = { at: [0.0889, 0.0532, -0.0534], swing: [-0.0031, 0.0044, 0], Y: [-0.7919, -0.6056, -0.0783], X: [-0.5876, 0.7906, -0.1722], thumb: [0.937, 0.349] };
+  const BASS_MID = { at: [0.0353, 0.0062, 0.0171], swing: [-0.0057, -0.0030, -0.0035], Y: [-0.2652, -0.0088, -0.1759], X: [0.3819, -0.2120, -0.0834], thumb: [0.8255, -0.6149] }; // added halfway between the two
   function buildBassLeftHand(stopY, activeStr) {
-    const sF = clamp(activeStr >= 0 ? activeStr : 1, 0, 3);
-    const pivot = (3 - sF) / 3;
-    const g = bassGeom(stopY, sF);
-    const wrist = [g.fb[0] + 0.110 - pivot * 0.010, stopY - 0.018, g.str[2] + 0.045 - pivot * 0.022];
-    const Y = unit([-0.80 - pivot * 0.08, 0.14, -0.58 + pivot * 0.10]);
-    const X = unit(sub([0, 1, 0], mul(Y, dot([0, 1, 0], Y))));
-    let Z = unit(cross(X, Y));
-    if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
+    const sF = clamp(activeStr >= 0 ? activeStr : 1, 0, 3), pivot = (3 - sF) / 3, w = bassHigh(stopY);
+    const g = bassGeom(stopY, sF), mix = k => add(lerp(BASS_NECK[k], BASS_OVER[k], w), mul(BASS_MID[k], 4 * w * (1 - w)));
+    const wrist = add(add(lerp([g.fb[0], stopY, g.str[2]], g.str, w), mix('at')), mul(mix('swing'), pivot));
+    const Y = unit(mix('Y')), X0 = mix('X'), X = unit(sub(X0, mul(Y, dot(X0, Y)))), Z = mul(unit(cross(X, Y)), -1);
     const basis = [X, Y, Z], hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const hint = unit(add(mul(Y, 0.25), mul(Z, 0.968)));
+    const hint = Z;
     const ptAt = (dy, dx, dz) => {
       const gy = bassGeom(stopY + dy, sF);
       return [gy.str[0] + dx, stopY + dy, gy.str[2] + dz];
@@ -66,49 +68,50 @@ window.HarpBassPercEngine = (() => {
       ptAt(-0.018, -0.004, -0.0275),
       ptAt(-0.036, 0.000, -0.0275),
     ];
-    const thTgt = [g.fb[0] + 0.022 + pivot * 0.009, stopY + 0.008, g.fb[2] + FB_R - 0.002 - pivot * 0.012];
+    const thTgt = lerp([g.fb[0] + 0.022 + pivot * 0.009, stopY + 0.008, g.fb[2] + FB_R - 0.002 - pivot * 0.012], ptAt(0.058, 0.010, -0.014), w);
+    if (w > 0 && w < 1) thTgt[0] += 0.030 * Math.sin(Math.PI * w); // round the edge of the neck
     const fingers = targets.map((pt, i) => {
       const r = solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint, 22);
-      return { points: r.points, angles: r.angles, error: r.error, radii: HARP_FR_M[i] };
+      return { points: r.points, angles: r.angles, error: r.error, target: pt, radii: HARP_FR_M[i] };
     });
-    const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, 0.35), mul(Z, 0.94))), 22);
+    const [tx, tz] = mix('thumb'), thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, tx), mul(Z, tz))), 22);
     return { model: 'bass-lh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thR.points, thumbInfo: thR };
   }
-  // 5-digit right hand French bow grip wrapping around the Double Bass bow frog.
-  function buildBassRightHand(frog, bowDir) {
-    const X = unit(bowDir);
-    const Y = unit([0.15, -0.58, -0.80]);
-    let Z = unit(cross(X, Y));
-    if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
-    const wrist = add(frog, [-0.048, 0.046, 0.056]);
+  // French bow grip: the knuckles stand over the stick, the fingers fall in front of it, the thumb bends against it.
+  const BOW_AT = [0.20, 0.80, -0.385], BOW_DIR = unit([0.97, -0.19, 0.14]), BOW_HAND = { at: [0.009, 0.066, 0.070], X: [0.826, -0.241, 0.509], Y: [0.353, -0.482, -0.802], thumb: [-0.44, 0.90] };
+  function buildBassRightHand(frog) {
+    const Y = unit(BOW_HAND.Y), X = unit(sub(BOW_HAND.X, mul(Y, dot(BOW_HAND.X, Y)))), Z = unit(cross(X, Y));
+    const wrist = add(frog, BOW_HAND.at);
     const basis = [X, Y, Z], hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const hint = [0.15, 0.75, 0.60];
-    const targets = [
-      add(frog, add(mul(X, 0.052), [0, -0.010, -0.010])),
-      add(frog, add(mul(X, 0.034), [0, -0.013, -0.010])),
-      add(frog, add(mul(X, 0.016), [0, -0.013, -0.010])),
-      add(frog, add(mul(X, -0.002), [0, -0.004, -0.006])),
-    ];
-    const thTgt = add(frog, add(mul(X, 0.018), [0, -0.018, 0.008]));
-    const fingers = targets.map((pt, i) => ({ points: solveHarpFinger(hpt(HARP_ROOT[i]), pt, HARP_FL[i], hint), radii: HARP_FR_M[i] }));
-    return { model: 'bass-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: solveHarpFinger(hpt(HARP_ROOT[4]), thTgt, HARP_TL, [-0.2, -0.8, 0.5]) };
+    const at = (s, y, z) => add(frog, add(mul(BOW_DIR, s), [0, y, z]));
+    const targets = [at(0.052, -0.010, -0.0085), at(0.034, -0.016, -0.0095), at(0.014, -0.017, -0.0095), at(-0.006, -0.011, -0.0095)];
+    const fingers = targets.map((pt, i) => ({ ...solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], Z, 22), radii: HARP_FR_M[i] }));
+    const thR = solveFingerFull(hpt(HARP_ROOT[4]), at(0.030, -0.006, 0.0095), HARP_TL, add(mul(X, BOW_HAND.thumb[0]), mul(Z, BOW_HAND.thumb[1])), 22);
+    return { model: 'bass-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thR.points, thumbInfo: thR };
+  }
+  function bassArms({ handL, handR, stopY, technique }) {
+    const pizz = technique === 'pizz', w = bassHigh(stopY), lean = smooth(clamp((1.27 - stopY) / 0.13, 0, 1)); // the shoulder follows the hand down the string
+    return {
+      armL: solveArm2([0.15, 1.39 + 0.030 * lean, 0.02 - 0.055 * lean], handL.wrist, 0.285, 0.265, lerp([0.932, -0.347, -0.103], [0.394, 0.919, 0], w)),
+      armR: solveArm2(pizz ? [-0.10, 1.34, -0.11] : [-0.185, 1.35, -0.045], handR.wrist, 0.295, 0.275, pizz ? [-0.90, 0.10, -0.60] : [-0.96, -0.25, 0.08]),
+    };
   }
   // 5-digit right hand jazz pizzicato grip (thumb anchored beside -X fingerboard edge, alternating I/M pluck).
   function buildBassPizzRightHand(strF, w0, w1) {
     const sF = clamp(strF >= 0 ? strF : 1, 0, 3);
     const vx = (sF - 1.5) * 0.018;
-    const g0 = bassGeom(0.916, sF), g1 = bassGeom(0.895, sF), gTh = bassGeom(0.936, sF);
-    const Y = unit([0.96, -0.06, -0.27]);
+    const g0 = bassGeom(1.021, sF), g1 = bassGeom(1.000, sF), gTh = bassGeom(1.041, sF);
+    const Y = unit([0.95, -0.16, -0.27]);
     const X = unit(sub([0.06, 0.995, -0.05], mul(Y, dot([0.06, 0.995, -0.05], Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
-    const wrist = [0.088 + vx * 0.42, 0.896, -0.391];
+    const wrist = [0.088 + vx * 0.42, 1.003, -0.380];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     const hint = unit(add(mul(Y, 0.65), mul(Z, 0.76)));
     const targets = [
-      [g0.str[0], 0.916, g0.str[2] - 0.020 + (0.020 - 0.0044) * w0],
-      [g1.str[0], 0.895, g1.str[2] - 0.020 + (0.020 - 0.0050 + (sF / 3) * 0.0006) * w1],
+      [g0.str[0], 1.021, g0.str[2] - 0.020 + (0.020 - 0.0044) * w0],
+      [g1.str[0], 1.000, g1.str[2] - 0.020 + (0.020 - 0.0050 + (sF / 3) * 0.0006) * w1],
       hpt([-0.024, 0.088, -0.022]),
       hpt([-0.038, 0.080, -0.018]),
     ];
@@ -117,7 +120,7 @@ window.HarpBassPercEngine = (() => {
       return { points: r.points, angles: r.angles, error: r.error, radii: HARP_FR_M[i] };
     });
     const thRad = FB_R + 0.0054;
-    const thTgt = [gTh.fb[0] - thRad * 0.82, 0.936, gTh.fb[2] - thRad * 0.57];
+    const thTgt = [gTh.fb[0] - thRad * 0.82, 1.041, gTh.fb[2] - thRad * 0.57];
     const thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, 0.55), mul(Z, 0.83))), 22);
     return {
       model: 'bass-pizz-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers,
@@ -133,19 +136,22 @@ window.HarpBassPercEngine = (() => {
   const harpIndex = p => clamp((p - 36) / 1.75, 0, 31);
   const harpAt = (p, y) => { const s = harpString(harpIndex(p)), k = (y - s.bot[1]) / (s.top[1] - s.bot[1]); return [-0.04, y, s.bot[2] + (s.top[2] - s.bot[2]) * k]; };
   const SLOT_Y = [0.040, 0.014, -0.010, -0.032]; // thumb, index, middle, ring finger above the middle of the hand
+  const HARP_EASE = [0.045, 0.005, -0.015, -0.035], HARP_SLOTS = { 2: [[0, 2], [0, 1], [1, 2], [0, 3]], 3: [[0, 1, 2], [0, 2, 3], [0, 1, 3], [1, 2, 3]], 4: [[0, 1, 2, 3]] };
   /* Fingers are placed on the strings of a chord or figure together; the hand moves only between placements. */
   function planHarp(notes) {
     const hands = { L: [], R: [] };
     const joined = (g, n) => { // the placement g with n added, if one hand can hold it
       if (!g || n.t0 - g.end >= 1.0) return null;
-      const span = [...new Set([...g.pitches, n.pitch])].sort((a, b) => b - a); return span.length <= 4 && span[0] - span[span.length - 1] <= 14 ? span : null;
+      const span = [...new Set([...g.pitches, n.pitch])].sort((a, b) => b - a); if (span.length > 4 || span[0] - span[span.length - 1] > 12) return null;
+      const loose = n.t0 - g.end < 0.12 ? 1.15 : 1, easy = span.length === 1 || HARP_SLOTS[span.length].some(c => c.every((q, i) => !i || span[i - 1] - span[i] <= (c[i - 1] ? 4.6 * (q - c[i - 1]) : 7.5 + 2 * (q - 1)) * loose)); // thumb and index open widest
+      return easy || n.t0 - g.end < 0.08 ? span : null;
     };
     const mean = g => g.pitches.reduce((a, b) => a + b) / g.pitches.length;
     for (const n of notes) {
       // Left below, right above; a run passes from hand to hand instead of chasing one hand along.
       const cost = id => {
         const g = hands[id][hands[id].length - 1], o = hands[id === 'L' ? 'R' : 'L'], other = o[o.length - 1], sign = id === 'L' ? 1 : -1;
-        let c = Math.max(0, (n.pitch - 59.5) * sign) * 0.09;
+        let c = Math.max(0, (n.pitch - 59.5) * sign) * 0.16;
         if (g && !joined(g, n)) c += Math.min(60, (Math.abs(n.pitch - mean(g)) * 0.014 / Math.max(0.04, n.t0 - g.end) / 0.8) ** 2) + 0.4;
         if (other && n.t0 - other.end < 0.8) c += Math.max(0, (n.pitch - mean(other)) * sign + 3) * 0.12;
         return c;
@@ -153,50 +159,98 @@ window.HarpBassPercEngine = (() => {
       const list = hands[cost('L') <= cost('R') ? 'L' : 'R'], g = list[list.length - 1], span = joined(g, n);
       if (span) { g.pitches = span; g.end = n.t0; g.notes.push(n); } else list.push({ t: n.t0, end: n.t0, pitches: [n.pitch], notes: [n] });
     }
-    for (const id in hands) for (const g of hands[id]) {
-      const k = g.pitches.length, slots = k === 1 ? [1] : k === 2 ? [0, 2] : [0, 1, 2, 3].slice(0, k), mid = g.pitches.reduce((a, b) => a + b) / k;
+    // one hand cannot be in two places: the smaller group of such a chord goes without fingers
+    for (const id in hands) for (let i = 1; i < hands[id].length; i++) {
+      const a = hands[id][i - 1], b = hands[id][i];
+      if (b.t - a.t < 0.02) { hands[id].splice(a.pitches.length < b.pitches.length ? i - 1 : i, 1); i--; }
+    }
+    for (const id in hands) for (const [i, g] of hands[id].entries()) {
+      const k = g.pitches.length, mid = g.pitches.reduce((a, b) => a + b) / k;
       const s = harpString(harpIndex(mid)); g.y = clamp(s.bot[1] + (s.top[1] - s.bot[1]) * 0.44, 0.86, 1.20);
+      const zs = g.pitches.map(p => harpAt(p, g.y)[2]), misfit = c => { const d = c.map((q, i) => zs[i] - HARP_EASE[q]), m = d.reduce((a, b) => a + b) / d.length; return d.reduce((a, b) => a + (b - m) ** 2, 0); };
+      // a lone note above both neighbours is the thumb's, one below them the ring finger's: a shorter way for the arm
+      const from = hands[id][i - 1], next = hands[id][i + 1], d = from && next && next.t - from.end < 0.4 ? [mid - mean(from), mid - mean(next)] : [0, 0], lone = Math.min(...d) > 5 ? 0 : Math.max(...d) < -5 ? 3 : 1;
+      const slots = k === 1 ? [lone] : HARP_SLOTS[k].reduce((a, b) => (misfit(b) < misfit(a) - 1e-6 ? b : a)); // the fingers that lie nearest
       const own = slots.map((q, i) => [q, harpAt(g.pitches[i], g.y + SLOT_Y[q])[2]]);
       g.z = [0, 1, 2, 3].map(q => { // free fingers rest on the neighbouring strings
         const hit = own.find(o => o[0] === q); if (hit) return hit[1];
-        const near = own.reduce((a, b) => (Math.abs(b[0] - q) < Math.abs(a[0] - q) ? b : a)); return near[1] - (q - near[0]) * 0.017;
+        const up = own.filter(o => o[0] < q).pop(), down = own.find(o => o[0] > q);
+        if (up && down) return Math.min(up[1] - 0.012 * (q - up[0]), down[1] + 0.017 * (down[0] - q));
+        return up ? up[1] - (q - up[0]) * 0.017 - (up[0] ? 0 : 0.012) : down[1] + (down[0] - q) * (q ? 0.017 : 0.028);
       });
       const reach = -0.545; g.z = g.z.map(z => Math.max(z, reach + (z - Math.min(...g.z))));
+      g.fit = harpFit(g.z);
       g.plucks = [[], [], [], []]; for (const n of g.notes) g.plucks[slots[g.pitches.indexOf(n.pitch)]].push(n.t0);
     }
     return hands;
   }
+  // The hand on a placement, for the left (the right is its mirror image); fits are offsets of the wrist and a rotation.
+  const HARP_HAND = { at: [0.085, -0.010, 0.082], Y: [-0.36, 0.02, -0.93], X: [-0.22, 0.95, 0.17], pluck: [0.018, 0.004], little: [0.018, -0.020, 0.030], thumb: [0.88, 0.48] };
+  function harpPose(fit, side, wrist0) {
+    const rv = fit.slice(3), a = Math.hypot(...rv), spin = v => { const q = a > 1e-6 ? rotAxis(v, mul(rv, 1 / a), a) : v; return [side * q[0], q[1], q[2]]; };
+    const Y = unit(spin(HARP_HAND.Y)), X0 = spin(HARP_HAND.X), X = unit(sub(X0, mul(Y, dot(X0, Y)))), Z = mul(cross(X, Y), -side);
+    const wrist = add(wrist0, [side * (HARP_HAND.at[0] + fit[0]), HARP_HAND.at[1] + fit[1], HARP_HAND.at[2] + fit[2]]);
+    return { X, Y, Z, wrist, hpt: p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2])))) };
+  }
+  const harpFits = new Map();
+  /* How the hand sits for a chord: the wrist and its turn that let every finger reach its string gently curved,
+   * neither bent back at the knuckle nor folded up nor bent quite unlike its neighbours. */
+  function harpFit(z) {
+    const mid = (z[0] + z[1] + z[2] + z[3]) / 4, rel = z.map(v => Math.round((v - mid) * 400) / 400), key = rel.join(); if (harpFits.has(key)) return harpFits.get(key);
+    const tips = rel.map((v, q) => [0.0075, SLOT_Y[q], v]); tips.push(add(tips[3], HARP_HAND.little));
+    const over = (v, m) => Math.max(0, v - m) ** 2;
+    const cost = fit => {
+      const { X, Y, Z, hpt } = harpPose(fit, 1, [0, 0, 0]); let c = 0; const rise = [];
+      for (let i = 0; i < 4; i++) {
+        const base = hpt(HARP_ROOT[i]), tip = tips[i + 1], v = sub(tip, base), f = solveFingerFull(base, tip, HARP_FL[i], Z, 10), a = Math.asin(clamp(dot(unit(sub(f.points[1], base)), Z), -1, 1)) * 57.3; rise.push(a);
+        c += (f.error * 4000) ** 2 + over(a, 4) * 0.3 + over(-a, 32) * 0.05 + over(26, dot(v, Y) * 1000) * 0.3 + over(Math.abs(dot(v, X)), dot(v, Y) * 0.8) * 3e5;
+      }
+      for (let i = 0; i < 4; i++) { const o = rise.filter((_, k) => k !== i); c += over(Math.max(Math.min(...o) - rise[i], rise[i] - Math.max(...o)), 26) * 0.15; }
+      const base = hpt(HARP_ROOT[4]), t = solveFingerFull(base, tips[0], HARP_TL, unit(add(mul(X, HARP_HAND.thumb[0]), mul(Z, HARP_HAND.thumb[1]))), 10), up = Math.asin(clamp(dot(unit(sub(t.points[1], base)), Z), -1, 1)) * 57.3;
+      c += (t.error * 4000) ** 2 + over(up, 5) * 0.2 + over(-up, 35) * 0.05 + over(0.2, t.angles[1]) * 200;
+      return c + (fit[3] ** 2 + fit[4] ** 2 + fit[5] ** 2) * 12 + over(Math.abs(fit[3]), 0.3) * 80 + over(0.055, HARP_HAND.at[0] + fit[0]) * 1e6;
+    };
+    let fit = [0, 0, 0, 0, 0, 0], best = cost(fit), step = 1; const SIZE = [0.014, 0.014, 0.014, 0.2, 0.2, 0.2];
+    for (let k = 0; k < 40 && step > 0.06; k++) {
+      let better = false;
+      for (let i = 0; i < 6; i++) for (const d of [step, -step]) { const next = fit.map((v, j) => (j === i ? v + d * SIZE[i] : v)), c = cost(next); if (c < best - 1e-4) { best = c; fit = next; better = true; break; } }
+      if (!better) step *= 0.5;
+    }
+    harpFits.set(key, fit); return fit;
+  }
   function harpHandAt(list, t, isRight) {
-    const side = isRight ? -1 : 1, rest = { y: 1.02, z: [-0.30, -0.317, -0.334, -0.351], plucks: [[], [], [], []] };
+    const side = isRight ? -1 : 1, rest = { y: 1.02, z: [-0.30, -0.328, -0.345, -0.362], fit: [0, 0, 0, 0, 0, 0], plucks: [[], [], [], []] };
     let i = 0; while (i < list.length && list[i].t <= t) i++;
     // between two placements the hand leaves after its last string and settles before the next
     let a = list[i - 1] || list[0] || rest, b = list[i] || a, u = 0, w = 0; // u: fingers, w: arm
     if (a !== b) { const from = a.end + 0.05, to = b.t - Math.min(0.05, (b.t - a.end) * 0.2), dist = Math.hypot(a.y - b.y, a.z[1] - b.z[1]), T = Math.min(to - from, 0.35 + dist * 1.5); u = T > 0 ? smooth((t - (from + (to - from - T) * 0.6)) / T) : t > to ? 1 : 0;
-      const W = Math.min(b.t - a.t, Math.max(T, 0.16 + dist * 1.3)); w = smooth((t - Math.max(to, a.t + W) + W) / W); }
+      const W = Math.min(b.t - a.t, Math.max(T, 0.16 + dist * 1.3)); const x = clamp((t - Math.max(to, a.t + W) + W) / W, 0, 1); w = W < 0.12 ? smooth(x) * 0.6 + x * 0.4 : smooth(x); } // a hurried arm moves evenly
     const lift = Math.sin(Math.PI * u) * 0.022, y = a.y + (b.y - a.y) * w, z = a.z.map((v, q) => v + (b.z[q] - v) * u), mid = g => (g.z[0] + g.z[1] + g.z[2] + g.z[3]) / 4, cz = mid(a) + (mid(b) - mid(a)) * w;
-    const away = [0, 1, 2, 3].map(q => { let w = 0; for (const g of [a, b]) for (const n of g.plucks[q]) { const d = t - n; if (d >= 0 && d < 0.55) w = Math.max(w, d < 0.05 ? smooth(d / 0.05) : 1 - smooth((d - 0.05) / 0.50)); } return w; });
-    const wrist = [-0.04 + side * (0.082 + lift), y - 0.012, cz + 0.112];
-    const X = unit([side * 0.10, 0.99, 0.06]), Y0 = [-side * 0.30, 0.10, -0.95], Y = unit(sub(Y0, mul(X, dot(X, Y0)))), Z = mul(cross(X, Y), isRight ? 1 : -1);
-    const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
+    const away = [0, 1, 2, 3].map(q => { let w = 0; for (const g of [a, b]) for (const n of g.plucks[q]) { const d = t - n; if (d >= 0 && d < 0.55) w = Math.max(w, (d < 0.05 ? smooth(d / 0.05) : 1 - smooth((d - 0.05) / 0.50)) * (g === b && g !== a ? 1 : 1 - u)); } return w; });
+    // wherever the arm still is, a finger stays within its own reach of the hand
+    const own = (g, q) => g.z[q] - mid(g), at = [0, 1, 2, 3].map(q => { const rel = own(a, q) + (own(b, q) - own(a, q)) * u; return cz + clamp(z[q] - cz, rel - 0.005, rel + 0.005); });
+    const W = HARP_HAND, fit = a.fit.map((v, k) => v + (b.fit[k] - v) * w), pose = harpPose(fit, side, [-0.04 + side * lift, y, cz]), { X, Y, Z } = pose;
+    let wrist = pose.wrist; const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     // pad on the string; plucking closes the finger into the palm, the thumb over the index
-    const target = q => [-0.04 + side * (0.0075 + lift + away[q] * (q ? 0.026 : 0.012)), y + SLOT_Y[q] + (q ? -0.004 : 0.006) * away[q], z[q] + away[q] * (q ? 0.030 : -0.014)];
-    const hint = unit(add(mul(Y, 0.55), mul(Z, 0.83)));
-    const fingers = [0, 1, 2].map(q => ({ ...solveFingerFull(hpt(HARP_ROOT[q]), target(q + 1), HARP_FL[q], hint, 20), radii: HARP_FR_F[q] }));
-    fingers.push({ ...solveFingerFull(hpt(HARP_ROOT[3]), add(target(3), [side * 0.022, -0.020, 0.030]), HARP_FL[3], hint, 20), radii: HARP_FR_F[3] }); // the little finger does not play
-    const thumbInfo = solveFingerFull(hpt(HARP_ROOT[4]), target(0), HARP_TL, unit(add(mul(X, 0.75), mul(Z, 0.55))), 20);
+    const target = q => [-0.04 + side * (0.0075 + lift + away[q] * (q ? W.pluck[0] : 0.012)), y + SLOT_Y[q] + (q ? -0.004 : 0.006) * away[q], at[q] + away[q] * (q ? W.pluck[1] : -0.014)];
+    const tips = [target(1), target(2), target(3), add(target(3), [side * W.little[0], W.little[1], W.little[2]])]; // the little finger does not play
+    const reach = () => tips.map((p, q) => ({ ...solveFingerFull(hpt(HARP_ROOT[q]), p, HARP_FL[q], Z, 20), target: p, radii: HARP_FR_F[q] }));
+    let fingers = reach();
+    for (let k = 0; k < 4; k++) { const up = WH.backBend(fingers, Z); if (up < 2e-4) break; wrist = add(wrist, mul(Z, up)); fingers = reach(); } // out of the back of the hand
+    const thumbInfo = { ...solveFingerFull(hpt(HARP_ROOT[4]), target(0), HARP_TL, unit(add(mul(X, W.thumb[0]), mul(Z, W.thumb[1]))), 20), target: target(0) };
     return { model: 'harp', wrist, palmPos: hpt([0, 0.035, 0]), basis: [X, Y, Z], fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
   /* Which string for each bass note: open strings and near positions rather than leaps. */
-  const bassY = (semi, pizz) => (pizz ? clamp(1.74 - 1.06 * (1 - Math.pow(2, -semi / 12)), 1.06, 1.72) : clamp(1.66 - semi * 0.042, 1.12, 1.68));
-  function fingerBass(notes, pizz) {
+  const bassY = semi => clamp(1.74 - 1.06 * (1 - Math.pow(2, -semi / 12)), 1.12, 1.72);
+  function fingerBass(notes) {
     const OPEN = [28, 33, 38, 43]; let beam = [{ cost: 0, y: 1.60, t: -2, s: 1, prev: null }];
     for (const n of notes) {
       const next = [];
       for (const b of beam) for (let s = 0; s < 4; s++) {
         const semi = Math.max(0, n.pitch - OPEN[s]); if (n.pitch < OPEN[s] && s > 0 || semi > 14 && s < 3) continue;
-        const open = semi === 0, y = open ? b.y : bassY(semi, pizz), gap = Math.max(0.05, n.t0 - b.t);
-        next.push({ cost: b.cost + (Math.abs(y - b.y) / gap / 0.55) ** 2 + semi * 0.012 + (s !== b.s ? 0.04 : 0), y, t: n.t0, s, semi, prev: b });
+        const open = semi === 0, y = open ? b.y : bassY(semi), gap = Math.max(0.05, n.t0 - b.t);
+        next.push({ cost: b.cost + (Math.abs(y - b.y) / gap / 0.55) ** 2 + semi * 0.012 + Math.max(0, semi - 7) * 0.10 + (s !== b.s ? 0.04 : 0), y, t: n.t0, s, semi, prev: b });
       }
       next.sort((a, b) => a.cost - b.cost); beam = next.slice(0, 16);
     }
@@ -209,15 +263,15 @@ window.HarpBassPercEngine = (() => {
     // For Double Bass: assign alternating down-bow / up-bow strokes per note
     const seq = [];
     if (kind === 'bass') {
-      fingerBass(notes, song.technique === 'pizz');
-      let prevEnd = null, prevFrac = 0.22, dir = 1;
+      fingerBass(notes);
+      let prevEnd = null, prevFrac = 0.42, dir = 1;
       for (let i = 0; i < notes.length; i++) {
         const nt = notes[i];
         const longRest = prevEnd != null && nt.t0 - prevEnd >= 0.9;
         dir = (i === 0 || longRest) ? 1 : -dir;
-        const travel = clamp(0.18 + 0.45 * Math.sqrt(Math.min(nt.dur / 1.8, 1)), 0.18, 0.62);
-        const from = longRest ? 0.20 : prevFrac;
-        const to = clamp(from + dir * travel, 0.16, 0.84);
+        const travel = clamp(0.18 + 0.45 * Math.sqrt(Math.min(nt.dur / 1.8, 1)), 0.18, 0.50);
+        const from = longRest ? 0.42 : prevFrac;
+        const to = clamp(from + dir * travel, 0.40, 0.90);
         nt.bowFrom = from; nt.bowTo = to; nt.dir = dir;
         prevEnd = nt.t1; prevFrac = to;
         if (!seq.length || nt.t0 - seq[seq.length - 1].t0 >= 0.005) seq.push({ ...nt, seqIdx: seq.length });
@@ -327,7 +381,7 @@ window.HarpBassPercEngine = (() => {
         ? smooth(clamp((tc - prev.t0) / 0.06, 0, 1)) * smooth(clamp((prev.t1 - tc) / 0.06, 0, 1)) * (1 - shiftU)
         : 0;
       const vib = Math.sin(tc * Math.PI * 2 * 4.6) * 0.009 * vibEnv;
-      const stopY = clamp(yFrom + (yTo - yFrom) * shiftU + vib, st.technique === 'pizz' ? 1.06 : 1.12, 1.72);
+      const stopY = clamp(yFrom + (yTo - yFrom) * shiftU + vib, 1.12, 1.72);
       const strF = sFrom + (sTo - sFrom) * shiftU;
       st.stopY = stopY;
       st.strF = strF;
@@ -351,13 +405,14 @@ window.HarpBassPercEngine = (() => {
       } else {
         const u = nt ? clamp((tc - nt.t0) / Math.max(0.04, nt.dur), 0, 1) : 0.45;
         const bowF = nt ? nt.bowFrom + (nt.bowTo - nt.bowFrom) * u : 0.45;
-        const contact = [0.20, 0.74, -0.39], bowDir = [0.98, -0.14, 0.08], bowLen = 0.68;
-        st.handR = buildBassRightHand(sub(contact, mul(bowDir, bowF * bowLen)), bowDir);
+        const contact = BOW_AT, bowDir = BOW_DIR, bowLen = 0.68;
+        st.handR = buildBassRightHand(sub(contact, mul(bowDir, bowF * bowLen)));
       }
+      Object.assign(st, bassArms(st));
       st.cameraSubjects = {
         left: st.handL.palmPos,
         right: st.handR.palmPos,
-        pizz: [0.19, 0.91, -0.36],
+        pizz: [0.19, 1.01, -0.35],
         body: [0.20, 0.88, -0.22],
       };
     }
@@ -371,8 +426,8 @@ window.HarpBassPercEngine = (() => {
     const pillarBot = [-0.04, 0.08, -0.78 + HARP_Z], pillarTop = [-0.04, 1.82, -0.82 + HARP_Z];
     const baseBack = [-0.04, 0.10, -0.14 + HARP_Z], neckBack = [-0.04, 1.32, -0.10 + HARP_Z];
     // Pedestal + 7 brass pedals
-    R.box([-0.04, 0.05, -0.46 + HARP_Z], [0.34, 0.10, 0.72], gold, 0.6);
-    for (let i = -3; i <= 3; i++) R.box([-0.04 + i * 0.042, 0.06, -0.08 + HARP_Z], [0.020, 0.012, 0.075], goldBright, 0.85);
+    R.box([-0.04, 0.05, -0.505 + HARP_Z], [0.23, 0.10, 0.63], gold, 0.6);
+    for (let i = -3; i <= 3; i++) R.box([-0.04 + i * 0.030, 0.06, -0.17 + HARP_Z], [0.020, 0.012, 0.075], goldBright, 0.85);
     // Fluted golden pillar + crown
     R.segment(pillarBot, pillarTop, 0.036, gold, 'column', 0.8);
     R.ball(pillarTop, [.055, .070, .055], goldBright, 0.85);
@@ -396,19 +451,17 @@ window.HarpBassPercEngine = (() => {
     }
 
     // Seated female harpist in concert gown with articulated 5-digit hands!
-    R.box([0, 0.47, 0.24], [0.44, 0.045, 0.36], ebony);
-    for (const sx of [-0.18, 0.18]) for (const sz of [0.10, 0.38]) R.segment([sx, 0.45, sz], [sx, 0, sz], 0.018, ebony);
+    R.box([0, 0.412, 0.24], [0.44, 0.045, 0.36], ebony);
+    for (const sx of [-0.18, 0.18]) for (const sz of [0.10, 0.38]) R.segment([sx, 0.39, sz], [sx, 0, sz], 0.018, ebony);
     for (const s of [-1, 1]) {
-      const hip = [s * 0.10, 0.52, 0.20], knee = [s * 0.14, 0.47, -0.13], ankle = [s * 0.14, 0.06, -0.11];
-      R.segment(hip, knee, 0.072, gown, 'bodyLimb');
-      R.ball(knee, [.0715, .0715, .0715], gown);
-      window.BowHand.drape(R, knee, ankle, 0.072, gown);
-      R.piece('shoe', [s * 0.14, 0.032, -0.16], [.044, .030, .122], ebony, 0, Math.PI, 0);
+      const hip = [s * 0.10, 0.52, 0.20], knee = [s * 0.235 - 0.03, 0.47, -0.10], ankle = [s * 0.235 - 0.03, 0.06, -0.08]; // either side of the soundboard
+      window.Figure.lap(R, hip, knee, ankle, gown, true);
+      R.piece('shoe', [s * 0.235 - 0.03, 0.032, -0.13], [.044, .030, .122], ebony, 0, Math.PI, 0);
     }
     const sway = Math.sin(S.time * 1.1) * 0.018;
     R.piece('torso', [sway * 0.5, 0.62, 0.20], [.122, .100, .096], gown);
-    R.piece('jacket', [sway, 0.89, 0.16], [.164, .252, .114], gown, 0.10, 0, 0);
-    const headC = [0.02 + sway, 1.28, 0.09];
+    window.Figure.coat(R, [sway, 0.89, 0.16], [.164, .252, .114], gown, 0.10, 0, 0, { style: 'gown' });
+    const headC = [0.045 + sway, 1.28, 0.09];
     window.Figure.neck(R, [sway, 1.12, 0.158], { pos: headC, pitch: 0.18, yaw: Math.PI - 0.08 }, { female: true, attire: gown, skin });
     drawHead(R, headC, 0.18, Math.PI - 0.08, true);
 
@@ -526,15 +579,16 @@ window.HarpBassPercEngine = (() => {
         R.segment(pTail, pBr, rad, col, 'limb');
         const vibAmp = (hot && dtStr >= 0 && dtStr <= 0.25) ? 0.0085 * Math.exp(-dtStr / 0.08) * Math.sin(dtStr * 95) : 0;
         if (Math.abs(vibAmp) > 0.0002) {
-          const gp = bassGeom(0.90, i).str;
-          const pPluck = [gp[0] + vibAmp, 0.90, gp[2]];
+          const gp = bassGeom(1.005, i).str;
+          const pPluck = [gp[0] + vibAmp, 1.005, gp[2]];
           R.segment(pBr, pPluck, rad, col, 'limb');
           R.segment(pPluck, pTop, rad, col, 'limb');
         } else {
           R.segment(pBr, pTop, rad, col, 'limb');
         }
       } else {
-        R.bone([0.20 + vx, 0.32, -0.37], [0.18 + vx * 0.7, 1.78, -0.25], hot ? 0.0038 : 0.0024, hot ? goldBright : [.76, .78, .80]);
+        const bridge = [0.20 + vx, 0.68, -0.395], r = hot ? 0.0030 : 0.0022, col = hot ? goldBright : [.76, .78, .80];
+        R.bone([0.20 + vx, 0.32, -0.365], bridge, r, col); R.bone(bridge, [0.18 + vx * 0.7, 1.78, -0.260], r, col);
       }
     }
     // Bow (arco only; skip stick, frog & hair in pizzicato mode)
@@ -544,28 +598,28 @@ window.HarpBassPercEngine = (() => {
       bowF = nt.bowFrom + (nt.bowTo - nt.bowFrom) * u;
       semi = nt.semi || 0;
     }
-    const contact = [0.20, 0.74, -0.39], bowDir = [0.98, -0.14, 0.08], bowLen = 0.68;
+    const contact = BOW_AT, bowDir = BOW_DIR, bowLen = 0.68;
     const frog = sub(contact, mul(bowDir, bowF * bowLen)), tip = add(contact, mul(bowDir, (1 - bowF) * bowLen));
     if (!isPizz) {
       R.bone(frog, tip, 0.0045, rosewood);
+      R.oriented('box', add(frog, add(mul(bowDir, 0.012), [0, -0.012, 0])), [0.040, 0.018, 0.010], ebony, 0.2, bowDir, unit(cross([0, 0, 1], bowDir)), unit(cross(bowDir, unit(cross([0, 0, 1], bowDir)))));
       R.bone(add(frog, [0, -0.014, 0]), add(tip, [0, -0.008, 0]), 0.0022, ivory);
     }
     // Standing bassist
-    window.Figure.standing(R, p => [p[0] - 0.04, p[1], p[2] + 0.045], suit, ebony);
-    R.piece('torso', [-0.04, 0.95, 0.06], [.134, .105, .102], suit);
-    R.piece('jacket', [-0.04, 1.18, 0.05], [.196, .258, .134], suit, 0.05, isPizz ? -0.24 : -0.12, 0);
+    const wear = S.dress || {}, suit = wear.top || [.048, .050, .062], arms = window.Figure.sleeves({ ...wear, shirt: wear.open }) || suit, shirt = wear.top ? arms : [.86, .85, .82];
+    window.Figure.standing(R, p => [p[0] - 0.04, p[1], p[2] + 0.045], wear.trousers || suit, ebony, { dress: { ...wear, coat: suit } });
+    R.piece('torso', [-0.04, 1.00, 0.06], [.134, .060, .102], suit);
+    window.Figure.coat(R, [-0.04, 1.18, 0.05], [.196, .258, .134], suit, 0.05, isPizz ? -0.24 : -0.18, 0, { tie: isPizz ? 'long' : 'bow', ...wear, shirt: wear.open || (wear.top ? undefined : shirt) });
     const headC = [-0.02, 1.59, 0.00];
-    window.Figure.neck(R, [-0.04, 1.43, 0.070], { pos: headC, pitch: 0.16, yaw: Math.PI - 0.18 }, { attire: suit, shirt, skin });
+    window.Figure.neck(R, [-0.04, 1.43, 0.070], { pos: headC, pitch: 0.16, yaw: Math.PI - 0.18 }, { attire: arms, shirt: wear.open || shirt, skin, style: wear.style });
     drawHead(R, headC, 0.16, Math.PI - 0.18, false);
     const handL = S.handL;
     const handR = S.handR;
-    const shL = [0.15, 1.39, 0.02], shR = isPizz ? [-0.10, 1.34, -0.11] : [-0.20, 1.39, 0.02];
-    R.segment([0.05, 1.37, 0.04], shL, 0.045, suit, 'bodyLimb');
-    R.segment(isPizz ? [-0.08, 1.36, -0.02] : [-0.11, 1.37, 0.04], shR, 0.045, suit, 'bodyLimb');
-    const armL = solveArm2(shL, handL.wrist, 0.285, 0.265, [0.9, -0.3, 0.2]);
-    const armR = solveArm2(shR, handR.wrist, 0.295, 0.275, isPizz ? [-0.85, -0.45, -0.1] : [-0.8, -0.5, 0.2]);
-    window.BowHand.sleeve(R, armL, handL, { suit, skin, shirt });
-    window.BowHand.sleeve(R, armR, handR, { suit, skin, shirt });
+    const { armL, armR } = S;
+    R.segment([0.05, 1.37, 0.04], armL.shoulder, 0.045, arms, 'bodyLimb');
+    R.segment(isPizz ? [-0.08, 1.36, -0.02] : [-0.11, 1.37, 0.04], armR.shoulder, 0.045, arms, 'bodyLimb');
+    window.BowHand.sleeve(R, armL, handL, { suit: arms, skin, shirt });
+    window.BowHand.sleeve(R, armR, handR, { suit: arms, skin, shirt });
     const skins = getSkinPair(bassSkins, R, HARP_TR_M);
     if (skins && R.dynamicMesh) {
       window.HandMesh.draw(R, 'bass-hand-0', skins[0], handL, skin);
@@ -634,7 +688,7 @@ window.HarpBassPercEngine = (() => {
     const x = S.bodyX, z = PERC_BODY, look = clamp((S.look[0] - x) * -0.5, -0.35, 0.35);
     window.Figure.standing(R, p => [p[0] + x, p[1], p[2] + z - 0.008], suit, ebony);
     R.piece('torso', [x, 0.95, z], [.134, .105, .102], suit);
-    R.piece('jacket', [x, 1.18, z - 0.010], [.196, .258, .134], suit, 0.08, 0, 0);
+    window.Figure.coat(R, [x, 1.18, z - 0.010], [.196, .258, .134], suit, 0.08, 0, 0, { shirt });
     const headC = [x, 1.585, z - 0.060];
     window.Figure.neck(R, [x, 1.43, z + 0.012], { pos: headC, pitch: 0.30, yaw: Math.PI + look }, { attire: suit, shirt, skin });
     WH.drawHead(R, { pos: headC, pitch: 0.30, yaw: Math.PI + look, roll: 0 }, false, hairM);

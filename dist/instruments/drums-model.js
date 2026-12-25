@@ -436,7 +436,7 @@ window.DrumsEngine = (() => {
   }
 
   function solveLeg(hip, ankle, isRight) {
-    const hint = isRight ? [-0.22, 0.55, -0.80] : [0.22, 0.55, -0.80];
+    const hint = isRight ? [-0.07, 0.55, -0.80] : [0.22, 0.55, -0.80];
     return K.arm(hip, ankle, L_THIGH, L_SHIN, hint, { min: 0.10, slack: 0.002 });
   }
 
@@ -446,8 +446,8 @@ window.DrumsEngine = (() => {
     const boardDir = [axis[0] * run, rise, axis[2] * run];
     const boardNormal = unit(cross(cross(boardDir, [0, 1, 0]), boardDir));
     const nUp = boardNormal[1] >= 0 ? boardNormal : mul(boardNormal, -1);
-    const midFoot = add(add(toe, mul(boardDir, 0.115)), mul(nUp, 0.036));
-    const ankle = add(add(toe, mul(boardDir, 0.165)), mul(nUp, 0.068));
+    const midFoot = add(add(toe, mul(boardDir, 0.115)), mul(nUp, 0.047));
+    const ankle = add(add(toe, mul(boardDir, 0.165)), mul(nUp, 0.079));
     return { midFoot, ankle, boardDir, nUp };
   }
 
@@ -644,9 +644,9 @@ window.DrumsEngine = (() => {
     drawCymbalUnit(R, MESHES.crashCym, crashFrame, KIT.crash.r);
 
     // 8. Drum throne
-    R.segment([0, 0.08, 0.06], [0, 0.51, 0.06], 0.014, chrome, 'limb', 0.90);
+    R.segment([0, 0.08, 0.06], [0, 0.47, 0.06], 0.014, chrome, 'limb', 0.90);
     drawTripod(R, 0, 0.06, 0.26, 0.22);
-    R.oriented('sphere', [0, 0.54, 0.06], [0.165, 0.042, 0.165], leather, 0.12, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+    R.oriented('sphere', [0, 0.488, 0.06], [0.165, 0.042, 0.165], leather, 0.12, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
   }
 
   function drawSticks(R, S) {
@@ -667,30 +667,30 @@ window.DrumsEngine = (() => {
   function drawBody(R, S, opts) {
     const female = opts?.female !== undefined ? !!opts.female : false;
     const hairCol = female ? WH.hairF : WH.hairC;
-    const suit = WH.suit, shirt = WH.shirt, skin = WH.skin;
+    const suit = opts?.top || WH.suit, trousers = opts?.trousers || suit, style = opts?.style, shirt = opts?.open || WH.shirt, skin = WH.skin, arms = window.Figure.sleeves({ style, shirt }) || suit;
 
     // Seated pelvis + tilted torso + suit jacket + shoulders
     const turn = S.torsoTurn || 0;
     const ct = Math.cos(turn);
-    R.piece('torso', [0, 0.61, 0.055], [0.138, 0.085, 0.108], suit);
-    R.piece('jacket', [0, 0.87, 0.042], [0.185, 0.245, 0.125], suit, 0.06, turn, 0);
+    R.piece('torso', [0, 0.61, 0.055], [0.138, 0.085, 0.108], trousers);
+    window.Figure.coat(R, [0, 0.87, 0.042], [0.185, 0.245, 0.125], suit, 0.06, turn, 0, { style, shirt, tie: opts?.tie || 'long', accent: opts?.accent });
 
     // Legs (2-link IK from hip -> knee -> ankle) + formal shoes seated on pedals
     for (const [leg, foot] of [[S.legL, S.footL], [S.legR, S.footR]]) {
-      window.Figure.leg(R, leg.shoulder, leg.elbow, leg.wrist, suit, .94);
+      window.Figure.leg(R, leg.shoulder, leg.elbow, leg.wrist, trousers, .94);
       const shoeZ = mul(foot.boardDir, -1);
       const shoeX = unit(cross(foot.nUp, shoeZ));
       R.oriented('shoe', foot.midFoot, [0.050, 0.036, 0.132], ebony, 0.12, shoeX, foot.nUp, shoeZ);
     }
 
     // Shoulders, clavicles, neck & collar
-    R.segment([0.08 * ct, 1.05, 0.045], S.armL.shoulder, 0.045, suit, 'bodyLimb');
-    R.segment([-0.08 * ct, 1.05, 0.045], S.armR.shoulder, 0.045, suit, 'bodyLimb');
-    window.Figure.neck(R, [0, 1.12, 0.066], S.head, { attire: suit, shirt, skin });
+    R.segment([0.08 * ct, 1.05, 0.045], S.armL.shoulder, 0.045, arms, 'bodyLimb');
+    R.segment([-0.08 * ct, 1.05, 0.045], S.armR.shoulder, 0.045, arms, 'bodyLimb');
+    window.Figure.neck(R, [0, 1.12, 0.066], S.head, { attire: suit, shirt, skin, style });
 
     WH.drawHead(R, S.head, female, hairCol, { brows: true, ears: true });
-    WH.drawArm(R, S.armL, S.handL, { suit, skin, shirt });
-    WH.drawArm(R, S.armR, S.handR, { suit, skin, shirt });
+    WH.drawArm(R, S.armL, S.handL, { suit: arms, skin, shirt });
+    WH.drawArm(R, S.armR, S.handR, { suit: arms, skin, shirt });
   }
 
   // Expose internal layers hook cleanly so tests can isolate hand & stick triangles

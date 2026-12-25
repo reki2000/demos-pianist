@@ -11,7 +11,7 @@ window.HornEngine = (() => {
 
   const WS = window.WindShapes;
   const LIPS = [0, 1.525, -0.112];
-  const COIL_C = [-0.032, 1.268, -0.330];
+  const COIL_C = [-0.045, 1.268, -0.364];
   const COIL_R = 0.145;
   const CN = unit([-0.36, 0.24, -0.90]);
   const CU = unit(cross([0, 1, 0], CN)); // points toward anatomical right (-X)
@@ -47,15 +47,10 @@ window.HornEngine = (() => {
   const MESHES = buildHornMeshes();
   const BELL_CENTER = MESHES.bellCenter;
   const BELL_DIR = MESHES.bellDir;
-  const BELL_UP = unit(sub([0, 1, 0], mul(BELL_DIR, BELL_DIR[1])));
-  const BELL_SIDE = unit(cross(BELL_UP, BELL_DIR));
 
   // Right-hand cupped frame inside bell flare (shared by geometryAt and buildRightHand)
-  const WRIST_R = add(BELL_CENTER, add(mul(BELL_DIR, 0.018), add(mul(BELL_UP, -0.005), mul(BELL_SIDE, -0.0635))));
-  const BELL_YR = unit(add(mul(BELL_DIR, -0.94), add(mul(BELL_SIDE, 0.30), mul(BELL_UP, 0.16))));
-  const BELL_XR = unit(sub(BELL_UP, mul(BELL_YR, dot(BELL_UP, BELL_YR))));
-  const _bellZR0 = unit(cross(BELL_XR, BELL_YR));
-  const BELL_ZR = dot(cross(BELL_XR, BELL_YR), _bellZR0) < 0 ? mul(_bellZR0, -1) : _bellZR0;
+  const WRIST_R = [-0.2437, 1.2201, -0.1225];
+  const BELL_YR = unit([0.4542, -0.4889, -0.7448]), BELL_X0 = [-0.2536, 0.7304, -0.6341], BELL_XR = unit(sub(BELL_X0, mul(BELL_YR, dot(BELL_X0, BELL_YR)))), BELL_ZR = unit(cross(BELL_XR, BELL_YR));
   const bellPt = p => add(WRIST_R, add(mul(BELL_XR, p[0]), add(mul(BELL_YR, p[1]), mul(BELL_ZR, p[2]))));
 
   // Rotary valve spatulas (anatomical left +X side of hoop) + Bb thumb trigger
@@ -86,11 +81,11 @@ window.HornEngine = (() => {
     // Right hand cupped gracefully inside the flared bell rim (radius ~0.144 m)
     const bellHand = bellPt([0, 0.065, -0.010]);
     const rightTargets = [
-      bellPt([0.025, 0.132, -0.022]),
-      bellPt([0.009, 0.142, -0.025]),
-      bellPt([-0.009, 0.136, -0.023]),
-      bellPt([-0.025, 0.120, -0.020]),
-      bellPt([0.034, 0.088, -0.019]),
+      bellPt([0.0333, 0.1412, -0.0199]),
+      bellPt([0.0208, 0.1544, -0.0126]),
+      bellPt([-0.0082, 0.1505, -0.0027]),
+      bellPt([-0.0210, 0.1276, -0.0058]),
+      bellPt([0.0397, 0.0923, -0.0266]),
     ];
     return {
       mouthpieceTip: LIPS.slice(),
@@ -156,10 +151,8 @@ window.HornEngine = (() => {
 
   function buildLeftHand(geom) {
     const vc = mul(add(VALVE_BASE[0], add(VALVE_BASE[1], VALVE_BASE[2])), 1 / 3);
-    const wrist = add(vc, add(mul(CU, -0.102), add(mul(CV, -0.010), mul(CN, -0.012))));
-    const Y = unit(add(mul(CU, 0.82), mul(CN, 0.57)));
-    const row = unit(sub(VALVE_BASE[0], VALVE_BASE[2]));
-    const X = unit(sub(row, mul(Y, dot(row, Y))));
+    const wrist = add(vc, add(add(mul(CU, -0.102), add(mul(CV, -0.010), mul(CN, -0.012))), [0.0018, -0.0395, 0.0393]));
+    const Y = unit([-0.7840, 0.3663, -0.5012]), X0 = [0.3298, 0.9298, 0.1636], X = unit(sub(X0, mul(Y, dot(X0, Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
@@ -168,7 +161,7 @@ window.HornEngine = (() => {
       ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z),
       radii: FINGER_RADII_F[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(CU, -0.7), mul(CN, -0.7)));
+    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(Z, mul(X, -0.19)));
     return { model: 'horn', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
@@ -178,7 +171,7 @@ window.HornEngine = (() => {
       ...solveFinger(bellPt(ROOT[i]), pt, FINGER_LEN[i], BELL_ZR),
       radii: FINGER_RADII_F[i],
     }));
-    const thumbInfo = solveFinger(bellPt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(BELL_ZR, 0.7), mul(BELL_XR, 0.7)));
+    const thumbInfo = solveFinger(bellPt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(BELL_ZR, 0.35), mul(BELL_XR, 0.94)));
     return { model: 'horn', wrist: WRIST_R, palmPos: bellPt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
@@ -201,7 +194,7 @@ window.HornEngine = (() => {
 
     const shL = [0.180, 1.39, -0.015], shR = [-0.180, 1.39, -0.015];
     const armL = solveArm(shL, handL.wrist, [0.55, -1.0, 0.15]);
-    const armR = solveArm(shR, handR.wrist, [-0.55, -1.0, 0.15]);
+    const armR = solveArm(shR, handR.wrist, [-0.71, -0.26, 0.65]);
     const head = WH.embouchure(LIPS, true, { pitch: 0.06 });
 
     return {

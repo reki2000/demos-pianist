@@ -158,35 +158,36 @@ window.WoodwindEngine = (() => {
   function buildHand(F, isRight, keys) {
     const kind = F.kind;
     let wrist, X, Y, Z;
+    const inF = v => add(mul(F.U, v[0]), add(mul(F.F, v[1]), mul(F.N, v[2])));
     if (kind === 'flute') {
       if (!isRight) {
         // Left hand: wrist below/player-side of tube, palm facing tube & audience, fingers arching over keys l1..l4.
-        wrist = F.pt(0.235, -0.084, -0.044);
-        X = mul(F.U, -1); // radial (+X) toward headjoint (index = l1)
-        Y = unit(add(mul(F.N, 0.72), mul(F.F, 0.69)));
+        wrist = F.pt(0.2407, -0.0773, -0.0563);
+        X = inF([-0.8773, -0.3396, 0.3392]);
+        Y = inF([0.1830, 0.4168, 0.8904]); X = unit(sub(X, mul(Y, dot(X, Y))));
         Z = unit(cross(X, Y));
         // Left hand mirrored parity: ensure det = -1 so HandSurface mirrors cleanly
         if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
       } else {
         // Right hand: wrist on audience-side & below tube, fingers arching back onto r1..r4.
-        wrist = F.pt(0.392, 0.088, -0.044);
-        X = mul(F.U, -1); // radial (+X) toward headjoint (index = r1)
-        Y = unit(add(mul(F.N, 0.72), mul(F.F, -0.69)));
+        wrist = F.pt(0.3908, 0.0881, -0.0646);
+        X = inF([-0.9305, 0.2254, 0.2888]);
+        Y = inF([0.1583, -0.4637, 0.8718]); X = unit(sub(X, mul(Y, dot(X, Y))));
         Z = unit(cross(X, Y));
         if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
       }
     } else {
       // Oboe: left hand approaches from +L (anatomical left), right hand from -L (anatomical right).
       if (!isRight) {
-        wrist = F.pt(0.254, 0.094, -0.026);
-        X = mul(F.U, -1); // radial (+X) up toward reed (index = l1)
-        Y = unit(add(mul(F.F, -0.76), mul(F.N, 0.65)));
+        wrist = F.pt(0.2458, 0.0828, -0.0746);
+        X = inF([-0.9849, 0.0529, 0.1648]);
+        Y = inF([0.1290, -0.4108, 0.9025]); X = unit(sub(X, mul(Y, dot(X, Y))));
         Z = unit(cross(X, Y));
         if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
       } else {
-        wrist = F.pt(0.406, -0.096, -0.026);
-        X = mul(F.U, -1); // radial (+X) up toward reed (index = r1)
-        Y = unit(add(mul(F.F, 0.76), mul(F.N, 0.65)));
+        wrist = F.pt(0.4090, -0.0923, -0.0624);
+        X = inF([-0.9990, 0.0392, 0.0209]);
+        Y = inF([0.0375, 0.4935, 0.8690]); X = unit(sub(X, mul(Y, dot(X, Y))));
         Z = unit(cross(X, Y));
         if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
       }
@@ -209,7 +210,7 @@ window.WoodwindEngine = (() => {
           { pt: keyPt(K.l4, keys.l4, 0, 0.007, 0, 0.0012), p: keys.l4 },
         ];
         thumbTarget = F.pt(K.th[0], K.th[1] - 0.011 - (1 - keys.th) * 0.004, K.th[2] - 0.008 - (1 - keys.th) * 0.004);
-        thumbHint = add(mul(F.F, -1), mul(F.N, -0.5));
+        thumbHint = add(mul(Z, 0.75), mul(X, 0.66));
       } else {
         const wC = keys.r4c, wCs = keys.r4cs, wEb = clamp(1 - wC - wCs, 0, 1);
         const r4spec = [0, 1, 2].map(j => wEb * K.r4eb[j] + wC * K.r4c[j] + wCs * K.r4cs[j]);
@@ -222,7 +223,7 @@ window.WoodwindEngine = (() => {
           { pt: keyPt(r4spec, r4p, 0, liftN, 0, r4ExtraN), p: r4p },
         ];
         thumbTarget = F.pt(K.rth[0], K.rth[1], K.rth[2]);
-        thumbHint = add(mul(F.F, 0.7), mul(F.N, -0.7));
+        thumbHint = add(mul(Z, 0.83), mul(X, 0.56));
       }
     } else {
       if (!isRight) {
@@ -236,7 +237,7 @@ window.WoodwindEngine = (() => {
           { pt: keyPt(K.l4, keys.l4), p: keys.l4 },
         ];
         thumbTarget = F.pt(K.oct1[0], K.oct1[1] + (1 - keys.oct1) * 0.004, K.oct1[2] - 0.0115 - (1 - keys.oct1) * 0.004);
-        thumbHint = add(mul(F.F, 0.8), mul(F.N, -0.6));
+        thumbHint = add(mul(Z, 0.66), mul(X, -0.75));
       } else {
         const wC = keys.r4c, wCs = keys.r4cs, wEb = clamp(1 - wC - wCs, 0, 1);
         const r4spec = [0, 1, 2].map(j => wEb * K.r4eb[j] + wC * K.r4c[j] + wCs * K.r4cs[j]);
@@ -249,7 +250,7 @@ window.WoodwindEngine = (() => {
           { pt: keyPt(r4spec, r4p, 0, liftN, 0, r4ExtraN), p: r4p },
         ];
         thumbTarget = F.pt(K.rth[0], K.rth[1], K.rth[2]);
-        thumbHint = add(mul(F.F, -0.8), mul(F.N, -0.6));
+        thumbHint = add(mul(Z, 0.39), mul(X, 0.92));
       }
     }
 

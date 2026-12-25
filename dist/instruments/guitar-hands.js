@@ -183,3 +183,15 @@ window.makeGuitarHands=()=>{
  return {segmentGap,fingerClearance,boundaries,normalizeBoundaries,barreFinger, ROOT,LENGTHS,local,world,basis,frame,point,finger,buildHand,leftTargets,rightTargets,barrePoints,segmentDistance,wood,constraints,minimize,limits,rightLimits,fitLeft,stamp,signature,available,carriage,pose,stats:()=>({fits})};
 };
 window.GuitarHands=window.makeGuitarHands();
+// The right hand as seen: the fingertips stand side by side along the strings instead of in one
+// spot, the thumb reaches out in front of them, and the little finger follows the ring finger.
+// (Outside makeGuitarHands, whose text identifies the stored left-hand frames.)
+(H=>{
+ const {u}=window.GuitarMotion,{add,mul,sub,dot}=window.Kin,ALONG=[.014,0,-.012],pose=H.pose;
+ H.pose=(P,t,S)=>{
+  S=pose(P,t,S);const R0=S.hands[1],F=S.rhFingers,T=['i','m','a'].map((k,i)=>({...F[k],target:add(F[k].target,mul(u,ALONG[i])),digit:i+1}));
+  const X=R0.basis[0],ring=sub(T[2].target,R0.wrist),little=add(R0.wrist,R0.basis.reduce((s,a,j)=>add(s,mul(a,dot(ring,a)+[-.017,-.006,.007][j])),[0,0,0]));
+  let R=null;for(const out of [.034,.020,.008,0])if(!R||R.thumbInfo.error>.0003)R=H.buildHand(window.GUITAR_HAND_FRAMES.right,1,[...T,{target:little,digit:4},{...F.p,target:add(F.p.target,mul(u,out)),digit:0}]);
+  S.rhFingers={p:{...F.p,...R.thumbInfo,points:R.thumb},i:R.fingers[0],m:R.fingers[1],a:R.fingers[2],c:R.fingers[3]};S.hands[1]=R;return S;
+ };
+})(window.GuitarHands);

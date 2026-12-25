@@ -36,7 +36,7 @@ for(const song of window.ENSEMBLE_SONGS.fusion){
    P.hands.forEach((events,h)=>events.forEach(e=>{
     const S=state(e.t+1e-4),hand=h?S.handL:S.handR,dip=S.dip;
     for(const f of e.fingers){
-     const c=Keys.contact(e.voice?Keys.UPPER:Keys.LOWER,f.midi,1),tip=f.finger?hand.fingers[f.finger-1].points[3]:hand.thumb[3];
+     const c=Keys.contact(e.voice?Keys.UPPER:Keys.LOWER,f.midi,1,!f.finger,e.deep),tip=f.finger?hand.fingers[f.finger-1].points[3]:hand.thumb[3];
      const miss=dist(tip,[c[0],c[1]+dip,c[2]]);note(label+' key mm',miss*1000);
     }
    }));

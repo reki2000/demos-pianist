@@ -40,11 +40,11 @@ window.TromboneEngine = (() => {
     const slideTip = F.pt(slideS + BOW_OFFSET_S, SLIDE_L, BRACE_N);
     const bellMouth = F.pt(0.50, BELL_L, BELL_N);
     const leftTargets = [
-      F.pt(0.079,  -0.022,  0.009),
-      F.pt(0.0833, -0.032, -0.020),
-      F.pt(0.0833, -0.032, -0.035),
-      F.pt(0.0833, -0.030, -0.050),
-      F.pt(0.059,   0.024,  0.025),
+      F.pt(0.0816, -0.0263,  0.0147),
+      F.pt(0.0861, -0.0237, -0.0186),
+      F.pt(0.0831, -0.0415, -0.0218),
+      F.pt(0.0822, -0.0420, -0.0382),
+      F.pt(0.0554,  0.0310, -0.0068),
     ];
     const rightTargets = [
       F.pt(slideS + 0.0080, SLIDE_L + 0.002, -0.0155),
@@ -141,10 +141,10 @@ window.TromboneEngine = (() => {
     return { slideS: fromS, pos: fromPos, activeNote: null };
   }
 
+  const inF = (F, v) => unit(add(mul(F.U, v[0]), add(mul(F.F, v[1]), mul(F.N, v[2]))));
   function buildLeftHand(F, geom) {
-    const wrist = F.pt(0.034, 0.056, -0.064);
-    const Y = unit(add(mul(F.U, 0.56), add(mul(F.F, -0.68), mul(F.N, 0.48))));
-    const X = unit(sub(F.N, mul(Y, dot(F.N, Y))));
+    const wrist = F.pt(0.0783, 0.0424, -0.1055);
+    const Y = inF(F, [0.3203, -0.4351, 0.8415]), X0 = inF(F, [-0.5495, 0.6383, 0.5392]), X = unit(sub(X0, mul(Y, dot(X0, Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
@@ -153,14 +153,13 @@ window.TromboneEngine = (() => {
       ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z),
       radii: FINGER_RADII[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(Z, 0.5), mul(F.U, -0.8)));
+    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.leftTargets[4], THUMB_LEN, add(mul(Z, -0.56), mul(X, 0.83)));
     return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 
   function buildRightHand(F, slideS, geom) {
-    const wrist = F.pt(slideS - 0.068, -0.104, -0.044);
-    const Y = unit(add(mul(F.U, 0.68), add(mul(F.F, 0.68), mul(F.N, 0.26))));
-    const X = unit(sub(F.N, mul(Y, dot(F.N, Y))));
+    const wrist = F.pt(slideS - 0.0245, -0.1151, -0.0843);
+    const Y = inF(F, [0.5216, 0.6122, 0.5943]), X0 = inF(F, [-0.4514, -0.3930, 0.8011]), X = unit(sub(X0, mul(Y, dot(X0, Y))));
     let Z = unit(cross(X, Y));
     if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
     const basis = [X, Y, Z];
@@ -169,7 +168,7 @@ window.TromboneEngine = (() => {
       ...solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], Z),
       radii: FINGER_RADII[i],
     }));
-    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(F.U, -0.85), mul(F.N, 0.52)));
+    const thumbInfo = solveFinger(hpt(ROOT[4]), geom.rightTargets[4], THUMB_LEN, add(mul(Z, 0.74), mul(X, 0.67)));
     return { model: 'brass', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thumbInfo.points, thumbInfo };
   }
 

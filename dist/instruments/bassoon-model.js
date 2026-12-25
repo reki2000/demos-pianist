@@ -168,27 +168,28 @@ window.BassoonEngine = (() => {
   // Wrist positions slide slightly with the thumb lever so the thumb stays within reach.
   function buildHand(F, isRight, geom) {
     const keys = geom.keys;
-    const L = F.F;
+    const inF = v => unit(add(mul(F.U, v[0]), add(mul(F.F, v[1]), mul(F.N, v[2]))));
     let wrist, X, Y, Z;
     if (!isRight) {
-      wrist = F.pt(0.160 + 0.18 * (keys.ltPos[0] - 0.135), 0.088, -0.036);
-      X = mul(F.U, -1);
-      Y = unit(add(mul(L, -0.78), mul(F.N, 0.62)));
+      wrist = F.pt(0.1515 + 0.18 * (keys.ltPos[0] - 0.135), 0.0866, -0.0599);
+      X = inF([-0.9850, 0.1504, 0.0843]);
+      Y = inF([0.0048, -0.4648, 0.8854]);
       Z = unit(cross(X, Y));
       if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     } else {
-      wrist = F.pt(0.360 + 0.12 * (keys.rtPos[0] - 0.342), -0.090, -0.032);
-      X = mul(F.U, -1);
-      Y = unit(add(mul(L, 0.78), mul(F.N, 0.62)));
+      wrist = F.pt(0.3530 + 0.12 * (keys.rtPos[0] - 0.342), -0.0905, -0.0461);
+      X = inF([-0.9413, -0.1910, 0.2785]);
+      Y = inF([0.1533, 0.4933, 0.8562]);
       Z = unit(cross(X, Y));
       if (dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
     }
+    X = unit(sub(X, mul(Y, dot(X, Y))));
     const basis = [X, Y, Z];
     const hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
     const targets = isRight ? geom.right : geom.left;
     const press = isRight ? [keys.h[3], keys.h[4], keys.h[5], keys.rp] : [keys.h[0], keys.h[1], keys.h[2], keys.lp];
     const bendHint = Z;
-    const thumbHint = add(mul(L, isRight ? -0.8 : 0.8), mul(F.N, -0.6));
+    const thumbHint = isRight ? add(mul(Z, 0.92), mul(X, 0.39)) : add(mul(Z, 0.81), mul(X, 0.58));
     const fingers = targets.map((pt, i) => {
       const f = solveFinger(hpt(ROOT[i]), pt, FINGER_LEN[i], bendHint);
       return { ...f, radii: FINGER_RADII_F[i], press: press[i], contact: press[i] > 0.5 };
