@@ -52,7 +52,7 @@ for(let x of [-1,1]){let top=bodyPoint([x*.075,.06,-.15]);R.segment(top,[B.x+x*.
 // Head: oval skull with balanced adult proportions (scaled to pianist worldScale).
 const head=bodyPoint([0,1.02,.02]),headPitch=B.headPitch,headYaw=B.headYaw,headRoll=B.headRoll||0,PHS=[.126,.166,.142],PFS=[PHS[0]/.112,PHS[1]/.148,PHS[2]/.128],ps=p=>[p[0]*PFS[0],p[1]*PFS[1],p[2]*PFS[2]];
 const headPoint=p=>{let q=ps(p),cr=Math.cos(headRoll),sr=Math.sin(headRoll),px=q[0]*cr-q[1]*sr,py=q[0]*sr+q[1]*cr,c=Math.cos(headPitch),s=Math.sin(headPitch),cy=Math.cos(headYaw),sy=Math.sin(headYaw),y=py*c-q[2]*s,z=py*s+q[2]*c;return[head[0]+px*cy+z*sy,head[1]+y,head[2]+z*cy-px*sy]};
-{const base=bodyPoint([0,.72,-.045]),nape=headPoint([0,-.062,-.046]),on=u=>lerp(base,nape,u);R.segment(on(-.25),nape,.070,skin,'bodyLimb');R.segment(on(.02),on(.30),.077,shirt,'bodyLimb')}
+window.Figure.neck(R,bodyPoint([0,.79,0]),null,{skin,top:headPoint([0,-.050,-.040]),r:.070});
 window.PerformerFace.draw(R,{point:headPoint,size:PHS,rot:[headPitch,headYaw,headRoll],skin:skinLight,hair,effort:B.accent,lookDown:.75});
 // Trousers and patent shoes; the right foot pivots on a fixed heel.
 for(const [x,ankle] of [[-1,[-.20,.09,-.73]],[1,[.12,.09,-.60]]]){const knee=[x*.20,.46,-.81];Figure.cloth(R,'thigh',[B.x+x*.13,B.y-.01,B.z+.01],knee,.074,suit,[0,1,.3]);R.ball(knee,[.074,.074,.074],suit);Figure.cloth(R,'shin',knee,ankle,.074,suit,[0,.3,1])}R.piece('shoe',[-.20,.065,-.65],[.06,.04,.145],ebony);let footAngle=-Math.asin((.055-.019*pedalPosition)/.255);R.piece('shoe',[.12,.06-.145*Math.sin(footAngle),-.65+.145*Math.cos(footAngle)],[.060,.040,.145],ebony,footAngle);

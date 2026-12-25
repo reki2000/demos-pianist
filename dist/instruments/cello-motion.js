@@ -5760,7 +5760,6 @@ window.CelloMotion = (() => {
     const female = !!opts?.female;
     const attire = female ? (opts?.gown || [0.055, 0.062, 0.110]) : SUIT;
     const hairCol = female ? [0.115, 0.068, 0.046] : HAIR;
-    const pearl = [0.94, 0.90, 0.82];
     // Chair + legs (seated, knees spread around the cello).
     R.box([0, 0.445, 0.14], [0.47, 0.045, 0.44], WOOD);
     R.box([0, 0.70, 0.35], [0.47, 0.55, 0.04], WOOD);
@@ -5779,12 +5778,6 @@ window.CelloMotion = (() => {
     const CHS = female ? [0.074, 0.102, 0.086] : [0.078, 0.106, 0.090], CFS = [CHS[0] / 0.112, CHS[1] / 0.148, CHS[2] / 0.128];
     const cs = q => [q[0] * CFS[0], q[1] * CFS[1], q[2] * CFS[2]];
     window.Figure.neck(R, [0, 1.130, 0.104], { pos: headC, pitch: HX, yaw: HY, roll: HZ }, { female, attire, shirt: SHIRT, skin: SKIN });
-    if (female) {
-      for (let i = -3; i <= 3; i++) {
-        const a = i * 0.28;
-        R.ball([Math.sin(a) * 0.054, 1.148 - Math.cos(a) * 0.012, 0.056 - 0.054 * Math.cos(a)], [0.0055, 0.0055, 0.0055], pearl, 0.6);
-      }
-    }
     // Same rotation order as R.piece: x, then y, then z.
     const headPoint = q => {
       const s = cs(q);
