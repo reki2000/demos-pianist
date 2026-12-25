@@ -513,9 +513,9 @@ window.ElectricEngine = (() => {
     }
     for (let i = 0; i < 3; i++) R.oriented('sphere', point(-.012 + i * .034, -.112 - i * .006, TOP + .008), [.011, .011, .009], chrome, 0.85, A, B, N);
     // Strap: upper horn, over the left shoulder, down the back to the end pin.
-    const path = window.Figure.strapPath(point(bass ? .345 : .292, .146, TOP - .02), point(bass ? -.098 : -.083, 0, BACK + .02), .194, .132);
-    for (let i = 0; i + 1 < path.length; i++) ribbon(R, path[i], path[i + 1], .046, .005, strap);
-    for (const end of [path[0], path.at(-1)]) R.ball(end, [.009, .009, .009], chrome, 0.9);
+    const pins = [point(bass ? .345 : .292, .146, TOP - .02), point(bass ? -.098 : -.083, 0, BACK + .02)];
+    window.Figure.strap(R, ...pins, .194, .132, .046, .005, strap);
+    for (const end of pins) R.ball(end, [.009, .009, .009], chrome, 0.9);
     // Cable from the jack to the floor behind the player.
     const jack = point(-.045, -.158, TOP - .022), floor = S.dip + .006;
     const cable = [jack, point(-.070, -.215, TOP - .03), [-0.36, 0.55, -0.10], [-0.38, floor, 0.02], [-0.24, floor, 0.30], [0.06, floor, 0.52]];
@@ -525,11 +525,6 @@ window.ElectricEngine = (() => {
       const down = unit(sub(S.pick.tip, S.pick.grip)), side = ortho(S.pick.side, down), flat = cross(side, down);
       R.oriented('tail', add(S.pick.tip, mul(down, -.012)), [.0095, -.013, .006], [.92, .58, .14], 0.3, side, down, flat);
     }
-  }
-  function ribbon(R, a, b, width, thick, color) {
-    const d = sub(b, a), length = Math.hypot(...d), Y = mul(d, 1 / (length || 1));
-    let X = cross(Y, [0, 0, 1]); if (Math.hypot(...X) < 1e-4) X = [1, 0, 0]; X = unit(X);
-    R.oriented('box', mul(add(a, b), 0.5), [width, length + .008, thick], color, 0, X, Y, cross(X, Y));
   }
 
   const drawHands = WH.handDrawer();

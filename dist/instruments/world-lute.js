@@ -234,8 +234,7 @@ window.WorldLute = (() => {
   }
   /* Over the left shoulder and round the back; between the instrument and the player it lies on the cloth. */
   function strap(R, from, to) {
-    const path = window.Figure.strapPath(from, to, .178, .124);
-    for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = path[i + 1], d = sub(b, a), l = Math.hypot(...d), Y = mul(d, 1 / l), out = sub(mul(add(a, b), .5), [0, a[1], .012]), Z = W.ortho(out, Y); R.oriented('box', mul(add(a, b), .5), [.026, l + .008, .003], [.20, .075, .040], 0, cross(Y, Z), Y, Z); }
+    window.Figure.strap(R, from, to, .178, .124, .026, .003, [.20, .075, .040]);
   }
   function drawPlectrum(R, pick, spec, H) {
     if (spec.plectrum === 'long') { // the risha comes out of the palm, along the curled fingers
