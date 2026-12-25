@@ -112,15 +112,11 @@ window.EnsembleEngine = (() => {
     const swayX = S.sway, nod = 0.24 + Math.sin(t * 1.6) * 0.035;
     for (const s of [-1, 1]) {
       const hip = [s * 0.10, 0.54, 0.20], knee = [s * 0.12, 0.50, -0.14], ankle = [s * 0.11, 0.06, -0.24];
-      const r = 0.072;
-      R.segment(hip, knee, r, attire, 'bodyLimb');
-      R.ball(knee, [r * .99, r * .99, r * .99], attire);
-      if (female) window.BowHand.drape(R, knee, ankle, r, attire);
-      else R.segment(knee, ankle, 0.060, attire, 'bodyLimb');
+      window.Figure.lap(R, hip, knee, ankle, attire, female);
       R.piece('shoe', [s * 0.11, 0.035, -0.32], [.050, .034, .128], ebony, 0, Math.PI, 0);
     }
     R.piece('torso', [swayX * 0.5, 0.62, 0.20], [female ? .128 : .140, .105, female ? .102 : .110], attire);
-    R.piece('jacket', [swayX, 0.89, 0.16], [female ? .175 : .196, .255, female ? .122 : .132], attire, 0.12, 0, -swayX * 0.8);
+    window.Figure.coat(R, [swayX, 0.89, 0.16], [female ? .175 : .196, .255, female ? .122 : .132], attire, 0.12, 0, -swayX * 0.8, { style: female ? 'gown' : 'suit', shirt });
     const headC = [swayX * 1.2, 1.28, 0.08];
     window.Figure.neck(R, [swayX, 1.13, 0.158], { pos: headC, pitch: nod }, { female, attire, shirt, skin });
     window.WindHands.drawHead(R, { pos: headC, pitch: nod, yaw: Math.PI, roll: 0 }, female, hairCol);
@@ -143,12 +139,21 @@ window.EnsembleEngine = (() => {
     R.piece('box', [px + s * 0.006, y + 0.009, pz + c * 0.006], [0.306, 0.20, 0.005], ivory, -0.95, yaw, 0);
   }
 
-  // The fusion band's own clothes: dark shirts and trousers, one open jacket.
-  const WARDROBE = {
+  // Clothes of the bands that do not wear concert dress, by ensemble and part.
+  const plain = (top, trousers, style = 'shirt', more = {}) => ({ top, trousers, style, ...more }), denim = [.10, .13, .21], black = [.045, .044, .050], cream = [.80, .76, .66];
+  const WARDROBE = { fusion: {
     sax: { top: [.045, .055, .110], trousers: [.040, .040, .046] },
     eguitar: { top: [.170, .085, .050], trousers: [.055, .070, .120], open: [.070, .072, .080] },
     keys: { top: [.180, .040, .070], trousers: [.032, .032, .038] },
+    drums: { top: [.075, .078, .090], trousers: [.040, .040, .046], style: 'shirt', tie: 'none' },
     ebass: { top: [.050, .085, .072], trousers: [.090, .082, .068] },
+  },
+  dixieland: Object.fromEntries(['trumpet', 'clarinet', 'trombone', 'banjo', 'tuba', 'drums'].map(k => [k, { ...plain([.44, .07, .07], black, 'vest', { tie: 'bow', open: cream }), female: k === 'clarinet' }])),
+  tango: { bass: { tie: 'long' }, accordion: { top: black, trousers: black, style: 'suit', tie: 'long', accent: [.50, .05, .07] } },
+  klezmer: { clarinet: plain([.085, .080, .085], black, 'vest', { tie: 'none', open: cream }), accordion: plain([.14, .11, .085], black, 'vest', { tie: 'none', open: cream }), bass: plain([.10, .10, .12], black, 'vest', { tie: 'none', open: cream }) },
+  bluegrass: { violin: plain([.40, .12, .10], denim), mandolin: plain([.13, .26, .20], denim), banjo: plain([.34, .22, .11], denim, 'vest', { tie: 'none', open: cream }), steelguitar: plain([.20, .29, .42], denim), bass: plain([.42, .34, .18], denim) },
+  celtic: { violin: plain([.36, .13, .10], denim), accordion: plain([.17, .28, .20], [.10, .09, .08]), steelguitar: plain([.30, .28, .24], denim) },
+  andean: { panflute: plain([.42, .09, .11], black, 'vest', { trim: [.84, .56, .14], open: cream }), quena: plain([.12, .22, .38], black, 'vest', { trim: [.84, .56, .14], open: cream }), charango: plain([.42, .09, .11], black, 'vest', { trim: [.84, .56, .14], open: cream }), steelguitar: plain([.12, .22, .38], black, 'vest', { trim: [.84, .56, .14], open: cream }) },
   };
 
   // ---- Playing together: a shared sway and a cue into every 4-bar phrase ----
@@ -221,6 +226,7 @@ window.EnsembleEngine = (() => {
       else if (pt.kind === 'piano') partPlan = { song: pt.song, hands: grand().plan({ notes: pt.song.notes.map(n => [n[0], n[1], n[2], n[3]]) }) };
       else if (pt.kind === 'eguitar' || pt.kind === 'ebass') partPlan = window.ElectricEngine.plan(pt.kind, pt.song);
       else if (pt.kind === 'keys') partPlan = window.KeysEngine.plan(pt.song);
+      else if (window.World?.has(pt.kind)) partPlan = window.World.engine(pt.kind).plan(pt.tuning ? { ...pt.song, tuning: pt.tuning } : pt.song);
       return { ...pt, plan: partPlan, seatFrame: makeSeat(pt.seat) };
     });
     const notes = song.notes.map(n => (Number.isInteger(n[5]) ? parts[n[4]]?.plan?.notes?.[n[5]] || null : null));
@@ -408,6 +414,8 @@ window.EnsembleEngine = (() => {
         st = window.ElectricEngine.stateAt(pt.plan, t, window.FusionStage.groove(P.stage, index, t));
       } else if (pt.kind === 'keys') {
         st = window.KeysEngine.stateAt(pt.plan, t, window.FusionStage.groove(P.stage, index, t));
+      } else if (window.World?.has(pt.kind)) {
+        st = window.World.engine(pt.kind).stateAt(pt.plan, t);
       }
       // The fusion band moves on the beat: the saxophonist bends at the knees (the
       // mouthpiece keeps the head still), the drummer nods and turns to a soloist.
@@ -419,7 +427,7 @@ window.EnsembleEngine = (() => {
         st = { ...st, head: { ...st.head, yaw: st.head.yaw + g.yaw * 0.8, pitch: st.head.pitch + g.nod * 0.8 } };
       }
       // The drum kit stays put; everyone else moves with the group.
-      const motion = pt.kind === 'drums' || pt.kind === 'keys' ? null : bodyMotion(P, index, t);
+      const motion = pt.kind === 'drums' || pt.kind === 'keys' || window.World?.engine(pt.kind)?.floorBound ? null : bodyMotion(P, index, t);
       return { part: pt, state: st, motion };
     });
     const cameraSubjects = {};
@@ -459,20 +467,22 @@ window.EnsembleEngine = (() => {
     } else if (part.kind === 'drums' && window.DrumsEngine) {
       window.DrumsEngine.draw(R2, state, opts);
     } else if (part.kind === 'bass' && window.HarpBassPercEngine) {
-      window.HarpBassPercEngine.draw(R2, state);
+      window.HarpBassPercEngine.draw(R2, { ...state, dress: opts });
     } else if (part.kind === 'piano') {
       drawPianist(R2, state, t, opts);
     } else if (part.kind === 'eguitar' || part.kind === 'ebass') {
       window.ElectricEngine.draw(R2, state, opts);
     } else if (part.kind === 'keys') {
       window.KeysEngine.draw(R2, state, opts);
+    } else if (window.World?.has(part.kind)) {
+      window.World.engine(part.kind).draw(R2, state, opts);
     }
   }
 
   function draw(R, S) {
     S.parts.forEach(({ part, state, motion }, index) => {
       const seat = part.seatFrame, F = motion ? composeFrame(seat, motionFrame(motion)) : seat;
-      const female = !!part.seat.female, opts = { female, gown: part.seat.gown, time: S.time, ...(S.kind === 'fusion' ? WARDROBE[part.id] : null) };
+      const female = !!part.seat.female, opts = { female, gown: part.seat.gown, time: S.time, ...WARDROBE[S.kind]?.[part.id] };
       // The instrument that stands on the floor does not move with its player.
       if (part.kind === 'piano') {
         const still = placedRenderer(R, part.id, seat);
@@ -488,7 +498,7 @@ window.EnsembleEngine = (() => {
       const face = window.PerformerFace;
       if (face) face.withCast(R, index + 1, render, female); else render();
       // Music stands (skip piano/guitar/tuba/drums or explicit stand:false to keep sightlines clear)
-      if (part.stand !== false && part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba' && part.kind !== 'drums') {
+      if (part.stand !== false && !window.World?.has(part.kind) && part.kind !== 'piano' && part.kind !== 'guitar' && part.kind !== 'tuba' && part.kind !== 'drums') {
         const y = part.seat.yaw || 0, side = part.kind === 'trombone' ? 0.34 : 0;
         drawStand(R, part.seat.x + side * Math.cos(y), part.seat.z - side * Math.sin(y), y, part.kind === 'cello');
       }

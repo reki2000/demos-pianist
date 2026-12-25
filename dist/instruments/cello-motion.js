@@ -5767,17 +5767,13 @@ window.CelloMotion = (() => {
     for (const sx of [-1, 1]) {
       R.segment([sx * 0.20, 0.44, 0.30], [sx * 0.20, 0.0, 0.30], 0.02, WOOD, 'limb');
       const hip = [sx * 0.105, 0.53, 0.10], knee = [sx * 0.225, 0.475, -0.315], ankle = [sx * 0.235, 0.045, -0.20];
-      const r = 0.072;
-      R.segment(hip, knee, r, attire, 'bodyLimb');
-      R.ball(knee, [r * 0.99, r * 0.99, r * 0.99], attire);
-      if (female) window.BowHand.drape(R, knee, ankle, r, attire);
-      else R.segment(knee, ankle, 0.060, attire, 'bodyLimb');
+      window.Figure.lap(R, hip, knee, ankle, attire, female);
       R.piece('shoe', add(ankle, [0, -0.012, -0.045]), [female ? 0.054 : 0.068, female ? 0.036 : 0.042, female ? 0.130 : 0.140], [0.02, 0.02, 0.025]);
     }
     // Torso, neck, head (realistic ~7.8-head adult proportions).
     const lean = p.sway.lean;
     R.piece('torso', [0, 0.58, 0.095], [female ? 0.130 : 0.142, 0.105, female ? 0.102 : 0.110], attire);
-    R.piece('jacket', [0, 0.875, 0.085], [female ? 0.172 : 0.194, 0.258, female ? 0.122 : 0.134], attire, lean, 0, -p.sway.turn); // z-turn negated: planning frame is X-mirrored
+    window.Figure.coat(R, [0, 0.875, 0.085], [female ? 0.172 : 0.194, 0.258, female ? 0.122 : 0.134], attire, lean, 0, -p.sway.turn, { style: female ? 'gown' : 'suit', shirt: SHIRT }); // z-turn negated: planning frame is X-mirrored
     for (const arm of [p.leftArm, p.rightArm]) R.segment([Math.sign(arm.shoulder[0]) * 0.08, 1.075, 0.07], arm.shoulder, 0.045, attire, 'bodyLimb');
     const headC = [-0.012, 1.295 + p.sway.breath, 0.048], HX = 0.38, HY = Math.PI, HZ = 0.06;
     const CHS = female ? [0.074, 0.102, 0.086] : [0.078, 0.106, 0.090], CFS = [CHS[0] / 0.112, CHS[1] / 0.148, CHS[2] / 0.128];

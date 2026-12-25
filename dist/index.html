@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14110f">
-<meta name="description" content="Eighteen solo instruments and five ensembles performed in 3D, with every fingertip, bow and key in sync with the sound.">
+<meta name="description" content="Fifty-eight solo instruments and eighteen ensembles from all over the world, performed in 3D, with every fingertip, bow and key in sync with the sound.">
 <title>pianist</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23101113'/%3E%3Cpath d='M7 8h18v17H7z' fill='%23e6c891'/%3E%3Cpath d='M12 8v17M19 8v17' stroke='%23101113'/%3E%3Cpath d='M10 8h4v10h-4M17 8h4v10h-4' fill='%23101113'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -27,6 +27,7 @@
 <section class="chooser" id="chooser" role="dialog" aria-label="Instruments and pieces" hidden>
   <div class="chooser-head"><h2>Tonight's program</h2><button class="icon" id="closeChooser" aria-label="Close">✕</button></div>
   <div class="chooser-body">
+    <div class="chips families" id="families" role="group" aria-label="Family of instruments"></div>
     <nav class="instruments" id="instruments" aria-label="Instrument"></nav>
     <div class="repertoire">
       <div class="filters">
@@ -96,7 +97,7 @@
 <script src="host.js"></script>
 <script src="loader.js"></script>
 <script src="repertoire.js"></script>
-<script src="instruments/adapters.js"></script>
+<script src="instruments/adapters.js"></script><script src="instruments/world.js"></script>
 <script src="instruments/shell.js"></script>
 <script src="ui.js"></script>
 </body>

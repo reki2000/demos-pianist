@@ -1,0 +1,626 @@
+{
+ "mandolin:gervasio": [
+  "lively",
+  ""
+ ],
+ "mandolin:giuliano": [
+  "calm",
+  ""
+ ],
+ "mandolin:santa-lucia": [
+  "lyrical",
+  "santalucia"
+ ],
+ "ukulele:pokarekare": [
+  "lyrical",
+  ""
+ ],
+ "ukulele:susanna": [
+  "lively",
+  "susanna"
+ ],
+ "ukulele:porch": [
+  "lively",
+  ""
+ ],
+ "banjo:cripple-creek": [
+  "lively",
+  "cripplecreek"
+ ],
+ "banjo:old-folks": [
+  "lyrical",
+  ""
+ ],
+ "banjo:devils-dream": [
+  "lively",
+  ""
+ ],
+ "lute:milan-pavana": [
+  "calm",
+  ""
+ ],
+ "lute:bwv999": [
+  "dramatic",
+  "bwv999"
+ ],
+ "lute:greensleeves": [
+  "lyrical",
+  "greensleeves"
+ ],
+ "oud:courtyard": [
+  "lyrical",
+  ""
+ ],
+ "oud:samai": [
+  "calm",
+  ""
+ ],
+ "oud:longa": [
+  "lively",
+  ""
+ ],
+ "sitar:yaman": [
+  "calm",
+  ""
+ ],
+ "sitar:bhairavi": [
+  "lively",
+  ""
+ ],
+ "sitar:boat-dhun": [
+  "lyrical",
+  ""
+ ],
+ "shamisen:sedo-no-danbatake": [
+  "lyrical",
+  ""
+ ],
+ "shamisen:nihonbashi": [
+  "calm",
+  ""
+ ],
+ "shamisen:snow-hands": [
+  "dramatic",
+  ""
+ ],
+ "pipa:kangding": [
+  "lyrical",
+  "kangding"
+ ],
+ "pipa:horsemen": [
+  "dramatic",
+  ""
+ ],
+ "pipa:moon-boats": [
+  "calm",
+  ""
+ ],
+ "balalaika:korobeiniki": [
+  "lively",
+  "korobeiniki"
+ ],
+ "balalaika:samovar": [
+  "lyrical",
+  ""
+ ],
+ "balalaika:troika": [
+  "lively",
+  ""
+ ],
+ "koto:kurokami": [
+  "calm",
+  "kurokami"
+ ],
+ "koto:echigo-jishi": [
+  "lively",
+  "echigo"
+ ],
+ "koto:frost-bridge": [
+  "dramatic",
+  ""
+ ],
+ "guzheng:nine-bridges": [
+  "lyrical",
+  ""
+ ],
+ "guzheng:lantern-river": [
+  "calm",
+  ""
+ ],
+ "guzheng:spring-storm": [
+  "lively",
+  ""
+ ],
+ "gayageum:arirang": [
+  "lyrical",
+  "arirang"
+ ],
+ "gayageum:sanjo": [
+  "dramatic",
+  ""
+ ],
+ "gayageum:crane-field": [
+  "calm",
+  ""
+ ],
+ "kora:river-morning": [
+  "lyrical",
+  ""
+ ],
+ "kora:wedding-road": [
+  "lively",
+  ""
+ ],
+ "kora:praise": [
+  "calm",
+  ""
+ ],
+ "gamba:faronell": [
+  "dramatic",
+  ""
+ ],
+ "gamba:simon": [
+  "lively",
+  ""
+ ],
+ "gamba:kuhnel": [
+  "calm",
+  ""
+ ],
+ "erhu:moon-spring": [
+  "calm",
+  ""
+ ],
+ "erhu:grassland": [
+  "lively",
+  ""
+ ],
+ "erhu:kangding-erhu": [
+  "lyrical",
+  "kangding"
+ ],
+ "morinkhuur:long-song": [
+  "calm",
+  ""
+ ],
+ "morinkhuur:canter": [
+  "lively",
+  ""
+ ],
+ "morinkhuur:largo": [
+  "lyrical",
+  ""
+ ],
+ "harpsichord:tendres-plaintes": [
+  "calm",
+  ""
+ ],
+ "harpsichord:scythes": [
+  "dramatic",
+  ""
+ ],
+ "harpsichord:k491": [
+  "lively",
+  ""
+ ],
+ "organ:bwv565": [
+  "dramatic",
+  "bwv565"
+ ],
+ "organ:widor-adagio": [
+  "calm",
+  ""
+ ],
+ "organ:gigout-toccata": [
+  "lively",
+  ""
+ ],
+ "celesta:old-french": [
+  "lyrical",
+  ""
+ ],
+ "celesta:shchedryk": [
+  "lively",
+  ""
+ ],
+ "celesta:gymnopedie-2": [
+  "calm",
+  ""
+ ],
+ "accordion:bethena": [
+  "lyrical",
+  ""
+ ],
+ "accordion:thunder": [
+  "lively",
+  ""
+ ],
+ "accordion:sa-taille": [
+  "calm",
+  ""
+ ],
+ "piccolo:quantz-variations": [
+  "calm",
+  ""
+ ],
+ "piccolo:fife-set": [
+  "lively",
+  ""
+ ],
+ "piccolo:water-of-tyne": [
+  "lyrical",
+  ""
+ ],
+ "recorder:marcello-ciaccona": [
+  "dramatic",
+  ""
+ ],
+ "recorder:hwv369-larghetto": [
+  "calm",
+  ""
+ ],
+ "recorder:hwv365-allegro": [
+  "lively",
+  ""
+ ],
+ "tinwhistle:swallows-tail": [
+  "lively",
+  ""
+ ],
+ "tinwhistle:eileen-aroon": [
+  "lyrical",
+  ""
+ ],
+ "tinwhistle:carolans-concerto": [
+  "lively",
+  ""
+ ],
+ "shakuhachi:kappore": [
+  "lively",
+  ""
+ ],
+ "shakuhachi:toryanse": [
+  "lyrical",
+  ""
+ ],
+ "shakuhachi:mist": [
+  "calm",
+  ""
+ ],
+ "bansuri:bhupali": [
+  "calm",
+  ""
+ ],
+ "bansuri:cowherd": [
+  "lively",
+  ""
+ ],
+ "bansuri:river-lullaby": [
+  "lyrical",
+  ""
+ ],
+ "dizi:molihua-dizi": [
+  "lyrical",
+  "molihua"
+ ],
+ "dizi:partridge": [
+  "lively",
+  ""
+ ],
+ "dizi:autumn-pavilion": [
+  "calm",
+  ""
+ ],
+ "panflute:condor": [
+  "lyrical",
+  "condor"
+ ],
+ "panflute:salt-road": [
+  "lively",
+  ""
+ ],
+ "panflute:londonderry": [
+  "calm",
+  "londonderry"
+ ],
+ "duduk:apricot": [
+  "calm",
+  ""
+ ],
+ "duduk:round-dance": [
+  "lively",
+  ""
+ ],
+ "duduk:letter-home": [
+  "lyrical",
+  ""
+ ],
+ "bagpipe:amazing-grace": [
+  "lyrical",
+  "amazinggrace"
+ ],
+ "bagpipe:highland-laddie": [
+  "lively",
+  ""
+ ],
+ "bagpipe:garryowen": [
+  "lively",
+  ""
+ ],
+ "harmonica:red-river": [
+  "lyrical",
+  "redriver"
+ ],
+ "harmonica:susanna-harp": [
+  "lively",
+  "susanna"
+ ],
+ "harmonica:freight": [
+  "dramatic",
+  ""
+ ],
+ "didgeridoo:red-dust": [
+  "lively",
+  ""
+ ],
+ "didgeridoo:night-ground": [
+  "calm",
+  ""
+ ],
+ "didgeridoo:kangaroo": [
+  "lively",
+  ""
+ ],
+ "alphorn:evening-ranz": [
+  "calm",
+  ""
+ ],
+ "alphorn:cheese-dance": [
+  "lively",
+  ""
+ ],
+ "alphorn:two-valleys": [
+  "lyrical",
+  ""
+ ],
+ "vibraphone:gymnopedie-3": [
+  "calm",
+  ""
+ ],
+ "vibraphone:easy-winners": [
+  "lively",
+  ""
+ ],
+ "vibraphone:blue-hour": [
+  "lyrical",
+  ""
+ ],
+ "steelpan:harbour-calypso": [
+  "lively",
+  ""
+ ],
+ "steelpan:santa-lucia-pan": [
+  "lyrical",
+  "santalucia"
+ ],
+ "steelpan:pineapple-rag": [
+  "lively",
+  "pineapple"
+ ],
+ "balafon:market": [
+  "lively",
+  ""
+ ],
+ "balafon:rain-counting": [
+  "calm",
+  ""
+ ],
+ "balafon:masks": [
+  "dramatic",
+  ""
+ ],
+ "kalimba:canon": [
+  "lyrical",
+  "canon"
+ ],
+ "kalimba:scarborough": [
+  "calm",
+  ""
+ ],
+ "kalimba:tin-roof": [
+  "lively",
+  ""
+ ],
+ "dulcimer:soldiers-joy": [
+  "lively",
+  "soldiersjoy"
+ ],
+ "dulcimer:planxty-irwin": [
+  "lyrical",
+  "irwin"
+ ],
+ "dulcimer:attic-window": [
+  "calm",
+  ""
+ ],
+ "taiko:festival-float": [
+  "lively",
+  ""
+ ],
+ "taiko:slow-tide": [
+  "calm",
+  ""
+ ],
+ "taiko:four-winds": [
+  "dramatic",
+  ""
+ ],
+ "djembe:harvest": [
+  "lively",
+  ""
+ ],
+ "djembe:moon-circle": [
+  "dramatic",
+  ""
+ ],
+ "djembe:old-path": [
+  "calm",
+  ""
+ ],
+ "tabla:teental-kayda": [
+  "lively",
+  ""
+ ],
+ "tabla:rupak": [
+  "calm",
+  ""
+ ],
+ "tabla:keherwa": [
+  "dramatic",
+  ""
+ ],
+ "pianotrio:gassenhauer-1": [
+  "dramatic",
+  ""
+ ],
+ "pianotrio:gassenhauer-3": [
+  "lively",
+  ""
+ ],
+ "pianotrio:songs-my-mother": [
+  "calm",
+  ""
+ ],
+ "baroque:village-1": [
+  "lively",
+  ""
+ ],
+ "baroque:village-3": [
+  "lively",
+  ""
+ ],
+ "baroque:larghetto": [
+  "calm",
+  ""
+ ],
+ "dixieland:saints": [
+  "lively",
+  "saints"
+ ],
+ "dixieland:pineapple": [
+  "lively",
+  "pineapple"
+ ],
+ "dixieland:levee-moon": [
+  "calm",
+  ""
+ ],
+ "tango:corner-lamp": [
+  "dramatic",
+  ""
+ ],
+ "tango:river-milonga": [
+  "lively",
+  ""
+ ],
+ "tango:vals-balcony": [
+  "lyrical",
+  ""
+ ],
+ "klezmer:hava-nagila": [
+  "lively",
+  ""
+ ],
+ "klezmer:grandmothers-waltz": [
+  "lyrical",
+  ""
+ ],
+ "klezmer:broken-chair": [
+  "lively",
+  ""
+ ],
+ "bluegrass:soldiers-joy-band": [
+  "lively",
+  "soldiersjoy"
+ ],
+ "bluegrass:red-river-band": [
+  "lyrical",
+  "redriver"
+ ],
+ "bluegrass:gravel-road": [
+  "lively",
+  ""
+ ],
+ "celtic:reels": [
+  "lively",
+  ""
+ ],
+ "celtic:planxty": [
+  "calm",
+  "irwin"
+ ],
+ "celtic:banish-misfortune": [
+  "lively",
+  ""
+ ],
+ "andean:condor-band": [
+  "lyrical",
+  "condor"
+ ],
+ "andean:potato-market": [
+  "lively",
+  ""
+ ],
+ "andean:cold-lake": [
+  "calm",
+  ""
+ ],
+ "sankyoku:kurokami-trio": [
+  "calm",
+  "kurokami"
+ ],
+ "sankyoku:echigo-trio": [
+  "lively",
+  "echigo"
+ ],
+ "sankyoku:sakura": [
+  "lyrical",
+  ""
+ ],
+ "silkbamboo:molihua-ensemble": [
+  "lyrical",
+  "molihua"
+ ],
+ "silkbamboo:teahouse": [
+  "lively",
+  ""
+ ],
+ "silkbamboo:rain-canal": [
+  "calm",
+  ""
+ ],
+ "hindustani:yaman-gat": [
+  "lyrical",
+  ""
+ ],
+ "hindustani:monsoon": [
+  "lively",
+  ""
+ ],
+ "hindustani:last-lamp": [
+  "calm",
+  ""
+ ],
+ "westafrican:homecoming": [
+  "lively",
+  ""
+ ],
+ "westafrican:cradle": [
+  "calm",
+  ""
+ ],
+ "westafrican:long-shadow": [
+  "dramatic",
+  ""
+ ]
+}

@@ -7,7 +7,7 @@ const fs = require('node:fs'), vm = require('node:vm'), path = require('node:pat
 const dist = path.join(__dirname, '..', 'dist');
 const EDIT = { // song id: [mood, work, excerpt]
   hero: ['dramatic'], elise: ['lyrical'], moon: ['calm'], clair: ['calm'], turkish: ['lively'], prelude: ['calm', 'bwv846'], rain: ['lyrical'], revolution: ['dramatic'], fantasy: ['dramatic'], lament: ['calm'],
-  entertainer: ['lively', 'entertainer'], maple: ['lively', 'maple'], saints: ['lively'], grace: ['calm'], gymnopedie: ['calm'], traumerei: ['lyrical'], liebestraum: ['lyrical'], cakewalk: ['lively'],
+  entertainer: ['lively', 'entertainer'], maple: ['lively', 'maple'], saints: ['lively', 'saints'], grace: ['calm'], gymnopedie: ['calm'], traumerei: ['lyrical'], liebestraum: ['lyrical'], cakewalk: ['lively'],
   asturias: ['dramatic'], lagrima: ['calm'], recuerdos: ['calm'], granada: ['lyrical'], sevilla: ['lively'], capricho: ['lyrical'], andaluza: ['dramatic'],
   air: ['calm'], czardas: ['dramatic'], meditation: ['lyrical'], 'bach-preludio': ['lively'],
   'cello:prelude': ['calm', 'bwv1007'], swan: ['lyrical'], gigue: ['lively'], menuet: ['lively', 'bwv1007-menuets'],
@@ -30,6 +30,7 @@ const EDIT = { // song id: [mood, work, excerpt]
   'snow-on-the-platform': ['calm'], 'low-tide': ['calm'], 'dvorak-american-lento': ['calm'], 'dvorak-american-finale': ['lively'], 'ases-death': ['calm'],
   'marimba-invention': ['lively'], 'marimba-bach-prelude3': ['dramatic'],
 };
+Object.assign(EDIT, JSON.parse(fs.readFileSync(path.join(__dirname, 'world', 'edit.json'), 'utf8'))); // written by tools/world/build.cjs
 const GLOBALS = { violin: 'VIOLIN', viola: 'VIOLA', cello: 'CELLO', bass: 'BASS', guitar: 'GUITAR', harp: 'HARP', flute: 'FLUTE', oboe: 'OBOE', clarinet: 'CLARINET', bassoon: 'BASSOON', saxophone: 'SAX', trumpet: 'TRUMPET', horn: 'HORN', trombone: 'TROMBONE', tuba: 'TUBA', percussion: 'PERCUSSION', drums: 'DRUMS', quartet: 'QUARTET', windquintet: 'WIND_QUINTET', brassquintet: 'BRASS_QUINTET', jazzquartet: 'JAZZ_QUARTET', fusion: 'FUSION', ensemble: 'ENSEMBLE' };
 function context() { const c = { console, document: {}, devicePixelRatio: 1, performance: { now: () => 0 }, setTimeout, clearTimeout }; c.window = c; vm.createContext(c); return c; }
 const run = (c, file) => vm.runInContext(fs.readFileSync(path.join(dist, file), 'utf8'), c, { filename: file });
@@ -41,7 +42,7 @@ function songsOf(id) {
   const c = context(); for (const f of core) run(c, f);
   for (const f of groups[id]) if (f !== 'app.js') run(c, f);
   c.NewInstruments?.register();
-  const songs = id === 'piano' ? c.SONGS : c[GLOBALS[id] + '_INSTRUMENT']?.songs;
+  const songs = id === 'piano' ? c.SONGS : c[(GLOBALS[id] || id.toUpperCase()) + '_INSTRUMENT']?.songs;
   assert(songs?.length, id + ': no songs after loading its group');
   return songs;
 }

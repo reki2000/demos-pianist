@@ -22,7 +22,20 @@ const icon = (() => { // 24x24 line drawings
     marimba: 'M3 9h18l-3 5H6zM7 9l.8 5M11 9v5M15 9l-.6 5M7 17v4M17 17v4M8 2l3 4M16 2l-3 4',
     drums: 'M5 12h14v7H5zM5 14.500h14M12 6m-8 0a8 1.500 0 1016 0 8 1.500 0 10-16 0M12 7.500V12M8 19l-2 3M16 19l2 3',
   };
-  const art = { viola: 'violin', bass: 'cello', clarinet: 'oboe', saxophone: 'sax', percussion: 'marimba' };
+  Object.assign(P, {
+    lute: 'M13.5 10.500l6-6M18 2.500l3.5 3.500M9 9.500c3-1.5 7 2.5 5.5 5.5-1 2.5-4 5.5-7 5.500S3 18.5 3 16s3.5-5.5 6-6.500zM9 15m-1.6 0a1.6 1.6 0 103.2 0 1.6 1.6 0 10-3.2 0',
+    zither: 'M2 13l19-5 1 4.5-19 5zM6 12l.8 4.200M10 11l.8 4.200M14 10l.8 4.200M18 8.900l.8 4.200M5 17.500V21M20 13.500V18',
+    kora: 'M12 2v12M12 17m-6 0a6 5 0 1012 0 6 5 0 10-12 0M9 12l3-7 3 7M8 9v4M16 9v4',
+    pipe: 'M10.5 2h3l.5 17-2 3-2-3zM12 7h.01M12 10h.01M12 13h.01M12 16h.01',
+    pan: 'M4 5v8M7 5v10M10 5v12M13 5v13M16 5v15M19 5v16M3 5h17M3 9h17',
+    bag: 'M8 21l2-7c-4 0-6-2-5-4.500S11 7 14 9c2.5 1.5 1 5-4 5M12 8l1-6M14.5 8.500l3-6M6 9L3 5',
+    squeeze: 'M3 5h4v14H3zM17 5h4v14h-4zM7 6l2 1.500L11 6l2 1.500L15 6l2 1.500M7 18l2-1.5 2 1.5 2-1.5 2 1.5 2-1.500M9 7.500v9M13 7.500v9',
+    long: 'M3 4l14 13c1 1 2.5 1 4 .5 0 1.5-1 3-3 3.5-1.5 0-2.5-1-3.5-2L2 5zM6 5.500L4.5 7M10 9l-1.5 1.5',
+    drum: 'M5 6c0-1.5 14-1.5 14 0s-14 1.5-14 0zM5 6l3 8-2 7h12l-2-7 3-8M7 11l3-3.500M17 11l-3-3.5',
+    organ: 'M4 14V8M7 14V5M10 14V3M14 14V3M17 14V5M20 14V8M3 14h18v3H3zM5 17v4M19 17v4M9 20h6',
+  });
+  const art = { harpsichord: 'piano', celesta: 'piano', accordion: 'squeeze', gamba: 'cello', erhu: 'violin', morinkhuur: 'violin', mandolin: 'lute', ukulele: 'guitar', banjo: 'lute', oud: 'lute', sitar: 'lute', shamisen: 'lute', pipa: 'lute', balalaika: 'lute', koto: 'zither', guzheng: 'zither', gayageum: 'zither', dulcimer: 'zither', piccolo: 'flute', bansuri: 'flute', dizi: 'flute', recorder: 'pipe', tinwhistle: 'pipe', shakuhachi: 'pipe', duduk: 'pipe', panflute: 'pan', bagpipe: 'bag', harmonica: 'squeeze', didgeridoo: 'long', alphorn: 'long',
+    vibraphone: 'marimba', balafon: 'marimba', kalimba: 'marimba', steelpan: 'drums', taiko: 'drum', djembe: 'drum', tabla: 'drum', viola: 'violin', bass: 'cello', clarinet: 'oboe', saxophone: 'sax', percussion: 'marimba' };
   return i => i.players > 1 ? '<svg viewBox="0 0 24 24">' + Array.from({ length: Math.min(5, i.players) }, (_, k, n = Math.min(5, i.players)) => { const a = Math.PI * (k + 0.5) / n, x = 12 - 8 * Math.cos(a), y = 17 - 9 * Math.sin(a); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.900"/><path d="M${(x - 3).toFixed(1)} ${(y + 6).toFixed(1)}c0-4.500 6-4.500 6 0"/>`; }).join('') + '</svg>'
     : '<svg viewBox="0 0 24 24"><path d="' + P[art[i.id] || i.id] + '"/></svg>';
 })();
@@ -78,7 +91,10 @@ for (const [family, name] of Rep.FAMILIES) {
     b.onclick = () => { filter.text = $('search').value = ''; choose(i.id); }; g.append(b);
   }
   $('instruments').append(g);
+  const tab = el('button', '', name); tab.dataset.family = family; tab.onclick = () => $('instruments').scrollTo({ left: g.offsetLeft - 14, behavior: 'smooth' }); $('families').append(tab);
 }
+// On a narrow page the instruments are one long strip; the families above it jump along it and show where it is.
+$('instruments').addEventListener('scroll', () => { const strip = $('instruments'); let at = null; for (const g of strip.children) if (g.offsetLeft <= strip.scrollLeft + strip.clientWidth * .4) at = g.dataset.family; for (const b of $('families').children) { const on = b.dataset.family === at; if (on && !b.classList.contains('selected')) $('families').scrollLeft = b.offsetLeft - 60; b.classList.toggle('selected', on); } }, { passive: true });
 for (const [id, name] of CHIPS) { const b = el('button', '', name); b.dataset.chip = id; b.onclick = () => { filter.chip = id; renderChooser(); }; $('chips').append(b); }
 $('search').oninput = e => { filter.text = e.target.value; renderChooser(); };
 const key = p => p.instrument + ':' + p.id, starred = p => settings.favourites.includes(key(p));

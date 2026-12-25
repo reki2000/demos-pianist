@@ -57,7 +57,7 @@ function frame(sway = [0, 0, 0]) {
 }
 
 const skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.045, .047, .058],
-  satin = [.075, .075, .085], shirt = [.84, .83, .80], hairC = [.07, .055, .048], ebony = [.025, .029, .035],
+  shirt = [.84, .83, .80], hairC = [.07, .055, .048], ebony = [.025, .029, .035],
   varnish = [.50, .19, .055], varnishDark = [.34, .115, .035], maple = [.72, .55, .33],
   fbWood = [.05, .04, .035], steel = [.72, .73, .76], steelHot = [.98, .85, .55],
   bowWood = [.23, .12, .06], bowHair = [.92, .90, .82];
@@ -193,31 +193,33 @@ function drawPerformer(R, S, opts) {
   const P2 = p => [p[0] + up[0], p[1] + up[1], p[2] + up[2]];
   const female = !!opts?.female;
   const gown = opts?.gown || [.125, .040, .058];
-  if (female) {
+  if (female && !opts?.trousers) {
     // One long skirt from the floor to the waist, under the swaying bodice.
     R.piece('skirt', P([0, 0.515, 0.008]), [.235, .515, .185], gown);
     for (const s of [-1, 1]) R.piece('shoe', P([s * 0.085, 0.032, -0.105]), [.046, .032, .120], ebony, 0, Math.PI, 0);
   } else {
     // Legs and shoes (standing — realistic ~7.8-head adult proportions).
-    window.Figure.standing(R, P, suit, ebony);
+    window.Figure.standing(R, P, opts?.trousers || suit, ebony, { female, dress: { ...opts, coat: opts?.top || suit } });
   }
   if(S.expression&&R.withTransform)return R.withTransform(S.expression.frame,()=>drawUpperBody(R,S,P2,up,opts));
   return drawUpperBody(R,S,P2,up,opts);
 }
 function drawUpperBody(R,S,P2,up,opts){
   const female = !!opts?.female;
-  const attire = female ? (opts?.gown || [.125, .040, .058]) : suit;
+  const attire = opts?.top || (female ? (opts?.gown || [.125, .040, .058]) : suit), style = opts?.style || (female ? 'gown' : 'suit'), under = opts?.open || shirt;
+  const arms = window.Figure.sleeves({ style, shirt: under }) || attire, cuff = opts?.top || female ? arms : shirt;
   const hairCol = female ? [.115, .068, .046] : hairC;
   const pearl = [.94, .90, .82];
   // Torso: realistic proportions + clavicle/shoulder bridges so shoulders never detach.
   const root = P2([0, 1.19, 0.012]);
-  R.piece('torso', P2([0, 0.95, 0.010]), [female ? .128 : .138, .105, female ? .096 : .102], attire);
-  R.piece('jacket', root, [(female ? .174 : .198) * (1 + S.breath * 0.01), .272, (female ? .116 : .130) * (1 + S.breath * 0.01)], attire, S.lean, S.torsoYaw, S.torsoRoll);
+  const tucked = style === 'shirt' || style === 'vest';
+  R.piece('torso', P2([0, tucked ? 1.01 : 0.95, 0.010]), [female ? .128 : .138, tucked ? .055 : .105, female ? .096 : .102], attire);
+  window.Figure.coat(R, tucked ? root : add(root, [0, -.014, 0]), [ // the collar bone stays under the instrument
+    (female ? .174 : .198) * (1 + S.breath * 0.01), tucked ? .242 : .256, (female ? .116 : .130) * (1 + S.breath * 0.01)], attire, S.lean, S.torsoYaw, S.torsoRoll, { ...opts, style, shirt: under });
   // Clavicle-to-shoulder bridges seamlessly connect torso to both shoulder sockets at any bow reach
-  R.segment(P2([ 0.085, 1.375, 0.002]), S.armL.shoulder, 0.045, attire, 'bodyLimb');
-  R.segment(P2([-0.085, 1.375, 0.002]), S.armR.shoulder, 0.045, attire, 'bodyLimb');
-  if (!female) R.piece('palm', P2([0, 1.315, -0.118]), [.038, .10, .012], satin, S.lean + 0.06, S.torsoYaw, S.torsoRoll);
-  else {
+  R.segment(P2([ 0.085, 1.352, 0.012]), add(S.armL.shoulder, [0, -.012, .004]), 0.036, arms, 'bodyLimb');
+  R.segment(P2([-0.085, 1.375, 0.002]), S.armR.shoulder, 0.045, arms, 'bodyLimb');
+  if (style === 'gown') {
     for (let i = -3; i <= 3; i++) {
       const a = i * 0.28;
       R.ball(P2([Math.sin(a) * 0.048, 1.415 - Math.cos(a) * 0.012, -0.046 * Math.cos(a)]), [.0046, .0046, .0046], pearl, 0.6);
@@ -226,7 +228,7 @@ function drawUpperBody(R,S,P2,up,opts){
   // Neck + head, tilted down toward the violin, chin over the chin rest.
   const H = S.head;
   const hs = S.headSway || up;
-  window.Figure.neck(R, [0.012 + hs[0], 1.425 + hs[1], 0.034 + hs[2]], H, { female, attire, shirt, skin });
+  window.Figure.neck(R, [0.012 + hs[0], 1.425 + hs[1], 0.034 + hs[2]], H, { female, attire: arms, shirt: under, skin, style });
   const VHS = female ? [.069, .099, .083] : [.076, .107, .090], VFS = [VHS[0] / .112, VHS[1] / .148, VHS[2] / .128];
   // Head-local point, rotated like R.piece (pitch, yaw, then roll), so the chin stays on the rest.
   const hp = p => {
@@ -261,7 +263,7 @@ function drawUpperBody(R,S,P2,up,opts){
     vibFrame._local = vf;
   }
   // Right (bowing) arm + hand
-  window.BowHand.sleeve(R, S.armR, S.handR, { suit: attire, skin, shirt: female ? attire : shirt });
+  window.BowHand.sleeve(R, S.armR, S.handR, { suit: arms, skin, shirt: cuff });
   window.BowHand.draw(R, S.handR, skin, skinLight);
   // Left (fingering) arm + hand with whole-wrist vibrato rock
   if (vibFrame) {
@@ -269,10 +271,10 @@ function drawUpperBody(R,S,P2,up,opts){
     const rW = [lf.U[0] * S.armL.wrist[0] + lf.V[0] * S.armL.wrist[1] + lf.W[0] * S.armL.wrist[2] + lf.O[0],
                 lf.U[1] * S.armL.wrist[0] + lf.V[1] * S.armL.wrist[1] + lf.W[1] * S.armL.wrist[2] + lf.O[1],
                 lf.U[2] * S.armL.wrist[0] + lf.V[2] * S.armL.wrist[1] + lf.W[2] * S.armL.wrist[2] + lf.O[2]];
-    window.BowHand.sleeve(R, { ...S.armL, wrist: rW }, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
+    window.BowHand.sleeve(R, { ...S.armL, wrist: rW }, S.handL, { suit: arms, skin, shirt: cuff });
     R.withTransform(vibFrame, () => drawLeftHand(R, S.handL));
   } else {
-    window.BowHand.sleeve(R, S.armL, S.handL, { suit: attire, skin, shirt: female ? attire : shirt });
+    window.BowHand.sleeve(R, S.armL, S.handL, { suit: arms, skin, shirt: cuff });
     drawLeftHand(R, S.handL);
   }
 }

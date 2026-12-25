@@ -16,28 +16,24 @@ window.TubaEngine = (() => {
   function geometryAt(F, valves = {}) {
     const buttons = Array.from({length:4}, (_,i) => F.pt(-.163-i*.018, .817+(i===1?.004:i===3?-.003:0), -.350+.012*clamp(valves['v'+(i+1)]||0,0,1)));
     const thumbRing = F.pt(-.132,.898,-.354);
-    const leftTargets = [F.pt(.260,.864,-.2795),F.pt(.260,.844,-.2785),F.pt(.261,.824,-.278),F.pt(.264,.804,-.278),F.pt(.232,.880,-.2195)];
+    const leftTargets = [F.pt(.2467,.862,-.3240),F.pt(.2449,.842,-.3257),F.pt(.2467,.822,-.3233),F.pt(.2505,.804,-.3177),F.pt(.2251,.856,-.2371)];
     return { valves:buttons, v1:buttons[0],v2:buttons[1],v3:buttons[2],v4:buttons[3], thumbRing,
       leftGrip:F.pt(.266,.835,-.285), leftTargets, rightTargets:[...buttons.map(b => [b[0], b[1], b[2] - .0038]), thumbRing],
       mouthpieceTip:F.pt(...LIPS), bellMouth:F.pt(...BELL) };
   }
   function hand(right, geom) {
-    const wrist = right ? [-.218,.934,-.355] : [.313,.835,-.184];
+    const wrist = right ? [-0.2274, 0.9079, -0.3580] : [0.2886, 0.8274, -0.2002];
     let X, Y, Z;
     if (right) {
-      Y = unit([.24, -.94, -.24]);
-      X = unit(sub([1, 0, 0], mul(Y, dot([1, 0, 0], Y))));
-      Z = unit(cross(X, Y));
+      Y = unit([0.3959, -0.8571, -0.3295]); X = unit([0.9110, 0.4117, 0.0236]);
     } else {
-      Y = unit([-.34, -.05, -.94]);
-      X = unit(sub([0, 1, 0], mul(Y, dot([0, 1, 0], Y))));
-      Z = unit(cross(X, Y));
-      if (dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
+      Y = unit([-0.0704, -0.0690, -0.9951]); X = unit([0.1390, 0.9872, -0.0783]);
     }
+    X = unit(sub(X, mul(Y, dot(X, Y)))); Z = mul(unit(cross(X, Y)), right ? 1 : -1);
     const basis = [X,Y,Z], pt = p => add(wrist,add(mul(X,p[0]),add(mul(Y,p[1]),mul(Z,p[2]))));
     const targets = right ? geom.rightTargets : geom.leftTargets;
-    const fingers = targets.slice(0,4).map((p,i) => ({...solveFinger(pt(ROOT[i]),p,FINGER_LEN[i],right ? [.25, 0, -1] : Z),radii:FINGER_RADII[i]}));
-    const thumbInfo = {...solveFinger(pt(ROOT[4]),targets[4],THUMB_LEN,right ? [.2, .2, -1] : add(mul(Z,.8),mul(X,.6))),radii:THUMB_RADII};
+    const fingers = targets.slice(0,4).map((p,i) => ({...solveFinger(pt(ROOT[i]),p,FINGER_LEN[i],Z),radii:FINGER_RADII[i]}));
+    const thumbInfo = {...solveFinger(pt(ROOT[4]),targets[4],THUMB_LEN,add(mul(Z,right?-0.01:0.80),mul(X,right?-1.00:0.60))),radii:THUMB_RADII};
     return { model:'brass',wrist,palmPos:pt([0,.035,0]),basis,fingers,thumb:thumbInfo.points,thumbInfo };
   }
   function plan(song) {
@@ -90,7 +86,7 @@ window.TubaEngine = (() => {
     });
     parts.push(pipe([[-.150,.817,-.286],[-.100,.812,-.286],[-.070,.790,-.288],[-.052,.758,-.289]],.0115));
     const ring=Array.from({length:33},(_,i)=>{const a=i/32*Math.PI*2;return add(fixedGeom.thumbRing,[.002+.014*Math.cos(a),.002+.014*Math.sin(a),.006]);});
-    trim.push(pipe(ring,.0024,{cap:false}));
+    trim.push(pipe(ring,.0024,{cap:false}),pipe([[-.130,.887,-.347],[-.129,.878,-.334],[-.128,.876,-.300]],.0028));
     for(const [a,b] of [[[.150,1.02,z],[-.02,1.075,z]],[[.150,.80,z],[.108,.80,z]],[[-.128,.74,z],[-.056,.74,z]]])trim.push(pipe([a,b],.0042));
     for(const y of [1.10,.70])trim.push(WS.turned([[y-.008,.050],[y-.005,.0555],[y+.005,.0555],[y+.008,.050]],q=>[.205,q,z]));
     return {body:WS.merge(parts),trim:WS.merge(trim),mouth:WS.cup(q=>[0,1.225,-.100-q],{rim:.0205,length:.074,shank:.0074})};
@@ -104,29 +100,28 @@ window.TubaEngine = (() => {
     });
   }
   function draw(R,S,opts) {
+    const top=opts?.top||suit,trousers=opts?.trousers||top,style=opts?.style,under=opts?.open||shirt,arms=window.Figure.sleeves({style,shirt:under})||top;
     // Even the chair/legs use an explicit frame: placedRenderer only installs
     // the ensemble seat transform inside withTransform callbacks.
     R.withTransform(null,()=>{
-      R.piece('box',[0,.465,.10],[.43,.045,.38],ebony);
+      R.piece('box',[0,.420,.10],[.43,.045,.38],ebony);
       R.piece('box',[0,.79,.275],[.40,.28,.025],ebony);
-      for(const x of [-.18,.18])for(const z of [-.04,.25])R.segment([x,.45,z],[x,.02,z+.03],.017,ebony);
+      for(const x of [-.18,.18])for(const z of [-.04,.25])R.segment([x,.405,z],[x,.02,z+.03],.017,ebony);
       for(const s of [-1,1]) {
-        const hip=[s*.10,.55,.10],knee=[s*.18,.49,-.24],ankle=[s*.18,.07,-.22];
-        window.Figure.leg(R,hip,knee,ankle,suit);
-        R.piece('shoe',[s*.18,.035,-.30],[.054,.035,.13],ebony,0,Math.PI,0);
+        const hip=[s*.10,.55,.10],knee=[s*.26,.49,-.22],ankle=[s*.25,.07,-.20];
+        window.Figure.leg(R,hip,knee,ankle,trousers);
+        R.piece('shoe',[s*.25,.035,-.28],[.054,.035,.13],ebony,0,Math.PI,0);
       }
     });
     R.withTransform(S.expression.frame,()=>{
-      R.piece('torso',[0,.59,.08],[.140,.10,.106],suit);
-      R.piece('jacket',[0,.87,.055],[.194,.25,.13],suit);
-      R.piece('box',[0,1.005,-.075],[.07,.10,.009],shirt);
-      for(const s of [-1,1])R.piece('joint',[s*.020,1.102,-.086],[.023,.012,.009],ebony);
-      window.Figure.neck(R,[0,1.115,.052],S.head,{attire:suit,shirt,skin});
-      R.segment([.08,1.08,.02],S.armL.shoulder,.045,suit,'bodyLimb');
-      R.segment([-.08,1.08,.02],S.armR.shoulder,.045,suit,'bodyLimb');
+      R.piece('torso',[0,.59,.08],[.140,.10,.106],trousers);
+      window.Figure.coat(R,[0,.87,.055],[.194,.25,.13],top,0,0,0,{style,shirt:under,tie:opts?.tie,accent:opts?.accent});
+      window.Figure.neck(R,[0,1.115,.052],S.head,{attire:top,shirt:under,skin,style});
+      R.segment([.08,1.08,.02],S.armL.shoulder,.045,arms,'bodyLimb');
+      R.segment([-.08,1.08,.02],S.armR.shoulder,.045,arms,'bodyLimb');
       WH.drawHead(R,S.head,false,WH.hairC,{blow:.0205});
-      WH.drawArm(R,S.armL,S.handL,{suit,skin,shirt});
-      WH.drawArm(R,S.armR,S.handR,{suit,skin,shirt});
+      WH.drawArm(R,S.armL,S.handL,{suit:arms,skin,shirt:under});
+      WH.drawArm(R,S.armR,S.handR,{suit:arms,skin,shirt:under});
       drawInstrument(R,S);drawHands(R,S,false);
     });
   }

@@ -21,7 +21,7 @@ window.BowHand = (() => {
   // Only cloth: the hand mesh reaches back into the cuff along H.armDir.
   function sleeve(R,A,H,colors){
     R.ball(A.shoulder,[.046,.046,.046],colors.suit);
-    R.segment(A.shoulder,A.elbow,.046,colors.suit,'bodyLimb');
+    R.segment(A.shoulder,A.elbow,.046,colors.suit,'sleeve');
     R.ball(A.elbow,[.044,.044,.044],colors.suit);
     drawForearm(R,A,H,colors);
   }
@@ -29,6 +29,7 @@ window.BowHand = (() => {
     const Y=unit(sub(A.wrist,A.elbow)),radial=H.basis?H.basis[0]:[1,0,0];let X=sub(radial,mul(Y,dot(radial,Y)));if(Math.hypot(...X)<1e-6)X=cross([0,0,1],Y);X=unit(X);
     const frame=[X,Y,cross(X,Y)],at=d=>sub(A.wrist,mul(Y,d)),part=(shape,a,b,width,depth,color)=>oriented(R,shape,mul(add(a,b),.5),[width,Math.hypot(...sub(b,a))*.5,depth],color,frame);
     H.armDir=Y;
+    if(colors.wide){part('bell',A.elbow,at(.036),.0455,.0435,colors.suit);return;}
     part('forearm',A.elbow,at(.044),.0455,.0435,colors.suit);
     part('bodyLimb',at(.0455),at(.028),.0300,.0235,colors.shirt);
   }

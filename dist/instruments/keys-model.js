@@ -24,10 +24,11 @@ window.makeKeysEngine = grand => {
   const boardOf = voice => (voice ? UPPER : LOWER);
   const fold = (m, kb) => { while (m < kb.low) m += 12; while (m > kb.high) m -= 12; return m; };
 
-  // Where a finger meets key `midi`, pressed down by `press` 0..1.
-  function contact(kb, midi, press) {
-    const black = isBlack(midi), v = black ? LENGTH - BLACK_LENGTH + 0.016 : 0.032, sink = 0.008 * press * (black ? 0.075 : 0.105) / (LENGTH - v + 0.001);
-    return point(kb, kb.x(midi), v, (black ? BLACK_TOP : 0) - Math.min(0.008, sink) * 1.0);
+  // Where a finger meets key `midi`, pressed down by `press` 0..1: the fingers close to the black
+  // keys, the shorter thumb near the edge; `deep`: the hand is further in, for a black key beside it.
+  function contact(kb, midi, press, thumb = false, deep = false) {
+    const black = isBlack(midi), front = LENGTH - BLACK_LENGTH, v = black ? front + (thumb ? 0.010 : 0.016) : front * (thumb ? (deep ? 0.55 : 0.30) : deep ? 1.25 : 0.90), sink = 0.008 * press * (black ? 0.075 : 0.105) / (LENGTH - v + 0.001);
+    return point(kb, kb.x(midi), v, (black ? BLACK_TOP : 0) + 0.0055 - Math.min(0.008, sink)) /* the bone ends a pad's thickness above the key */;
   }
 
   // ---- Planner ---------------------------------------------------------------
@@ -76,6 +77,7 @@ window.makeKeysEngine = grand => {
       e.lead = Math.min(0.07, gap * 0.4);
       const far = prev ? Math.abs(e.x - prev.x) + (e.voice && !prev.voice || !e.voice && prev.voice ? 0.18 : 0) : 0;
       e.move = Math.min(0.07 + far * 0.8, gap * 0.9);
+      if (far > 0.05) { e.lead = Math.min(e.lead, e.move * 0.35); prev.until = Math.min(prev.until, Math.max(prev.t + gap * 0.12, e.t - e.move * 0.8)); } // a leap: the keys are let go first, the pedal or the ear holds them
     });
     return out;
   }
@@ -96,7 +98,12 @@ window.makeKeysEngine = grand => {
     const bySound = boards.map(() => ({}));
     for (const n of all) (bySound[n.voice ? 1 : 0][n.midi] ||= []).push(n);
     const played = [events(hands[0], 1), events(hands[1], -1)];
-    played.forEach((list, h) => list.forEach(e => { e.off = fit(h ? -1 : 1, e); }));
+    const grips = new Map(); // the same grip comes back many times in a piece
+    played.forEach((list, h) => list.forEach(e => {
+      const key = [h, e.voice ? 1 : 0, e.x.toFixed(4), ...e.fingers.map(f => f.finger + ':' + f.midi)].join(); let g = grips.get(key);
+      if (!g) { const off = fit(h ? -1 : 1, e); grips.set(key, g = { off, x: e.x, deep: e.deep, use: new Set(e.fingers.map(f => f.finger)) }); }
+      e.fingers = e.fingers.filter(f => g.use.has(f.finger)); e.off = g.off; e.x = g.x; e.deep = g.deep;
+    }));
     return { kind: 'keys', hands: played, keys: bySound };
   }
   function indexAt(list, t) {
@@ -120,33 +127,47 @@ window.makeKeysEngine = grand => {
 
   // ---- Hands -----------------------------------------------------------------
   // Wrist above the player's edge of the manual the hand is on (high 0..1: between them).
-  function handFrame(side, x, high, off) {
+  function handFrame(side, x, high, off) { // off[3]: the hand turned towards its little finger
     const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * high);
-    const wrist = add(mix(point(LOWER, x, -0.036, 0.052), point(UPPER, x, -0.030, 0.050)), off);
-    const Y = unit(mix([0, -0.10, -1], [0, -0.02, -1])), Z = unit(sub([0, 1, 0], mul(Y, Y[1]))), X = mul(cross(Y, Z), side);
+    const wrist = add(mix(point(LOWER, x, -0.066, 0.053), point(UPPER, x, -0.060, 0.052)), off);
+    const turn = off[3] || 0, Y = unit(mix([side * -Math.sin(turn), -0.10, -Math.cos(turn)], [side * -Math.sin(turn), -0.02, -Math.cos(turn)])), Z = unit(sub([0, 1, 0], mul(Y, Y[1]))), X = mul(cross(Y, Z), side);
     const hp = p => [wrist[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], wrist[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], wrist[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]];
     return { wrist, X, Y, Z, hp };
   }
   // Wide or black-key chords: shift the hand until every finger reaches its key.
   function fit(side, e) {
-    const off = [0, 0, 0], kb = boardOf(e.voice);
-    let worst = 0;
-    for (let it = 0; it < 250; it++) {
-      const H = handFrame(side, e.x, e.voice ? 1 : 0, off);
-      worst = 0;
+    e.deep = e.fingers.some(f => f.finger && isBlack(f.midi));
+    const off = [0, 0, 0, 0], kb = boardOf(e.voice), aside = f => (f.finger === 4 ? 0.046 : 0.034);
+    let worst = 0, wide = null;
+    for (let it = 0; it < 130; it++) {
+      const H = handFrame(side, e.x, e.voice ? 1 : 0, off), was = off.slice();
+      worst = 0; wide = null; let turn = 0;
       for (const f of e.fingers) {
-        const root = H.hp(ROOT[f.finger ? f.finger - 1 : 4]), v = sub(contact(kb, f.midi, 1), root), d = Math.hypot(...v);
+        const root = H.hp(ROOT[f.finger ? f.finger - 1 : 4]), v = sub(contact(kb, f.midi, 1, !f.finger, e.deep), root), d = Math.hypot(...v);
         const L = f.finger ? FINGER_LEN[f.finger - 1] : THUMB_LEN, max = L[0] + L[1] + L[2] - 0.0015, min = 0.036;
+        // Keys far to one side turn the hand; past that the stretch is too wide.
+        if (f.finger) { const across = -dot(v, H.X); turn += across; if (Math.abs(across) > aside(f) && (!wide || Math.abs(across) > wide)) wide = Math.abs(across); }
+        // A finger points forwards; one whose key lies under the knuckle would have to fold double.
+        const ahead = dot(v, H.Y); if (f.finger && ahead < 0.036 && it < 90) for (let i = 0; i < 3; i++) off[i] -= H.Y[i] * (0.036 - ahead) * 0.25;
+        // and one hardly lower than its knuckle would have to bend backwards.
+        const down = -dot(v, H.Z); if (f.finger && down < 0.034 && it < 90) { off[1] += (0.034 - down) * 0.25; if (d > 0.088) for (let i = 0; i < 3; i++) off[i] += H.Y[i] * (d - 0.088) * 0.2; }
         const excess = d > max ? d - max : d < min ? d - min : 0;
         if (!excess) continue;
         worst = Math.max(worst, Math.abs(excess));
         for (let i = 0; i < 3; i++) off[i] += v[i] / d * excess * 0.6;
       }
       off[1] = Math.max(off[1], -0.036);
-      if (worst < 0.0005) break;
+      off[3] = clamp(off[3] + (it < 90 ? turn * 0.25 : 0), -0.30, 0.42);
+      if (worst < 0.0005 && (it > 40 || off.every((v, i) => Math.abs(v - was[i]) < 1e-5))) break;
+      if (it < 89 && off.every((v, i) => Math.abs(v - was[i]) < 1e-6)) it = 89; // settled: now only the reach counts
+    }
+    // Fingers of a chord whose keys lie right under their knuckles let the others play.
+    if (e.fingers.length > 1) {
+      const H = handFrame(side, e.x, e.voice ? 1 : 0, off), bent = e.fingers.find(f => f.finger && dot(sub(contact(kb, f.midi, 1, false, e.deep), H.hp(ROOT[f.finger - 1])), H.Y) < 0.018);
+      if (bent) { e.fingers = e.fingers.filter(f => f !== bent); return fit(side, e); }
     }
     // Wider than the hand: the outermost key is left to the pedal.
-    if (worst > 0.0022 && e.fingers.length > 1) {
+    if ((worst > 0.0022 || wide) && e.fingers.length > 1) {
       const mean = e.fingers.reduce((a, f) => a + kb.x(f.midi), 0) / e.fingers.length, far = f => Math.abs(kb.x(f.midi) - mean);
       const ends = [e.fingers.reduce((a, f) => (f.finger < a.finger ? f : a)), e.fingers.reduce((a, f) => (f.finger > a.finger ? f : a))];
       const out = far(ends[0]) >= far(ends[1]) - 1e-9 ? ends[0] : ends[1];
@@ -159,7 +180,7 @@ window.makeKeysEngine = grand => {
   function buildHand(side, list, t) {
     const k = indexAt(list, t), now = list[Math.max(0, k)], next = list[k + 1];
     const rest = { x: side > 0 ? -0.17 : 0.17, voice: 0 };
-    let x = now ? now.x : rest.x, high = now && now.voice ? 1 : 0, arc = 0, off = now ? now.off : [0, 0, 0];
+    let x = now ? now.x : rest.x, high = now && now.voice ? 1 : 0, arc = 0, off = now ? now.off : [0, 0, 0, 0];
     if (next && t > next.t - next.move) {
       const u = smooth((t - next.t + next.move) / next.move);
       arc = Math.sin(Math.PI * u) * Math.min(0.03, 0.006 + Math.abs(next.x - x) * 0.08);
@@ -167,16 +188,16 @@ window.makeKeysEngine = grand => {
       off = off.map((v, i) => v + (next.off[i] - v) * u);
     }
     const press = [0, 0, 0, 0, 0], held = [null, null, null, null, null];
-    const touch = (e, amount) => { for (const f of e.fingers) if (amount > press[f.finger]) { press[f.finger] = amount; held[f.finger] = { midi: f.midi, voice: e.voice }; } };
+    const touch = (e, amount) => { for (const f of e.fingers) if (amount > press[f.finger]) { press[f.finger] = amount; held[f.finger] = { midi: f.midi, voice: e.voice, deep: e.deep }; } };
     if (k >= 0) touch(now, 1 - smooth((t - now.until) / 0.06));
     if (next && t > next.t - next.lead) touch(next, smooth((t - next.t + next.lead) / next.lead));
-    const { wrist, X, Y, Z, hp } = handFrame(side, x, high, [off[0], off[1] + arc, off[2]]);
+    const { wrist, X, Y, Z, hp } = handFrame(side, x, high, [off[0], off[1] + arc, off[2], off[3]]);
     // Idle fingers hover over the keys (thumb first).
     const hover = [[0.050, 0.068, -0.030], [0.025, 0.128, -0.032], [0.003, 0.140, -0.032], [-0.020, 0.134, -0.033], [-0.043, 0.116, -0.034]].map(hp);
     const contacts = [];
     const targets = hover.map((h, f) => {
       if (!held[f] || press[f] <= 0) return h;
-      const point_ = contact(boardOf(held[f].voice), held[f].midi, press[f]);
+      const point_ = contact(boardOf(held[f].voice), held[f].midi, press[f], !f, held[f].deep);
       if (press[f] > 0.999) contacts.push({ finger: f, midi: held[f].midi, voice: held[f].voice, point: point_ });
       const lift = [point_[0], point_[1] + 0.012 * (1 - press[f]), point_[2]], u = smooth(press[f] * 1.6);
       return h.map((v, i) => v + (lift[i] - v) * u);
@@ -252,8 +273,8 @@ window.makeKeysEngine = grand => {
       tube([x, 1.040, -0.445], point(UPPER, x, 0.02, -0.075), 0.012);
     }
     // Sustain pedal and leads.
-    R.box([-0.11, 0.022, -0.17], [0.085, 0.035, 0.12], ebony, 0.3);
-    R.box([-0.11, 0.046, -0.16], [0.060, 0.012, 0.085], metal, 0.9);
+    R.box([-0.11, 0.016, -0.235], [0.085, 0.026, 0.12], ebony, 0.3);
+    R.box([-0.11, 0.034, -0.222], [0.060, 0.010, 0.085], metal, 0.9);
     for (const x of [0.30, -0.22]) R.segment([x, 0.90, -0.46], [x * 0.9, 0.012, -0.52], 0.005, ebony, 'column');
   }
 

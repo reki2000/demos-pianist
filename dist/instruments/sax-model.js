@@ -178,10 +178,12 @@ window.SaxEngine = (() => {
   }
 
   function buildHand(isRight, keys) {
-    const liftN = 0.011, pressDepth = 0.0022, padOff = 0.0023;
-    const wrist = isRight ? pt(0.285, -0.095, -0.016) : pt(0.145, 0.094, -0.020);
-    const X = mul(U, -1); // radial (+X in hand space) points upward toward neck (index finger highest)
-    const Y = unit(add(mul(F, isRight ? 0.78 : -0.78), mul(N, 0.62)));
+    const liftN = 0.011, pressDepth = 0.0033, padOff = 0.0023;
+    const inF = v => unit(add(mul(U, v[0]), add(mul(F, v[1]), mul(N, v[2]))));
+    // Low enough behind the tube that the knuckles stay level with the back of the hand.
+    const wrist = isRight ? pt(0.2982, -0.1089, -0.0394) : pt(0.1474, 0.0872, -0.0536);
+    const X0 = inF(isRight ? [-0.9837, 0.0295, -0.1774] : [-0.9997, 0.0234, 0.0095]); // radial: up the tube, index finger highest
+    const Y = inF(isRight ? [-0.1241, 0.6028, 0.7882] : [-0.0021, -0.4533, 0.8913]), X = unit(sub(X0, mul(Y, dot(X0, Y))));
     let Z = unit(cross(X, Y));
     if (!isRight && dot(cross(X, Y), Z) > 0) Z = mul(Z, -1);
     if (isRight && dot(cross(X, Y), Z) < 0) Z = mul(Z, -1);
@@ -215,7 +217,7 @@ window.SaxEngine = (() => {
       ];
       const ok = SAX_KEYS.oct;
       thumbTarget = pt(ok[0] - keys.oct * 0.008, ok[1], -(rTube(ok[0]) + 0.0112) + keys.oct * 0.0004);
-      thumbHint = add(mul(F, 0.7), mul(N, -0.7));
+      thumbHint = add(mul(Z, 0.99), mul(X, 0.11));
     } else {
       const wEb = keys.reb, wC = keys.rc, sum = wEb + wC;
       const norm = sum > 1e-6 ? 1 / Math.max(1, sum) : 0;
@@ -232,7 +234,7 @@ window.SaxEngine = (() => {
       ];
       const th = SAX_KEYS.rth;
       thumbTarget = pt(th[0] + 0.005, th[1] - 0.006, -(rTube(th[0]) + 0.0086));
-      thumbHint = add(mul(F, -0.7), mul(N, -0.7));
+      thumbHint = add(mul(Z, 0.94), mul(X, -0.34));
     }
 
     const fingers = fingerTargets.map((fg, i) => {

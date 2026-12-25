@@ -43,7 +43,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser tests
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: npm run test:browser -- app-browser url-selection camera-gestures
       - name: Build standalone HTML and zip
         run: npm run pack

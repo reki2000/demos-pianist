@@ -51,6 +51,21 @@ SOURCES = {
                  license='Royalty-free for commercial and non-commercial use (LICENSE: CC0 1.0)', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://github.com/sfzinstruments/karoryfer.growlybass'),
   'rhodes': dict(repo='sfzinstruments/jlearman.jRhodes3d', sha='4508215a0ec6613a2af19d6f4dc7b329e0e7bba0', name="jRhodes3d — Jeff Learman's 1977 Rhodes Mark I",
                  license='CC BY 4.0', licenseUrl='https://creativecommons.org/licenses/by/4.0/', home='https://github.com/sfzinstruments/jlearman.jRhodes3d'),
+  # Instruments of the world.
+  'fluid': dict(repo='gleitz/midi-js-soundfonts', sha='044fab8e1456bfafc5776e86dfd6bb8697149aef', name='FluidR3 GM (Frank Wen), rendered note by note by Benjamin Gleitzman',
+                license='CC BY 3.0', licenseUrl='https://creativecommons.org/licenses/by/3.0/us/', home='https://github.com/gleitz/midi-js-soundfonts'),
+  'erhu': dict(repo='sfzinstruments/aliexpress-erhu', sha='6615047b2fd06126877483e97b8bb4af9d00b080', name='AliExpress Erhu (sfzinstruments)',
+               license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://github.com/sfzinstruments/aliexpress-erhu'),
+  'steelpan': dict(repo='sfzinstruments/jlearman.SteelDrum', sha='dc15a36ad69a43b0d240fcbd0cc78fbc61b2b47e', name="Jeff Learman's Steel Drum",
+                   license='Unlicense (public domain)', licenseUrl='https://unlicense.org/', home='https://github.com/sfzinstruments/jlearman.SteelDrum'),
+  'bagpipe': dict(repo='freepats/bagpipe', sha='496f2f6e82f226d650e270c0f0ad5febbebec249', name='FreePats Bagpipe',
+                  license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://freepats.zenvoid.org/Ethnic/bagpipe.html'),
+  'ukulele': dict(repo='freepats/ukulele1', sha='86d345f6f7b79a106ace98eca0da19b087786dba', name='FreePats Ukulele',
+                  license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://freepats.zenvoid.org/'),
+  'accordion': dict(repo='freepats/button-accordion-HN', sha='d70d16456fd99305d1c24c612b205ab38846eb0f', name='FreePats Button Accordion HN',
+                    license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://freepats.zenvoid.org/'),
+  'worldperc': dict(repo='freepats/world-percussion', sha='e54eb2912a0d6d4444ab205d52f778e27da0fc96', name='FreePats World Percussion',
+                    license='CC0 1.0', licenseUrl='https://creativecommons.org/publicdomain/zero/1.0/', home='https://freepats.zenvoid.org/Percussion/world-percussion.html'),
 }
 for s in SOURCES.values():
   s['urls'] = [f"https://cdn.jsdelivr.net/gh/{s['repo']}@{s['sha']}/", f"https://raw.githubusercontent.com/{s['repo']}/{s['sha']}/"]
@@ -260,7 +275,7 @@ KINDS['saxophone'] = dict(src='sax', mode=S, rel=.1, zones=sax)
 def vcsl(kind, sfz, folder, mode, **opt):
   zones = []
   for r in sfz_regions('vcsl', sfz):
-    if 'sample' not in r or int(r.get('seq_position', 1)) != 1: continue
+    if 'sample' not in r or 'Releases' in r['sample'] or int(r.get('seq_position', 1)) != 1: continue
     p = folder + '/' + r['sample'].split('/', 1)[1].rsplit('.', 1)[0]
     if p + '.m4a' not in tree('vcsl') or p + '.ogg' not in tree('vcsl'): continue
     v = r.get('hivel') or r.get('xfout_hivel') or '127'
@@ -310,6 +325,65 @@ kit(51, ('ride', 'ride', True), (1, 2, 3), (1, 2), trim=4)
 kit(53, ('ride', 'bell', True), (2, 3), (1,), trim=2)
 kit(49, ('crash', 'crash', True), (2, 3), (1,))
 
+# Instruments of the world. Real recordings of the instrument where a free library has one;
+# otherwise the closest relative (see WORLD_VOICES in dist/instruments/world.js for what borrows what).
+EDGE, REED, ZITHER, IDIO = 'Aerophones/Edge-blown Aerophones/', 'Aerophones/Free Aerophones/', 'Chordophones/Zithers/', 'Idiophones/'
+vcsl('recorder', EDGE + 'Baroque Alto Recorder - SusVib.sfz', EDGE + 'Baroque Alto Recorder', S, rel=.12)
+vcsl('tinwhistle', EDGE + 'Baroque Soprano Recorder - Sustain.sfz', EDGE + 'Baroque Soprano Recorder', S, rel=.10)
+vcsl('quena', EDGE + 'Baroque Tenor Recorder - SusVib.sfz', EDGE + 'Baroque Tenor Recorder', S, rel=.12)
+vcsl('organ', EDGE + 'Pipe Organ - Loud.sfz', EDGE + 'Pipe Organ', S, rel=.45, trusted=True)
+vcsl('organpedal', EDGE + 'Pipe Organ - Loud Pedal.sfz', EDGE + 'Pipe Organ', S, rel=.45, trusted=True)
+vcsl('harmonica', REED + 'Harmonica-Hohner-Super64 - Vib.sfz', REED + 'Harmonica-Hohner-Super64', S, rel=.10)
+vcsl('harpsichord', ZITHER + 'Harpsichord, French.sfz', ZITHER + 'Harpsichord, French', 'decay', rel=.12, damp=.12, trusted=True)
+vcsl('guzheng', ZITHER + 'Dan Tranh - Normal.sfz', ZITHER + 'Dan Tranh', 'decay', rel=.5, damp=1.2)
+vcsl('mandolin', 'Chordophones/Composite Chordophones/Strumstick.sfz', 'Chordophones/Composite Chordophones/Strumstick', 'decay', rel=.2, damp=.35)
+vcsl('kora', 'Chordophones/Composite Chordophones/Folk Harp.sfz', 'Chordophones/Composite Chordophones/Folk Harp', 'decay', rel=.4, damp=.9)
+vcsl('kalimba', IDIO + 'Plucked Idiophones/Kalimba, Tanzania.sfz', IDIO + 'Plucked Idiophones/Kalimba, Tanzania', 'decay', rel=.3, damp=1)
+vcsl('balafon', IDIO + 'Struck Idiophones/Balafon - Traditional Mallet.sfz', IDIO + 'Struck Idiophones/Balafon', 'decay', rel=.3, damp=1, trusted=True)
+vcsl('vibraphone', IDIO + 'Struck Idiophones/Vibraphone - Soft Mallets.sfz', IDIO + 'Struck Idiophones/Vibraphone', 'decay', rel=.4, damp=.6, trusted=True)
+vsco('piccolo', 'Woodwinds/Piccolo/Sus', r'piccolo_(?P<n>[A-G]#?\d)_(?P<v>sustain)1\.wav', S, rel=.10)
+
+def fluid(kind, name, low, high, mode, step=3, **opt):
+  FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']; zones = []
+  for m in range(low, high + 1, step):
+    p = f'FluidR3_GM/{name}-mp3/{FLAT[m % 12]}{m // 12 - 1}.mp3'
+    if p in tree('fluid'): zones.append((p, m, 'mf', dict(m4a=p)))
+  KINDS[kind] = dict(src='fluid', mode=mode, zones=zones, trusted=True, **opt)
+fluid('koto', 'koto', 45, 84, 'decay', rel=.4, damp=.9)
+fluid('sitar', 'sitar', 36, 78, 'decay', rel=.3, damp=.7)
+fluid('banjo', 'banjo', 47, 83, 'decay', rel=.15, damp=.3)
+fluid('shamisen', 'shamisen', 47, 80, 'decay', rel=.15, damp=.3)
+fluid('dulcimer', 'dulcimer', 47, 86, 'decay', rel=.4, damp=.9)
+fluid('celesta', 'celesta', 60, 108, 'decay', rel=.4, damp=.7)
+fluid('steelguitar', 'acoustic_guitar_steel', 40, 79, 'decay', rel=.2, damp=.4)
+fluid('shakuhachi', 'shakuhachi', 59, 92, S, rel=.14)
+fluid('panflute', 'pan_flute', 65, 98, S, rel=.12)
+fluid('duduk', 'english_horn', 56, 83, S, rel=.12)
+fluid('accordionbass', 'accordion', 33, 63, S, rel=.08)
+fluid('taiko', 'taiko_drum', 36, 60, 'decay', step=4, rel=.3, damp=1)
+
+KINDS['erhu'] = dict(src='erhu', mode=S, rel=.14, zones=[(p, note_midi(m.group('n')[0].upper() + m.group('n')[1:]) - 12, 'mf', None)
+  for p, m in pick('erhu', 'Samples/sus', r'erhu_(?P<n>[a-g]b?\d)_sus_rr1\.wav') if m.group('n') in ('d5', 'e5', 'gb5', 'a5', 'c6', 'eb6', 'gb6', 'a6')])
+KINDS['ukulele'] = dict(src='ukulele', mode='decay', rel=.15, damp=.25, zones=[(p, note_midi(m.group('n')), 'mf', None) for p, m in pick('ukulele', 'samples', r'(?P<n>[A-G]#?\d)\.flac')])
+KINDS['accordion'] = dict(src='accordion', mode=S, rel=.08, zones=[(p, note_midi(m.group('n')), 'mf', None) for p, m in sorted((x, re.fullmatch(r'Button Accordion HN (?P<n>[A-G]#?\d)\.flac', x)) for x in tree('accordion') if re.fullmatch(r'Button Accordion HN (?P<n>[A-G]#?\d)\.flac', x))])
+KINDS['bagpipe'] = dict(src='bagpipe', mode=S, rel=.03, tol=.7, zones=[(p, note_midi(m.group('n')), 'mf', None) for p, m in pick('bagpipe', 'samples/small', r'(?P<n>[A-G]#?\d)_\d+\.flac')])
+KINDS['bagpipedrone'] = dict(src='bagpipe', mode=S, rel=.3, trim=-9, zones=[(p, note_midi(m.group('n')), 'mf', None) for p, m in pick('bagpipe', 'samples/small', r'drone_(?P<n>[A-G]#?\d)_\d+\.flac')])
+KINDS['steelpan'] = dict(src='steelpan', mode='decay', trusted=True, rel=.25, damp=.5, zones=[(p, int(m.group('m')), 'v' + m.group('v'), None)
+  for p, m in pick('steelpan', 'flac', r'SteelDrum_(?P<m>\d{3})_+[A-G]b?\d_(?P<v>[24])\.flac') if int(m.group('m')) % 2 == 0])
+KINDS['didgeridoo'] = dict(src='vcsl', mode=S, rel=.12, trusted=True, zones=[('Aerophones/Lip Aerophones/Didgeridoo/' + n + '.ogg', 37, 'mf', dict(m4a='Aerophones/Lip Aerophones/Didgeridoo/' + n + '.m4a')) for n in ('Didgeridoo1_Sus2_Main', 'Didgeridoo1_Sus3_Main', 'Didgeridoo1_Sus8_Main')])
+
+# Hand drums and the small taiko: one kind per struck note, like the drum kit.
+def strokes(kind, src, folder, rx, trim=0):
+  KINDS[kind] = dict(src=src, mode='oneshot', rel=.1, pitched=False, trim=trim, zones=[(p, None, 'f', dict(rr=i + 1, m4a=p[:-4] + '.m4a')) for i, (p, m) in enumerate(pick(src, folder, rx))])
+DRUM = 'Membranophones/Struck Membranophones/'
+strokes('djembe:36', 'worldperc', 'samples/Darbuka', r'doom_01_0[1-4]\.flac', trim=2)
+strokes('djembe:41', 'worldperc', 'samples/Conga', r'v3_0[12]_0[12]\.flac', trim=1)
+strokes('djembe:48', 'worldperc', 'samples/HighConga', r'v3_0[12]_0[12]\.flac')
+strokes('djembe:50', 'worldperc', 'samples/Darbuka', r'tak_02_0[1-4]\.flac')
+strokes('taiko:38', 'vcsl', IDIO + 'Struck Idiophones/Claves', r'.*\.ogg', trim=-12)
+strokes('taiko:50', 'vcsl', DRUM + 'Snare Drum, Rope Tension/Hi', r'.*\.ogg', trim=-2)
+strokes('taiko:53', 'vcsl', DRUM + 'Bongos', r'.*[Hh]i.*\.ogg', trim=-2)
+
 # ---------------------------------------------------------------------------
 def run():
   jobs = []
@@ -322,6 +396,7 @@ def run():
     res = list(pool.map(lambda j: analyse(j[1], j[2], j[3], j[4], j[5]), jobs))
   return {(j[1], j[2]): r for j, r in zip(jobs, res)}
 
+LOSSY = ('vcsl', 'fluid')  # served compressed: the onset is measured in the browser
 meas = run()
 # Kit gain: the loudest stacked peak of any piece's top layer reaches KIT_PEAK
 # after the runtime level (0.42) and the solo master (0.7 * 0.75).
@@ -347,7 +422,7 @@ for kind, k in KINDS.items():
     if nominal is not None:
       if 'measured' in m:
         root_pitch = m['measured']
-        if m['yin'] > .3 or abs(root_pitch - nominal - mode) > .5:
+        if m['yin'] > .3 or abs(root_pitch - nominal - mode) > k.get('tol', .5):
           problems.append((kind, path, m)); continue
       else:
         root_pitch = nominal - extra.get('tune', 0) / 100
@@ -377,8 +452,8 @@ for kind, k in KINDS.items():
         if lower and upper and min(upper) - max(lower) > 4:
           members.append(dict(f, extra=dict(f['extra'], vol=round(level - f['m']['rmsDb'], 2))))
     for r in sorted(members, key=lambda r: (r['root'] or 0, r['extra'].get('rr', 1))):
-      m = r['m']; z = {'p': r['m']['path'] if k['src'] != 'vcsl' else r['extra']['m4a'], 's': m['onset'], 'l': m['seconds']}
-      if k['src'] == 'vcsl': z['o'] = m['path']
+      m = r['m']; z = {'p': r['m']['path'] if k['src'] not in LOSSY else r['extra']['m4a'], 's': m['onset'], 'l': m['seconds']}
+      if k['src'] in LOSSY: z['o'] = m['path']
       if r['root'] is not None: z['r'] = round(float(r['root']), 3)
       if m['ranged']: z['b'] = m['bytes']
       g = r['extra'].get('vol', 0)
@@ -396,7 +471,7 @@ for kind, k in KINDS.items():
   catalog['kinds'][kind] = entry
   def prov(r):
     d = dict(r['m'], tag=r['tag'], root=r['root'])
-    if k['src'] == 'vcsl': d['runtimePath'] = r['extra']['m4a']  # measured on the OGG, served as the M4A of the same take
+    if k['src'] in LOSSY: d['runtimePath'] = r['extra']['m4a']  # measured on the OGG, served as the M4A of the same take
     if r['extra'].get('stack'): d['stack'] = dict(meas[(k['src'], r['extra']['stack'])], gainDb=r['extra']['stackGainDb'])
     if r['tag'] == 'fill': d['fill'] = 'used only where a layer has a gap of more than 4 semitones, level-matched'
     return d

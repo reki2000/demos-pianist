@@ -137,3 +137,27 @@ Upstream texts: `audio-licenses/JRHODES3D-LICENSE.txt`, `FSBS-CLEAN-README.txt`,
 *Bourrée in E minor* is J. S. Bach, BWV 996, arranged here; the notes come from
 the [Mutopia Project edition](https://www.mutopiaproject.org/ftp/BachJS/BWV996/bourree/)
 typeset by Rudy Matela and placed in the **public domain**.
+
+## World collection — music (`dist/instruments/world-songs/`)
+
+40 solo instruments and 12 ensembles. The tunes are traditional, in the public domain or original compositions of this project. 47 MIDI files come from Mutopia Project editions; file by file sources, typesetters and licences are in `data/world-sources/README.md`. Most are public domain. The following note data stays under its source's licence:
+
+- **CC BY-SA 4.0**: Quantz *Minuetto* and Handel HWV 365, HWV 369 and Marcello *Ciaccona* (Björn Sothmann); Boismortier *Premier Balet de Village* (Mike Blackstock); Kühnel Sonata No. 6 (Jean-Marc Legrand); Scarlatti K. 491 and Satie *Sa taille* (Knute Snortum); Widor *Adagio* (Bart Golsteijn); Gigout *Toccata* (Gérard Gréco).
+- **CC BY 4.0**: Royer *La Marche des Scythes* (Nicolas Sceaux).
+
+They are transposed, retimed, divided between hands or players and given dynamics here.
+
+## World collection — recordings (fetched at run time, not redistributed)
+
+| Instruments | Library | Licence |
+|---|---|---|
+| Koto, sitar, banjo, shamisen, dulcimer, celesta, steel-string guitar, shakuhachi, panpipes, duduk, accordion basses, large taiko (`fluid` in `dist/sample-catalog.js`) | [FluidR3 GM](https://github.com/gleitz/midi-js-soundfonts) by Frank Wen, rendered note by note by Benjamin Gleitzman | **CC BY 3.0**, https://creativecommons.org/licenses/by/3.0/ |
+| Accordion | [FreePats Button Accordion HN](https://freepats.zenvoid.org/) | **CC0 1.0** |
+| Bagpipes | [FreePats Bagpipe](https://freepats.zenvoid.org/Ethnic/bagpipe.html) | **CC0 1.0** |
+| Ukulele | [FreePats Ukulele](https://freepats.zenvoid.org/) | **CC0 1.0** |
+| Djembe and other hand drums | [FreePats World Percussion](https://freepats.zenvoid.org/Percussion/world-percussion.html) | **CC0 1.0** |
+| Erhu | [AliExpress Erhu](https://github.com/sfzinstruments/aliexpress-erhu), sfzinstruments | **CC0 1.0** |
+| Steelpan | [Jeff Learman's Steel Drum](https://github.com/sfzinstruments/jlearman.SteelDrum) | **Unlicense** (public domain) |
+| Recorder, tin whistle, quena, organ, harmonica, harpsichord, guzheng, mandolin, kora, kalimba, balafon, vibraphone, didgeridoo, small taiko; piccolo | Versilian Community Sample Library; VSCO 2 Community Edition (piccolo) | **CC0 1.0** |
+
+The page trims, levels and retunes these while playing; the files are unaltered.

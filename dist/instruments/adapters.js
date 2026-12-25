@@ -451,5 +451,5 @@ const ADAPTERS = {
   }),
 };
 window.INSTRUMENTS = ADAPTERS;
-window.InstrumentTools = { getPlan, noteName };
+window.InstrumentTools = { getPlan, noteName, makeAdapter, windWrists }; // world.js adds its own
 })();

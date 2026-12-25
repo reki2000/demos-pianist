@@ -91,7 +91,8 @@ let rod=[];const ri=6,rj=8;for(let i=0;i<ri;i++)for(let j=0;j<rj;j++){let a=i*Ma
 function loft(sections,sides=20){let data=[],n=sections.length;
 // Rings are elliptical sections [y,rx,rz,dz]; vertex normals are averaged so curved parts shade smoothly.
 const se=(v,e)=>Math.sign(v)*Math.abs(v)**(2/e);
-let rings=sections.map(([y,rx,rz,dz=0,e=2])=>Array.from({length:sides},(_,j)=>{let a=(j+.5)*Math.PI*2/sides;return[se(Math.cos(a),e)*rx,y,se(Math.sin(a),e)*rz+dz]}));
+// fold: depth of the cloth's folds (nine around); crease: a pressed edge front and back.
+let rings=sections.map(([y,rx,rz,dz=0,e=2,fold=0,crease=0])=>Array.from({length:sides},(_,j)=>{let a=(j+.5)*Math.PI*2/sides,k=1+fold*Math.cos(9*a+.6*Math.sin(a*2))+crease*Math.abs(Math.sin(a))**22;return[se(Math.cos(a),e)*rx*k,y,se(Math.sin(a),e)*rz*k+dz]}));
 let normals=rings.map(r=>r.map(()=>[0,0,0])),add=(i,j,v)=>{let q=normals[i][j];for(let k=0;k<3;k++)q[k]+=v[k]};
 for(let i=0;i<n-1;i++)for(let j=0;j<sides;j++){let k=(j+1)%sides,a=rings[i][j],b=rings[i+1][j],c=rings[i+1][k],d=rings[i][k],f=cross(sub(b,a),sub(c,a)),g=cross(sub(c,a),sub(d,a));for(let [x,y] of [[i,j],[i+1,j],[i+1,k]])add(x,y,f);for(let [x,y] of [[i,j],[i+1,k],[i,k]])add(x,y,g)}
 normals=normals.map(r=>r.map(norm));
@@ -115,7 +116,14 @@ limb:(loft([[-1.04,.25,.25],[-1,.62,.62],[-.9,.9,.9],[-.7,1,1],[.7,1,1],[.9,.9,.
 bodyLimb:(loft([[-1.004,.80,.80],[-.99,.96,.96],[-.95,1,1],[-.5,1.01,1.01],[0,.985,.985],[.5,1.01,1.01],[.95,1,1],[.99,.96,.96],[1.004,.80,.80]],18)),
 joint:(loft([[-1,.25,.25],[-.92,.50,.50],[-.75,.76,.76],[-.4,.96,.96],[0,1,1],[.4,.96,.96],[.75,.76,.76],[.92,.50,.50],[1,.25,.25]],18)),
 column:(loft([[-1,1,1],[1,1,1]],20)),
-skirt:(loft([[-1,1.02,1.02],[-.96,1.04,1.04],[-.6,.93,.92],[-.2,.80,.80],[.2,.70,.70],[.6,.63,.64],[.9,.60,.62],[1,.52,.54]],32)),
+skirt:(loft([[-1,1.02,1.02,0,2,.055],[-.96,1.04,1.04,0,2,.055],[-.6,.93,.92,0,2,.045],[-.2,.80,.80,0,2,.032],[.2,.70,.70,0,2,.020],[.6,.63,.64,0,2,.009],[.9,.60,.62],[1,.52,.54]],72)),
+// Clothes (figure.js): trouser legs run from the hip or knee (-1) down, with a pressed crease and a break over the shoe.
+hips:(loft([[-1,.34,.36,.06],[-.9,.62,.56,.06],[-.66,.90,.74,.06],[-.25,1,.88,.05],[.25,.985,.92,.02],[.7,.90,.90],[1,.86,.86]],24)),
+thigh:(loft([[-1,1.12,1.16],[-.6,1.16,1.18,0,2,0,.02],[0,1.10,1.10,0,2,0,.04],[.6,1.03,1.02,0,2,0,.03],[1,1,1]],18)),
+shin:(loft([[-1,1,1],[-.7,.99,1.03,.02,2,0,.03],[-.1,.94,.98,.05,2,0,.06],[.5,.90,.93,.02,2,0,.07],[.72,.91,.92,0,2,0,.05],[.80,.87,.90,-.03,2,0,.03],[.90,.94,1.0,-.05,2,0,.04],[1,.95,1.04,-.08,2,0,.05]],18)),
+coat:(loft([[-1,1.00,1.0],[-.97,1.02,1.02],[-.4,.98,.99],[.2,.92,.92],[.7,.86,.86],[1,.80,.80]],28)),
+sleeve:(loft([[-1,1.10,1.10],[-.7,1.12,1.10],[-.1,1.03,1.03],[.35,.99,1.0],[.52,1.03,1.0],[.66,.96,.98],[.80,1.02,1.0],[1,.957,.957]],18)),
+bell:(loft([[-1,1,1],[-.4,1.12,1.10],[.3,1.34,1.25],[.97,1.62,1.40],[1,1.58,1.36]],20)),
 nose:(loft([[-1,.62,.55,.25],[-.7,1,.95,.35],[-.2,.72,.7,.18],[.4,.5,.5,.05],[1,.38,.4,0]],12)),
 tail:(loft([[-1,.5,.1],[-.6,.92,.13],[.4,1,.14],[1,.8,.12]],12)),
 fingertip:(loft([[-1,.62,.62],[-.8,1,1],[.45,.75,.75],[1,.12,.12]],10)),

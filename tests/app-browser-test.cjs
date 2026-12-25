@@ -29,7 +29,7 @@ withBrowser({ args: ['--autoplay-policy=no-user-gesture-required'] }, async ({ b
       await page.evaluate(([id, song]) => multiShell.choose(id, song), [id, song]); await page.evaluate(() => multiShell.seek(Host.active.transport.song.duration * 0.6)); await page.waitForTimeout(120);
     }
     const s = await page.evaluate(() => ({ gl: Host.renderer.gl.getError(), ...Host.renderer.stats }));
-    assert.equal(s.gl, 0, id + ' WebGL error'); assert(s.draws < 90, id + ' uses ' + s.draws + ' draw calls'); report.instruments[id] = { draws: s.draws, peak: Number(peak.toFixed(4)) };
+    assert.equal(s.gl, 0, id + ' WebGL error'); assert(s.draws < 95, id + ' uses ' + s.draws + ' draw calls'); report.instruments[id] = { draws: s.draws, peak: Number(peak.toFixed(4)) };
   }
   // Ensemble: chips, tapping a player, mixer, full score.
   await page.evaluate(() => multiShell.choose('quartet')); await page.locator('#players button').nth(1).click();

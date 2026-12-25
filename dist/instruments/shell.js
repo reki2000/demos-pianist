@@ -19,16 +19,16 @@ let hatsRecorded = true;              // hi-hat strokes stay on one engine so cl
 let eye = [1.8, 2.25, -2.35], target = [0, 1.28, -0.74], lastSig = '', shotLabel = '', scoreMode = 'part';
 
 // ---- Sound ---------------------------------------------------------------
-const isEnsemble = a => a.family === 'ensemble';
+const isEnsemble = a => a.family === 'ensemble', WORLD = Object.fromEntries([...Object.keys(window.WorldStage?.SOLO || {}), 'steelguitar', 'charango', 'tanpura', 'quena'].map(k => [k, true]));
 function sampleNote(adapter, s, n) {
   if (isEnsemble(adapter)) {
     const pt = s.parts && s.parts[n[4]];
     const voice = pt?.kind === 'keys' ? ['epiano', 'lead', 'pad'][pt.audioNotes[n[5]]?.[5] || 0] : null; // synth voices have no recording
     const tone = pt?.kind === 'ebass' ? [null, 'slap', 'pop', 'dead'][pt.audioNotes[n[5]]?.[5] || 0] : null; // slapped notes: tone plus the thumb's thump
-    return pt ? { kind: voice || (tone === 'dead' ? 'bassthump' : pt.technique === 'pizz' ? 'basspizz' : pt.kind), tone, layer: tone === 'slap' || tone === 'pop' ? 'bassthump' : null, pan: pt.pan || 0, depth: Math.max(0, Math.min(1, ((pt.seat?.z || 0) + 0.3) / 2.6)) } : null;
+    return pt ? { kind: voice || (WORLD[pt.kind] ? window.WorldStage.sound(pt.kind, n[2], pt.audioNotes[n[5]]?.[4]) : null) || (tone === 'dead' ? 'bassthump' : pt.technique === 'pizz' ? 'basspizz' : pt.kind), tone, layer: tone === 'slap' || tone === 'pop' ? 'bassthump' : null, pan: pt.pan || 0, depth: Math.max(0, Math.min(1, ((pt.seat?.z || 0) + 0.3) / 2.6)) } : null;
   }
   if (adapter.id === 'percussion') return { kind: s.percKind || 'marimba' };
-  return { kind: adapter.id };
+  return { kind: WORLD[adapter.id] ? window.WorldStage.sound(adapter.id, n[2], n[4]) || 'none' : adapter.id };
 }
 const isHat = (info, n) => info.kind === 'drums' && (n[2] === 42 || n[2] === 44 || n[2] === 46);
 // Notes from `from` on (then the beginning, for a later restart), each with
@@ -66,7 +66,7 @@ const player = {
   note(s, i, when, speed) {
     const n = s.notes[i], smp = samplers[active.id], info = smp && sampleNote(active, s, n), gain = isEnsemble(active) ? partGain(n[4]) : 1;
     if (gain <= 0.001) return;
-    if (info && (hatsRecorded || !isHat(info, n)) && smp.startNote(info.kind, n[2], n[3], when, Math.max(0.05, n[1] / speed), { pan: info.pan, depth: info.depth, gain, tone: info.tone, glissTo: plan?.notes?.[i]?.glissTo })) {
+    if (info && (hatsRecorded || !isHat(info, n)) && smp.startNote(info.kind, n[2], n[3], when, Math.max(0.05, n[1] / speed), { pan: info.pan, depth: info.depth, gain: gain * (window.WorldStage?.TRIM[active.id]?.[n[4]] || 1), tone: info.tone, glissTo: plan?.notes?.[i]?.glissTo })) {
       if (info.layer) smp.startNote(info.layer, n[2], n[3], when, 0.1, { pan: info.pan, depth: info.depth, gain: gain * (info.tone === 'pop' ? 0.6 : 1) });
       return;
     }
@@ -97,7 +97,7 @@ const leadAt = t => { let p = 0; for (const x of leads) { if (x.t > t + 0.4) bre
 
 // ---- Cameras -------------------------------------------------------------
 const aspect = () => { const c = H.$('scene'); return (c.clientWidth || 1440) / (c.clientHeight || 700); };
-const LOW_SEATS = new Set(['cello', 'guitar', 'tuba', 'harp', 'drums', 'piano']);
+const LOW_SEATS = new Set(['cello', 'guitar', 'tuba', 'harp', 'drums', 'piano', 'banjo', 'gamba', 'erhu', 'pipa', 'guzheng', 'harpsichord', 'accordion', 'kora', 'balafon', 'djembe', 'koto', 'shamisen', 'sitar', 'tanpura', 'tabla']);
 function playerShot(i) {
   const p = song.parts[i], s = p.seat || {}, yaw = s.yaw || 0, k = s.scale || 1, low = LOW_SEATS.has(p.kind), back = (s.z || 0) > 0.7;
   const far = (p.kind === 'piano' || p.kind === 'drums' ? 2.5 : p.kind === 'bass' || p.kind === 'cello' ? 2.0 : 1.75) * Math.max(1, 0.92 / aspect());
@@ -106,7 +106,7 @@ function playerShot(i) {
   return { eye: [at[0] + f[0] * far, at[1] + (back ? 0.62 : 0.34), at[2] + f[2] * far], at, label: p.role || p.kind };
 }
 // Stays with one player but keeps changing the angle; the others may not stand in the way.
-const following = window.CinematicCamera.follow(), GIRTH = { piano: 0.95, drums: 0.75, keys: 0.6, harp: 0.5, bass: 0.6, cello: 0.5 };
+const following = window.CinematicCamera.follow(), GIRTH = { piano: 0.95, drums: 0.75, keys: 0.6, harp: 0.5, bass: 0.6, cello: 0.5, harpsichord: 0.9, koto: 0.8, guzheng: 0.8, dulcimer: 0.6, balafon: 0.6 };
 function followShot(i, t, pose) {
   const p = song.parts[i], s = p.seat || {}, k = s.scale || 1, c = Math.cos(s.yaw || 0), n = Math.sin(s.yaw || 0), turn = v => [c * v[0] + n * v[2], v[1], c * v[2] - n * v[0]];
   const place = q => { const v = turn(q); return [v[0] * k + (s.x || 0), v[1] * k, v[2] * k + (s.z || 0)]; };
@@ -160,7 +160,7 @@ function resolveCamera(t, dt, pose) {
 }
 
 // ---- Frame ---------------------------------------------------------------
-const CAST = { guitar: 1, violin: 2, viola: 5, cello: 3, flute: 7, oboe: 0, clarinet: 4, bassoon: 9, saxophone: 6, trumpet: 10, horn: 11, trombone: 8, tuba: 12, harp: 13, bass: 14, percussion: 15, drums: 16 };
+const CAST = { guitar: 1, violin: 2, viola: 5, cello: 3, flute: 7, oboe: 0, clarinet: 4, bassoon: 9, saxophone: 6, trumpet: 10, horn: 11, trombone: 8, tuba: 12, harp: 13, bass: 14, percussion: 15, drums: 16, ...Object.fromEntries(Object.keys(window.WorldStage?.SOLO || {}).map((id, i) => [id, (i * 5 + 3) % 17])) };
 // While the clock stands still (paused, or only the camera moves) one pose serves every frame.
 let still = { plan: null, t: -1, mode: '', pose: null };
 function poseAt(t) {
@@ -195,7 +195,7 @@ function drawScore(canvas) {
 const partSongs = new WeakMap();
 const partSong = p => { if (!partSongs.has(p)) partSongs.set(p, { ...song, title: song.title + ', ' + (p.role || p.kind), notes: p.audioNotes }); return partSongs.get(p); };
 // These bands pass the lead around, so the single staff follows it.
-const SOLOING = ['jazzquartet', 'fusion'];
+const SOLOING = ['jazzquartet', 'fusion', ...Object.keys(window.WorldStage?.BANDS || {})];
 const shownPart = () => (H.camera.mode === 'part' && H.camera.focus != null ? Math.min(H.camera.focus, song.parts.length - 1) : H.camera.mode === 'lead' || SOLOING.includes(active.id) ? leadAt(transport.time()) : Math.max(0, song.parts.findIndex(p => p.audioNotes === song.scoreNotes)));
 const clefs = new WeakMap();
 function clefOf(p) { if (!clefs.has(p)) { const v = p.audioNotes.map(n => n[2]).sort((a, b) => a - b), mid = v[v.length >> 1] ?? 60; clefs.set(p, p.kind === 'viola' ? 'alto' : mid < 58 ? 'bass' : 'treble'); } return clefs.get(p); }
