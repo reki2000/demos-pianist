@@ -9,7 +9,7 @@
   },
   "samples": 66426,
   "maxWristAngleDegrees": 70.85889159680623,
-  "minRightElbowOutward": 0.025302228652647696,
+  "minRightElbowOutward": 0.03738923500439789,
   "minLeftElbowSide": -0.08961918124679036,
   "maxArmError": 0,
   "maxWorldContactError": 4.7421570008061254e-11,
@@ -38,10 +38,10 @@
     }
   ],
   "bowLevelHeights": [
-    1.5140253408514126,
-    1.4979960593558543,
-    1.4830873253716377,
-    1.470989741736971
+    1.4622610276496444,
+    1.3855601034154137,
+    1.3163628520821242,
+    1.2598735262957306
   ],
   "parentTransformVerified": true
 }

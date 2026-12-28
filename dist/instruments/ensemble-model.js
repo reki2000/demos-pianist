@@ -359,15 +359,9 @@ window.EnsembleEngine = (() => {
         if (match) { st.handL = match.handL; st.armL = match.armL; }
       } else if (pt.kind === 'cello') {
         const song = pt.song, tr = song.cello?.tracks, M = window.CelloModel, CM = window.CelloMotion;
-        const bowF = tr ? 0.5 + (tr.bow(t) - 0.5) * 0.66 : 0.45;
+        const bowF = tr ? CM.bowReach(tr.bow(t)) : 0.45;
         const sFloat = tr ? tr.string(t) : 1;
-        const s0 = clamp(Math.floor(sFloat), 0, 3), s1 = clamp(s0 + 1, 0, 3), sf = sFloat - s0;
-        const contact = lerp3(M.bowContact(s0), M.bowContact(s1), sf);
-        const dir = norm3(lerp3(M.bowDir(s0), M.bowDir(s1), sf));
-        const frog = sub(contact, mul(dir, bowF * M.BOW_LENGTH));
-        const tip = add(contact, mul(dir, (1 - bowF) * M.BOW_LENGTH));
-        const stickFrog = add(frog, mul(M.n, 0.020)), stickTip = add(tip, mul(M.n, 0.020));
-        const wristR = add(stickFrog, add(mul(dir, -0.010), [0, 0.012, 0]));
+        const bow = M.bowPose(sFloat, bowF), wristR = add(bow.stickFrog, add(mul(bow.dir, -0.010), [0, 0.012, 0]));
         const shR = CM.SKELETON.SHOULDER_R;
         const elbowR = CM._ik.solveElbow(shR, wristR, [-0.55, -1, 0.15]);
         const sounding = [];
@@ -380,7 +374,7 @@ window.EnsembleEngine = (() => {
         st = CM.withBowHand({
           leftArm: nat.leftArm, rightArm: { shoulder: shR, elbow: elbowR, wrist: wristR },
           fingers: nat.fingers, thumb: nat.thumb, hand: nat.hand,
-          bow: { frog, tip, contact, string: sFloat, frac: bowF, stickFrog, stickTip },
+          bow,
           sway, sounding,
         });
       } else if (pt.kind === 'guitar') {

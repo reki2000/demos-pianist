@@ -6,12 +6,29 @@
   const W = window.World, E = window.ElectricEngine, L = window.WorldLute, K = window.Kin, { add, sub, mul, dot, cross, unit, clamp, lerp, smooth, mix } = K;
   const gut = [.86, .80, .64], steel = [.72, .71, .68], ebony = [.05, .035, .03], ivory = [.90, .87, .78], hair = [.90, .88, .80];
   const SPECS = {
-    gamba: { scale: .690, open: [38, 43, 48, 52, 57, 62], frets: 24, realFrets: 7, nutSp: .0092, bridgeSp: .0155, nutW: .056, heelW: .078, join: .330, angle: 82, lean: .24, tilt: .08, origin: [.010, .850, -.350], gauge: .00085, low: true, bowD: .145, bow: .62, arc: .36, hold: .60, string: gut,
+    gamba: { scale: .690, open: [38, 43, 48, 52, 57, 62], frets: 24, realFrets: 7, nutSp: .0092, bridgeSp: .0155, nutW: .056, heelW: .078, join: .330, angle: 82, lean: .24, tilt: .08, origin: [.010, .850, -.350], gauge: .00085, low: true, bowD: .145, bow: .62, arch: [-.0046, .0012, .0040, .0040, .0012, -.0046], hold: .60, string: gut,
       body: [[-.245, .030, .090], [-.232, .110, .100], [-.180, .172, .106], [-.110, .184, .108], [-.045, .160, .108], [.000, .118, .106], [.050, .104, .105], [.105, .124, .104], [.165, .140, .100], [.225, .128, .092], [.290, .086, .076], [.345, .036, .046]], square: 9,
       color: [.42, .18, .06], face: [.68, .38, .14], neckDepth: .034, head: { type: 'box', length: .190, width: .050, bend: 14, color: [.40, .17, .06] }, bridge: { w: .105, h: .040 }, legs: { spread: .295, forward: .3 } },
-    erhu: { scale: .400, open: [62, 69], frets: 24, fretless: true, nutSp: .0080, bridgeSp: .0110, nutW: .016, heelW: .016, join: .06, angle: 88, lean: .02, origin: [.105, 1.045, -.215], gauge: .00042, low: true, bowD: .052, bow: .66, arc: .10, string: steel, legs: { spread: .115 }, air: .026 },
-    morinkhuur: { scale: .590, open: [53, 58], frets: 24, fretless: true, nutSp: .0130, bridgeSp: .0170, nutW: .030, heelW: .034, join: .185, angle: 79, lean: .15, tilt: .24, origin: [.020, .925, -.350], gauge: .0016, low: true, bowD: .100, bow: .60, arc: .16, hold: .66, string: [.80, .78, .72], legs: { spread: .260 }, neckDepth: .030, color: [.34, .11, .05] },
+    erhu: { scale: .400, open: [62, 69], frets: 24, fretless: true, nutSp: .0080, bridgeSp: .0110, nutW: .016, heelW: .016, join: .06, angle: 88, lean: .02, origin: [.105, 1.045, -.215], gauge: .00042, low: true, bowD: .052, bow: .66, between: .24, string: steel, legs: { spread: .115 }, air: .026 },
+    morinkhuur: { scale: .590, open: [53, 58], frets: 24, fretless: true, nutSp: .0130, bridgeSp: .0170, nutW: .030, heelW: .034, join: .185, angle: 79, lean: .15, tilt: .24, origin: [.020, .925, -.350], gauge: .0016, low: true, bowD: .100, bow: .60, spread: .30, hold: .66, string: [.80, .78, .72], legs: { spread: .260 }, neckDepth: .030, color: [.34, .11, .05] },
   };
+  // Height of string s over the plane of the strings: the gamba's bridge is arched, so that the
+  // bow can play one string alone. The arch fades out at the nut.
+  const lift = (spec, s, d) => (spec.arch ? spec.arch[s] * (1 - clamp(d / spec.scale, 0, 1)) : 0) - .0004, gaugeOf = (spec, s) => spec.gauge * (1.5 - .8 * s / Math.max(1, spec.open.length - 1));
+  // The hair at a string level: { axis (frog to tip), up (hair to stick), contact }.
+  const HAIR = .0006;
+  function hairAt(P, level) {
+    const { G, spec } = P, B = P.bowing ||= (() => {
+      const points = spec.open.map((_, s) => G.point(spec.bowD, E.stringB(spec, s, spec.bowD), lift(spec, s, spec.bowD))), across = mul(G.B, Math.sign(G.B[0]));
+      return { points, radii: spec.open.map((_, s) => gaugeOf(spec, s)), across, levels: K.bowLevels(points.map(p => [dot(p, across), dot(p, G.N)]), spec.spread) };
+    })();
+    if (!spec.between) return K.hairLine(B.points, B.radii, B.across, G.N, B.levels, level, HAIR);
+    // Erhu: the hair runs between the two strings. It lies on the front of one and, drawn back a
+    // little without turning, against the back of the other.
+    const q = spec.between, axis = add(mul(B.across, Math.cos(q)), mul(G.N, -Math.sin(q))), up = add(mul(G.N, Math.cos(q)), mul(B.across, Math.sin(q)));
+    const front = dot(sub(B.points[1], B.points[0]), B.across) > 0 ? 0 : 1, side = s => (s === front ? 1 : -1) * (B.radii[s] + HAIR / 2);
+    return { axis, up, contact: lerp(add(B.points[0], mul(up, side(0))), add(B.points[1], mul(up, side(1))), clamp(level, 0, 1)) };
+  }
   // The bow at time t: it changes direction on every onset, slowly on long notes.
   function bowAt(P, t) {
     const { events, spec } = P, k = E.indexAt(events, t), e = events[Math.max(0, k)], next = events[k + 1];
@@ -27,10 +44,8 @@
     return { f, str };
   }
   function bowHand(P, t) {
-    const { G, spec } = P, { f, str } = bowAt(P, t), n = spec.open.length, mid = (n - 1) / 2, q = spec.arc * (mid - str) / Math.max(1, mid); // roll round the strings
-    const level = W.ortho([1, 0, spec.tilt || .10], G.A), T0 = level, up = G.A, N = unit(cross(T0, up)); // N towards the player
-    const T = unit(add(mul(T0, Math.cos(q)), mul(N, Math.sin(q) * -1))), face = unit(cross(up, T)), contact = G.point(spec.bowD, E.stringB(spec, str, spec.bowD), .001);
-    const hairAt = x => add(contact, mul(T, x)), out = face, frog = hairAt(-f * spec.bow), tip = hairAt((1 - f) * spec.bow), high = .020;
+    const { G, spec } = P, { f, str } = bowAt(P, t), up = G.A, { axis: T, up: out, contact } = hairAt(P, str);
+    const along = x => add(contact, mul(T, x)), frog = along(-f * spec.bow), tip = along((1 - f) * spec.bow), high = .020;
     const stick = p => add(p, mul(out, high)), G0 = add(stick(frog), mul(T, .027));
     // Underhand grip: the stick lies on the side of the index finger and is held by the thumb from
     // the near side, index and middle finger from the far side; the hand carries on from the forearm.
@@ -42,19 +57,19 @@
     }
     const at = W.frame(1, wrist, Y, Z), far = W.ortho(Y, T), X = mul(cross(Y, Z), 1), near = (a, e, x) => add(G0, add(add(mul(T, a), mul(far, e)), mul(X, x)));
     const hand = W.reachHand(1, wrist, Y, Z, [near(.010, .0095, -.002), near(.002, .0090, -.013), at([-.010, .104, -.050]), at([-.028, .092, -.046])], [.5, .4, 0, 0, .4], near(.004, -.0100, .002), add(mul(X, .7), mul(Z, .5)));
-    return { hand, bow: { frog, tip, out, T, up, contact, stick: [stick(frog), stick(tip)] }, contacts: [] };
+    return { hand, bow: { frog, tip, out, T, up, contact, string: str, stick: [stick(frog), stick(tip)] }, contacts: [] };
   }
   const box = (R, G, d, b, n, sd, sb, sn, c, m = 0) => R.oriented('box', G.point(d, b, n), [sd, sb, sn], c, m, G.A, G.B, G.N);
   function drawBow(R, S) {
     const b = S.bow; if (!b) return; const { frog, tip, out, T, up } = b, back = add(frog, mul(T, -.055)), wood = [.36, .15, .06];
     let last = add(back, mul(out, .020)); const len = Math.hypot(...sub(tip, frog)) + .055;
     for (let i = 1; i <= 10; i++) { const u = i / 10, p = add(add(back, mul(T, len * u)), mul(out, .020 + .022 * Math.sin(Math.PI * u) - .012 * u ** 6)); R.segment(last, p, .0040 - .0012 * u, wood, 'column', .2); last = p; }
-    R.oriented('box', add(frog, mul(out, .009)), [.036, .010, .018], ebony, .3, T, up, cross(T, up)); R.oriented('box', mul(add(frog, tip), .5), [len - .06, .0085, .0012], hair, 0, T, up, cross(T, up)); R.bone(tip, last, .0030, wood);
+    R.oriented('box', add(frog, mul(out, .009)), [.036, .010, .018], ebony, .3, T, up, cross(T, up)); R.oriented('box', mul(add(frog, tip), .5), [len - .06, .0085, HAIR], hair, 0, T, up, cross(T, up)); R.bone(tip, last, .0030, wood);
   }
   function strings(R, S, from, to, top) {
     const { spec, G } = S.plan, n = spec.open.length;
     for (let s = 0; s < n; s++) {
-      const hot = S.sounding.find(x => x.s === s), w = hot ? .0010 * Math.sin(S.time * 190 + s) : 0, g = spec.gauge * (1.5 - .8 * s / Math.max(1, n - 1)), at = (d, x = 0) => G.point(d, E.stringB(spec, s, Math.max(0, d)) + x, -.0004), mid = hot?.f ? E.fretAt(spec, hot.f) * .5 : spec.scale * .4;
+      const hot = S.sounding.find(x => x.s === s), w = hot ? .0010 * Math.sin(S.time * 190 + s) : 0, g = gaugeOf(spec, s), at = (d, x = 0) => G.point(d, E.stringB(spec, s, Math.max(0, d)) + x, lift(spec, s, d)), mid = hot?.f ? E.fretAt(spec, hot.f) * .5 : spec.scale * .4;
       R.bone(at(0), at(mid, w), g, spec.string, .5); R.bone(at(mid, w), at(spec.scale), g, spec.string, .5); if (from) R.bone(G.point(...from(s)), at(0), g, spec.string, .5); if (top) R.bone(at(spec.scale), G.point(...top(s)), g, spec.string, .5);
     }
   }
@@ -66,7 +81,8 @@
       for (const s of [-1, 1]) { let last = null; for (let i = 0; i <= 24; i++) { const d = -.243 + .585 * i / 24, p = point(d, s * Math.max(.002, m.w(d) - .006), TOP + .0004); if (last) R.bone(last, p, .0013, [.08, .035, .015]); last = p; } }
       const tilt = { ...F }; W.mesh(R, nk.neck, spec.color, tilt, .2); W.mesh(R, nk.board, ebony, tilt, .15); box(R, G, .24, 0, -.010, .20, .070, .010, ebony, .15);
       for (let f = 1; f <= spec.realFrets; f++) { const d = E.fretAt(spec, f); box(R, G, d, 0, -.0036, .0022, nk.half(d) * 2 - .001, .0018, gut); }
-      box(R, G, 0, 0, TOP / 2 - .001, .006, .098, -TOP - .004, [.62, .36, .14], .1); box(R, G, -.105, 0, -.022, .150, .050, .006, ebony, .3); R.segment(point(-.18, 0, -.024), point(-.246, 0, -.045), .004, ebony);
+      W.mesh(R, W.once('gamba-bridge', () => { // its crown follows the strings
+        const crown = spec.open.map((_, s) => [E.stringB(spec, s, 0), lift(spec, s, 0)]), ring = [[.050, TOP + .003], [.046, -.012], ...crown, [-.046, -.012], [-.050, TOP + .003]].reverse(); return W.loft([-.003, .003], [ring, ring]); }), [.62, .36, .14], F, .1); box(R, G, -.105, 0, -.022, .150, .050, .006, ebony, .3); R.segment(point(-.18, 0, -.024), point(-.246, 0, -.045), .004, ebony);
       strings(R, S, s => [-.035, E.stringB(spec, s, 0) * .6, -.018]); box(R, G, spec.scale + .0015, 0, -.002, .005, spec.nutW, .006, ivory); L.drawHead(R, spec, G); drawBow(R, S);
     },
     erhu(R, S) {
@@ -99,7 +115,7 @@
   for (const kind in SPECS) {
     const spec = SPECS[kind]; E.SPEC[kind] = spec; spec.right = bowHand; spec.elbowR = [-1, -.45, .25]; spec.elbowL = [.9, -.75, .15];
     W.register(kind, {
-      spec, plan: song => E.plan(kind, song),
+      spec, stringAt: (P, s, d) => P.G.point(d, E.stringB(spec, s, d), lift(spec, s, d)), stringRadius: s => gaugeOf(spec, s), plan: song => E.plan(kind, song),
       stateAt(P, t) {
         const S = E.stateAt(P, t), nod = .03 * Math.sin(S.time * .9);
         S.armR = W.arm(1, S.handR.wrist, spec.elbowR); S.armL = W.arm(-1, S.handL.wrist, spec.elbowL);

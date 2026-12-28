@@ -33,12 +33,17 @@ window.HarpBassPercEngine = (() => {
     return skins;
   }
   const FB_R = 0.034;
+  // The strings stand on an arched bridge (E string first, the lowest), so that the bow can play one
+  // alone; the arch fades out at the nut. Height over the plane of the strings, towards the audience.
+  const BASS_ARCH = [-0.0035, 0.0012, 0.0030, 0.0019], BASS_STRING_R = 0.0018;
+  const bassArchAt = s => { const i = clamp(Math.floor(s), 0, 2); return BASS_ARCH[i] + (BASS_ARCH[i + 1] - BASS_ARCH[i]) * (s - i); };
+  const bassBridge = s => [0.20 + (s - 1.5) * 0.018, 0.68, -0.395 - BASS_ARCH[s]];
   function bassGeom(y, strF) {
     const uFB = clamp((y - 0.82) / 0.96, 0, 1);
     const fb = [0.19 - 0.01 * uFB, y, -0.33 + 0.11 * uFB];
     const uS = clamp((y - 0.68) / 1.10, 0, 1);
     const vx = (strF - 1.5) * 0.018;
-    const str = [0.20 + vx + (0.18 + vx * 0.7 - (0.20 + vx)) * uS, y, -0.395 + 0.135 * uS];
+    const str = [0.20 + vx + (0.18 + vx * 0.7 - (0.20 + vx)) * uS, y, -0.395 + 0.135 * uS - bassArchAt(clamp(strF, 0, 3)) * (1 - uS)];
     return { fb, str };
   }
 
@@ -77,23 +82,34 @@ window.HarpBassPercEngine = (() => {
     const [tx, tz] = mix('thumb'), thR = solveFingerFull(hpt(HARP_ROOT[4]), thTgt, HARP_TL, unit(add(mul(X, tx), mul(Z, tz))), 22);
     return { model: 'bass-lh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thR.points, thumbInfo: thR };
   }
-  // French bow grip: the knuckles stand over the stick, the fingers fall in front of it, the thumb bends against it.
-  const BOW_AT = [0.20, 0.80, -0.385], BOW_DIR = unit([0.97, -0.19, 0.14]), BOW_HAND = { at: [0.009, 0.066, 0.070], X: [0.826, -0.241, 0.509], Y: [0.353, -0.482, -0.802], thumb: [-0.44, 0.90] };
-  function buildBassRightHand(frog) {
-    const Y = unit(BOW_HAND.Y), X = unit(sub(BOW_HAND.X, mul(Y, dot(BOW_HAND.X, Y)))), Z = unit(cross(X, Y));
-    const wrist = add(frog, BOW_HAND.at);
-    const basis = [X, Y, Z], hpt = p => add(wrist, add(mul(X, p[0]), add(mul(Y, p[1]), mul(Z, p[2]))));
-    const at = (s, y, z) => add(frog, add(mul(BOW_DIR, s), [0, y, z]));
-    const targets = [at(0.052, -0.010, -0.0085), at(0.034, -0.016, -0.0095), at(0.014, -0.017, -0.0095), at(-0.006, -0.011, -0.0095)];
-    const fingers = targets.map((pt, i) => ({ ...solveFingerFull(hpt(HARP_ROOT[i]), pt, HARP_FL[i], Z, 22), radii: HARP_FR_M[i] }));
-    const thR = solveFingerFull(hpt(HARP_ROOT[4]), at(0.030, -0.006, 0.0095), HARP_TL, add(mul(X, BOW_HAND.thumb[0]), mul(Z, BOW_HAND.thumb[1])), 22);
-    return { model: 'bass-rh', wrist, palmPos: hpt([0, 0.035, 0]), basis, fingers, thumb: thR.points, thumbInfo: thR };
+  // The bow, held like a cello bow: the hair crosses the strings 12 cm above the bridge.
+  const BASS_BOW = { length: 0.68, stick: 0.020, hair: 0.0006, slant: 0.17, along: unit([-0.02, 1.10, 0.135]) };
+  BASS_BOW.points = [0, 1, 2, 3].map(s => bassGeom(0.80, s).str);
+  BASS_BOW.across = unit(sub([1, 0, 0], mul(BASS_BOW.along, BASS_BOW.along[0]))); BASS_BOW.out = unit(cross(BASS_BOW.along, BASS_BOW.across)); // to the player's left; to the audience
+  BASS_BOW.levels = window.Kin.bowLevels(BASS_BOW.points.map(p => [dot(p, BASS_BOW.across), dot(p, BASS_BOW.out)]));
+  function bassBow(level, f) { // f: the fraction of the bow on the frog side of the strings
+    const B = BASS_BOW, { axis, up, contact } = window.Kin.hairLine(B.points, B.points.map(() => BASS_STRING_R), B.across, B.out, B.levels, level, B.hair);
+    const dir = sub(mul(axis, Math.cos(B.slant)), mul(B.along, Math.sin(B.slant))); // the frog a little higher than the tip
+    const frog = sub(contact, mul(dir, f * B.length)), tip = add(contact, mul(dir, (1 - f) * B.length));
+    return { axis: dir, up, contact, frog, tip, string: level, stickFrog: add(frog, mul(up, B.stick)), stickTip: add(tip, mul(up, B.stick)) };
   }
+  function drawBassBow(R, { axis, up, frog, tip, stickFrog, stickTip }) {
+    R.bone(stickFrog, stickTip, 0.006, rosewood);
+    R.oriented('box', lerp(frog, tip, 0.5), [BASS_BOW.length, 0.011, BASS_BOW.hair], ivory, 0, axis, unit(cross(up, axis)), up);
+    window.BowHand.drawFrog(R, window.BowHand.frog('cello', stickFrog, axis, up), ebony, [.7, .7, .72]);
+  }
+  // The player's upper body turns the right shoulder towards the strings; the shoulder joints
+  // reach a few centimetres in front of it, as shoulder blades allow, and no further.
+  const BASS_BODY = { at: [-0.04, 1.18, 0.03], lean: -0.06, yaw: -0.28 };
+  const bassShoulder = (side, forward) => { // side +1 left, -1 right
+    const { at, lean, yaw } = BASS_BODY, x = side * 0.160, y = 0.185;
+    return [at[0] + x * Math.cos(yaw), at[1] + y, at[2] + y * Math.sin(lean) - x * Math.sin(yaw) - forward];
+  };
   function bassArms({ handL, handR, stopY, technique }) {
     const pizz = technique === 'pizz', w = bassHigh(stopY), lean = smooth(clamp((1.27 - stopY) / 0.13, 0, 1)); // the shoulder follows the hand down the string
     return {
-      armL: solveArm2([0.15, 1.39 + 0.030 * lean, 0.02 - 0.055 * lean], handL.wrist, 0.285, 0.265, lerp([0.932, -0.347, -0.103], [0.394, 0.919, 0], w)),
-      armR: solveArm2(pizz ? [-0.10, 1.34, -0.11] : [-0.185, 1.35, -0.045], handR.wrist, 0.295, 0.275, pizz ? [-0.90, 0.10, -0.60] : [-0.96, -0.25, 0.08]),
+      armL: solveArm2(add(bassShoulder(1, 0.040), [0.020, 0.020 + 0.030 * lean, -0.055 * lean]), handL.wrist, 0.285, 0.265, lerp([0.932, -0.347, -0.103], [0.394, 0.919, 0], w)),
+      armR: solveArm2(bassShoulder(-1, 0.035), handR.wrist, 0.305, 0.285, pizz ? [-0.96, -0.10, 0.10] : [-0.96, -0.25, 0.08]),
     };
   }
   // 5-digit right hand jazz pizzicato grip (thumb anchored beside -X fingerboard edge, alternating I/M pluck).
@@ -264,14 +280,14 @@ window.HarpBassPercEngine = (() => {
     const seq = [];
     if (kind === 'bass') {
       fingerBass(notes);
-      let prevEnd = null, prevFrac = 0.42, dir = 1;
+      let prevEnd = null, prevFrac = 0.50, dir = 1;
       for (let i = 0; i < notes.length; i++) {
         const nt = notes[i];
         const longRest = prevEnd != null && nt.t0 - prevEnd >= 0.9;
         dir = (i === 0 || longRest) ? 1 : -dir;
-        const travel = clamp(0.18 + 0.45 * Math.sqrt(Math.min(nt.dur / 1.8, 1)), 0.18, 0.50);
-        const from = longRest ? 0.42 : prevFrac;
-        const to = clamp(from + dir * travel, 0.40, 0.90);
+        const travel = clamp(0.03 + 0.56 * Math.sqrt(Math.min(nt.dur / 1.8, 1)), 0.08, 0.50);
+        const from = longRest ? 0.50 : prevFrac;
+        const to = clamp(from + dir * travel, 0.45, 0.90);
         nt.bowFrom = from; nt.bowTo = to; nt.dir = dir;
         prevEnd = nt.t1; prevFrac = to;
         if (!seq.length || nt.t0 - seq[seq.length - 1].t0 >= 0.005) seq.push({ ...nt, seqIdx: seq.length });
@@ -405,8 +421,11 @@ window.HarpBassPercEngine = (() => {
       } else {
         const u = nt ? clamp((tc - nt.t0) / Math.max(0.04, nt.dur), 0, 1) : 0.45;
         const bowF = nt ? nt.bowFrom + (nt.bowTo - nt.bowFrom) * u : 0.45;
-        const contact = BOW_AT, bowDir = BOW_DIR, bowLen = 0.68;
-        st.handR = buildBassRightHand(sub(contact, mul(bowDir, bowF * bowLen)));
+        // The bow changes level just before the note, whatever the left hand does.
+        let level = prev ? prev.string : next ? next.string : 1;
+        if (prev && next && next.string !== prev.string) { const w = Math.min(0.10 + 0.10 * Math.abs(next.string - prev.string), (next.t0 - prev.t0) * 0.92); level += (next.string - level) * smooth(clamp((tc - next.t0 + w) / w, 0, 1)); }
+        st.bow = bassBow(level, bowF);
+        st.handR = window.BowHand.create('cello', st.bow.stickFrog, st.bow.axis, st.bow.up);
       }
       Object.assign(st, bassArms(st));
       st.cameraSubjects = {
@@ -571,7 +590,7 @@ window.HarpBassPercEngine = (() => {
       const hot = i === activeStr;
       if (isPizz) {
         const pTail = [0.20 + vx, 0.32, -0.365];
-        const pBr = [0.20 + vx, 0.68, -0.395];
+        const pBr = bassBridge(i);
         const pTop = [0.18 + vx * 0.7, 1.78, -0.260];
         const dtStr = nt ? S.time - nt.t0 : 99;
         const col = hot ? goldBright : [.76, .78, .80];
@@ -587,37 +606,24 @@ window.HarpBassPercEngine = (() => {
           R.segment(pBr, pTop, rad, col, 'limb');
         }
       } else {
-        const bridge = [0.20 + vx, 0.68, -0.395], r = hot ? 0.0030 : 0.0022, col = hot ? goldBright : [.76, .78, .80];
+        const bridge = bassBridge(i), r = hot ? 0.0021 : BASS_STRING_R, col = hot ? goldBright : [.76, .78, .80];
         R.bone([0.20 + vx, 0.32, -0.365], bridge, r, col); R.bone(bridge, [0.18 + vx * 0.7, 1.78, -0.260], r, col);
       }
     }
-    // Bow (arco only; skip stick, frog & hair in pizzicato mode)
-    let bowF = 0.45, semi = 2;
-    if (nt) {
-      const u = clamp((S.time - nt.t0) / Math.max(0.04, nt.dur), 0, 1);
-      bowF = nt.bowFrom + (nt.bowTo - nt.bowFrom) * u;
-      semi = nt.semi || 0;
-    }
-    const contact = BOW_AT, bowDir = BOW_DIR, bowLen = 0.68;
-    const frog = sub(contact, mul(bowDir, bowF * bowLen)), tip = add(contact, mul(bowDir, (1 - bowF) * bowLen));
-    if (!isPizz) {
-      R.bone(frog, tip, 0.0045, rosewood);
-      R.oriented('box', add(frog, add(mul(bowDir, 0.012), [0, -0.012, 0])), [0.040, 0.018, 0.010], ebony, 0.2, bowDir, unit(cross([0, 0, 1], bowDir)), unit(cross(bowDir, unit(cross([0, 0, 1], bowDir)))));
-      R.bone(add(frog, [0, -0.014, 0]), add(tip, [0, -0.008, 0]), 0.0022, ivory);
-    }
+    if (S.bow) drawBassBow(R, S.bow);
     // Standing bassist
     const wear = S.dress || {}, suit = wear.top || [.048, .050, .062], arms = window.Figure.sleeves({ ...wear, shirt: wear.open }) || suit, shirt = wear.top ? arms : [.86, .85, .82];
     window.Figure.standing(R, p => [p[0] - 0.04, p[1], p[2] + 0.045], wear.trousers || suit, ebony, { dress: { ...wear, coat: suit } });
-    R.piece('torso', [-0.04, 1.00, 0.06], [.134, .060, .102], suit);
-    window.Figure.coat(R, [-0.04, 1.18, 0.05], [.196, .258, .134], suit, 0.05, isPizz ? -0.24 : -0.18, 0, { tie: isPizz ? 'long' : 'bow', ...wear, shirt: wear.open || (wear.top ? undefined : shirt) });
+    R.piece('torso', [-0.04, 1.00, 0.05], [.134, .060, .102], suit);
+    window.Figure.coat(R, BASS_BODY.at, [.196, .258, .134], suit, BASS_BODY.lean, BASS_BODY.yaw, 0, { tie: isPizz ? 'long' : 'bow', ...wear, shirt: wear.open || (wear.top ? undefined : shirt) });
     const headC = [-0.02, 1.59, 0.00];
-    window.Figure.neck(R, [-0.04, 1.43, 0.070], { pos: headC, pitch: 0.16, yaw: Math.PI - 0.18 }, { attire: arms, shirt: wear.open || shirt, skin, style: wear.style });
+    window.Figure.neck(R, [-0.04, 1.43, 0.045], { pos: headC, pitch: 0.16, yaw: Math.PI - 0.18 }, { attire: arms, shirt: wear.open || shirt, skin, style: wear.style });
     drawHead(R, headC, 0.16, Math.PI - 0.18, false);
     const handL = S.handL;
     const handR = S.handR;
     const { armL, armR } = S;
-    R.segment([0.05, 1.37, 0.04], armL.shoulder, 0.045, arms, 'bodyLimb');
-    R.segment(isPizz ? [-0.08, 1.36, -0.02] : [-0.11, 1.37, 0.04], armR.shoulder, 0.045, arms, 'bodyLimb');
+    R.segment([0.05, 1.36, 0.035], armL.shoulder, 0.045, arms, 'bodyLimb');
+    R.segment([-0.11, 1.35, 0.005], armR.shoulder, 0.045, arms, 'bodyLimb');
     window.BowHand.sleeve(R, armL, handL, { suit: arms, skin, shirt });
     window.BowHand.sleeve(R, armR, handR, { suit: arms, skin, shirt });
     const skins = getSkinPair(bassSkins, R, HARP_TR_M);
@@ -711,5 +717,5 @@ window.HarpBassPercEngine = (() => {
     return drawPercussion(R, S);
   }
 
-  return { plan, stateAt, draw };
+  return { plan, stateAt, draw, BASS_BODY, BASS_STRING_R, bassStringAt: (y, s) => bassGeom(y, s).str };
 })();

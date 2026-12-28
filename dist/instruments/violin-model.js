@@ -29,10 +29,14 @@ const V = cross(W, U);                                // across the strings
 const STRING_V_BRIDGE = [-0.0165, -0.0055, 0.0055, 0.0165]; // G D A E
 const STRING_V_NUT = [-0.00825, -0.00275, 0.00275, 0.00825];
 const STRING_V_TAIL = [-0.012, -0.004, 0.004, 0.012];
-const STRING_R = [0.0012, 0.0010, 0.0009, 0.0008];
+const STRING_R = [0.0010, 0.0009, 0.0008, 0.0007];
 const BRIDGE_W = 0.0333;
+// The bridge is arched (about 42 mm radius): the outer strings stand 2.5 mm lower than the
+// inner ones, or the bow could not play one string alone. The arch fades out at the nut.
+const STRING_ARCH = [-0.0015, 0.0010, 0.0010, -0.0015];
 const wFB = u => 0.0235 - 0.0125 * (u / STRING_LENGTH);          // fingerboard top surface
 const wStr = u => BRIDGE_W + (0.0155 - BRIDGE_W) * (u / STRING_LENGTH); // string line, bridge -> nut
+const wOf = (i, u) => wStr(u) + STRING_ARCH[i] * (1 - u / STRING_LENGTH);
 const vStr = (i, u) => STRING_V_BRIDGE[i] + (STRING_V_NUT[i] - STRING_V_BRIDGE[i]) * (u / STRING_LENGTH);
 const BOW_CONTACT_U = 0.048; // bow hair meets the string ~48mm from the bridge
 
@@ -44,17 +48,21 @@ function frame(sway = [0, 0, 0]) {
   // Point on string i: distMm from the nut (328 = open), lift = extra w (hover).
   const stringPoint = (i, distMm, lift = 0) => {
     const u = STRING_LENGTH - distMm / 1000;
-    return point(u, vStr(i, u), wStr(u) + lift);
+    return point(u, vStr(i, u), wOf(i, u) + lift);
   };
   // Where a fingertip presses string i down to the fingerboard.
   const contactPoint = (i, distMm) => {
     const u = STRING_LENGTH - distMm / 1000;
     return point(u, vStr(i, u), wFB(u) + 0.0012);
   };
-  // Where the bow hair touches string i.
-  const bowPoint = i => point(BOW_CONTACT_U, vStr(i, BOW_CONTACT_U), wStr(BOW_CONTACT_U) + 0.001);
-  return { O, U, V, W, point, stringPoint, contactPoint, bowPoint };
+  // The hair at a string level (0 G .. 3 E): { axis: frog -> tip, up, contact }.
+  const bowLine = level => window.Kin.hairLine([0, 1, 2, 3].map(i => point(BOW_CONTACT_U, vStr(i, BOW_CONTACT_U), wOf(i, BOW_CONTACT_U))),
+    STRING_R, BOW_ACROSS, BOW_OUT, BOW_LEVELS, level, HAIR);
+  return { O, U, V, W, point, stringPoint, contactPoint, bowLine };
 }
+// The bow crosses the strings at a right angle, its frog on the E side.
+const HAIR = 0.0006, BOW_ACROSS = mul(V, -1), BOW_OUT = norm(cross(add(U, mul(W, (wStr(STRING_LENGTH) - BRIDGE_W) / STRING_LENGTH)), V)).map((v, i, a) => v * Math.sign(dot(a, W)));
+const BOW_LEVELS = window.Kin.bowLevels([0, 1, 2, 3].map(i => [-vStr(i, BOW_CONTACT_U), wOf(i, BOW_CONTACT_U)]));
 
 const skin = [.74, .55, .43], skinLight = [.80, .62, .50], suit = [.045, .047, .058],
   shirt = [.84, .83, .80], hairC = [.07, .055, .048], ebony = [.025, .029, .035],
@@ -161,7 +169,8 @@ function drawViolin(R, F, activeStrings) {
   HEAD ||= window.StringHeads.violin({ nut: STRING_V_NUT.map(v => -v), stringZ: wStr(0.328) - wFB(0.328), gauges: [0.00062, 0.00056, 0.00050, 0.00038] });
   window.StringHeads.draw(R, HEAD, { U: F.U, V: mul(F.V, -1), W: F.W, O: point(0.328, 0, wFB(0.328)) });
   // Bridge + tailpiece + chin rest.
-  R.oriented('box', point(0, 0, 0.0165), [0.0042, 0.033, 0.041], maple, 0, F.U, F.W, F.V);
+  const crown = Array.from({ length: 9 }, (_, j) => { const v = 0.0205 - 0.041 * j / 8; return [v, BRIDGE_W + 0.0013 - v * v / 0.105]; });
+  window.StringHeads.bridge(R, { U: F.U, V: F.V, W: F.W, O: point(0, 0, 0) }, crown, [-0.0021, 0.0016], 0.041, maple);
   R.oriented('box', point(-0.004, 0.020, 0.0015), [0.010, 0.0015, 0.006], maple, 0, F.U, F.W, F.V);
   R.oriented('box', point(-0.004, -0.020, 0.0015), [0.010, 0.0015, 0.006], maple, 0, F.U, F.W, F.V);
   const Utp = norm(add(F.U, mul(F.W, 0.10))), Wtp = cross(F.V, Utp);
@@ -172,14 +181,14 @@ function drawViolin(R, F, activeStrings) {
   // active string is drawn hot from its stop point (or the nut) to the bridge.
   for (let i = 0; i < 4; i++) {
     const hot = activeStrings.includes(i);
-    R.bone(point(-0.145, STRING_V_TAIL[i], 0.021), point(0, STRING_V_BRIDGE[i], BRIDGE_W + 0.0004), STRING_R[i], steel, 0.55);
-    if (!hot) R.bone(point(0, STRING_V_BRIDGE[i], BRIDGE_W + 0.0004), point(0.328, STRING_V_NUT[i], wStr(0.328)), STRING_R[i], steel, 0.55);
+    R.bone(point(-0.145, STRING_V_TAIL[i], 0.021), point(0, STRING_V_BRIDGE[i], wOf(i, 0)), STRING_R[i], steel, 0.55);
+    if (!hot) R.bone(point(0, STRING_V_BRIDGE[i], wOf(i, 0)), point(0.328, STRING_V_NUT[i], wStr(0.328)), STRING_R[i], steel, 0.55);
   }
 }
 
 function drawBow(R, bow) {
   R.bone(bow.frogStick, bow.tipStick, 0.0029, bowWood, 0.25);
-  R.bone(bow.frogHair, bow.tipHair, 0.0013, bowHair, 0);
+  R.oriented('box', mul(add(bow.frogHair, bow.tipHair), 0.5), [Math.hypot(...sub(bow.tipHair, bow.frogHair)), 0.0085, HAIR], bowHair, 0, bow.axis, bow.side, bow.down);
   R.ball(bow.tipStick, [0.0045, 0.006, 0.004], [.85, .80, .70], 0.3);
   const frog = window.BowHand.frog('violin', bow.frogStick, bow.axis, bow.down);
   window.BowHand.drawFrog(R, frog, ebony, [.7,.7,.72]);
@@ -321,7 +330,7 @@ function draw(R, S, opts) {
   // Hot speaking lengths for sounding strings (stop point -> bridge).
   for (const a of S.sounding) {
     const from = a.finger > 0 ? S.frame.stringPoint(a.string, a.distMm) : S.frame.point(0.328, STRING_V_NUT[a.string], wStr(0.328));
-    R.bone(from, S.frame.point(0, STRING_V_BRIDGE[a.string], BRIDGE_W + 0.0004), STRING_R[a.string] + 0.0004, steelHot, 0.35);
+    R.bone(from, S.frame.point(0, STRING_V_BRIDGE[a.string], wOf(a.string, 0)), STRING_R[a.string] + 0.0002, steelHot, 0.35);
   }
   drawBow(R, S.bow);
   };
@@ -330,7 +339,7 @@ function draw(R, S, opts) {
 }
 
 return {
-  GEOM: { STRING_LENGTH, O0, U, V, W, STRING_V_BRIDGE, STRING_V_NUT, STRING_R, BRIDGE_W, BOW_CONTACT_U, wFB, wStr, vStr },
+  GEOM: { STRING_LENGTH, O0, U, V, W, STRING_V_BRIDGE, STRING_V_NUT, STRING_R, BRIDGE_W, STRING_ARCH, BOW_CONTACT_U, BOW_LEVELS, wFB, wStr, wOf, vStr },
   frame, draw, drawViolin, drawLeftHand, drawForearm, BODY_SPEC, OUTLINE, BODY_MESH, bodyWidth, bodyTop,
   palette: { skin, skinLight, suit, varnish },
 };

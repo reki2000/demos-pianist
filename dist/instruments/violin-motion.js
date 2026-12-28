@@ -16,8 +16,8 @@
  * contact point (48mm from the bridge). The bow translates along its own
  * axis; the position along the bow comes from the plan's bow track
  * (bowFrom/bowTo per note), so long notes travel far and short notes stay
- * local. String changes rotate the bow plane around the string axis and
- * blend over ~90ms just before the new note; the elbow follows.
+ * local. String changes turn the bow about the arch of the strings (ViolinModel's
+ * bowLine) and blend over ~90ms just before the new note; the elbow follows.
  */
 window.ViolinMotion = (() => {
 const K = window.Kin, { clamp, smooth, mix, add, sub, mul, dot, unit, rotAxis, cross } = K;
@@ -29,12 +29,6 @@ const NOMINAL = [0, 2, 4, 5.5];               // hover semitone offset of finger
 const SHIFT_LEAD = 0.18;                      // hand starts shifting this long before the target note
 const VIB = { minDur: 0.55, delay: 0.22, ramp: 0.35, rate: 5.6, extentMm: 1.5 };
 const BOW_LEN = 0.745;
-const BOW_TILT = [0.26, 0.09, -0.09, -0.26];  // bow-plane angle per string G D A E (rad about the string axis)
-const A0 = unit([0.788, 0, 0.616]);           // bow axis at zero tilt (frog -> tip), perpendicular to U.
-// Planning +X is the performer's anatomical LEFT (RecitalGL reflects X
-// for display), so the frog end of the axis must point toward planning
-// -X/+Z — the drawn right hand. The mirrored A0 put the frog at the
-// scroll end and the right arm crossed the body to reach it.
 
 // Planar 3-segment finger (PIP q, DIP 1.65q, the pianist's linked-curl model)
 // and the two-bone left arm, whose wrist is pulled onto the reachable span.
@@ -141,9 +135,10 @@ function bowAt(P, t) {
     const groups = [];
     for (const n of P.notes) {
       const g = groups[groups.length - 1];
-      if (g && n.t0 - g.t0 < 0.03) { g.t1 = Math.max(g.t1, n.t1); g.dur = g.t1 - g.t0; }
-      else groups.push({ t0: n.t0, t1: n.t1, dur: n.dur, string: n.string });
+      if (g && n.t0 - g.t0 < 0.03) { g.strings.add(n.string); g.t1 = Math.max(g.t1, n.t1); g.dur = g.t1 - g.t0; }
+      else groups.push({ t0: n.t0, t1: n.t1, dur: n.dur, strings: new Set([n.string]) });
     }
+    for (const g of groups) g.string = [...g.strings].reduce((a, b) => a + b, 0) / g.strings.size; // a double stop is played between two levels
     groups.forEach((g, i) => { const n = groups[i + 1]; if (n && g.t1 > n.t0) { g.t1 = n.t0; g.dur = g.t1 - g.t0; } }); // a held note gives way to the next stroke
     let prevEnd = null, prevFrac = null, prevDir = 'up';
     const strokes = groups.map((g, idx) => {
@@ -207,7 +202,7 @@ function expressionAt(P,t){
 }
 // The upper arm opens sideways, while its height follows the string plane.
 function bowArm(shoulder,wrist,string=1.5){
-  return window.BowHand.arm('violin',shoulder,wrist,[-1.0,-.02+(string-1.5)*.08,.16]);
+  return window.BowHand.arm('violin',shoulder,wrist,[-1.0,-.10-(string-1.5)*.12,.16]);
 }
 
 function atLegacy(P, t) {
@@ -333,17 +328,9 @@ function atLegacy(P, t) {
   const wristL = add(palmC, add(mul(G.U, 0.030),
     add(mul(G.V, mix(0.004, 0.110, kb)), mul(G.W, mix(-0.052, 0.020, kb)))));
   // --- bow / right arm ---
-  const tilt = mix(BOW_TILT[Math.floor(clamp(bow.stringF, 0, 3))], BOW_TILT[Math.ceil(clamp(bow.stringF, 0, 3))], clamp(bow.stringF, 0, 3) % 1);
-  // The axis takes only 60% of the string tilt: the contact point already
-  // selects the string, and the full tilt would swing the frog ~16cm
-  // vertically between G and E — more than the arm + torso follow covers.
-  const axis = rotAxis(A0, G.U, tilt * 0.6);
-  // cross(A0, U), not cross(U, A0): with A0 negated (frog at the hand
-  // end), this keeps `down` — the stick's offset from the hair, away
-  // from the fingerboard — the identical vector it was before.
-  const down = rotAxis(cross(A0, G.U), G.U, tilt * 0.6), side = unit(cross(down, axis));
-  const sLo = Math.floor(clamp(bow.stringF, 0, 3)), sHi = Math.ceil(clamp(bow.stringF, 0, 3)), sFrac = clamp(bow.stringF, 0, 3) - sLo;
-  const C = add(mul(F.bowPoint(sLo), 1 - sFrac), mul(F.bowPoint(sHi), sFrac));
+  // The hair lies on the arch of the strings, so the bow turns about them from string to string
+  // and touches none but the one it plays (two at once halfway between their levels).
+  const { axis, up: down, contact: C } = F.bowLine(bow.stringF), side = unit(cross(down, axis)); // down: from the hair to the stick
   // Geometry softens the plan's bow extremes: with a straight bow held
   // perpendicular to the string, the frog at s > ~0.85 sits further from
   // the right shoulder than any arm + torso lean can reach (real players
@@ -423,5 +410,5 @@ function at(P,t){
   S.armL=NH.armOf(L.q,S.armL.shoulder);
   S.debug.arms=[S.armL,S.armR];return S;
 }
-return { expressionAt,bowArm, plan, at, atCached: at, atLegacy, setHandSolver, NH, solveChain, solveArm, handDistAt, bowAt, vibrato, VIB, BOW_TILT, FINGER_LENGTHS, ARM_LENGTHS };
+return { expressionAt,bowArm, plan, at, atCached: at, atLegacy, setHandSolver, NH, solveChain, solveArm, handDistAt, bowAt, vibrato, VIB, FINGER_LENGTHS, ARM_LENGTHS };
 })();

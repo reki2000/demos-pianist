@@ -82,6 +82,26 @@ function minimize(fn, initial, limits, { iterations = 40, lambda = .003, retries
 }
 // FNV-1a digest: cache stamps and input signatures of the generated hand tracks.
 function digest(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(16); }
+/* Bowing. A straight bow can sound one string alone only where the strings stand on an arch.
+ * bowLevels(): from the strings in the plane of the bow, [along the bow, height], the angle of
+ * the bow for each: halfway between the planes it shares with the neighbours on either side.
+ * `spread` is the angle between neighbouring levels where there are too few strings to tell. */
+function bowLevels(points, spread = .2) {
+  const planes = points.slice(1).map((p, i) => Math.atan((p[1] - points[i][1]) / (p[0] - points[i][0]))), last = planes.length - 1;
+  return points.map((_, i) => i && i <= last ? (planes[i - 1] + planes[i]) / 2
+    : i ? planes[last] + (last ? planes[last] - planes[last - 1] : -Math.sign(points[1][0] - points[0][0]) * spread) / 2
+      : planes[0] - (last ? planes[1] - planes[0] : -Math.sign(points[1][0] - points[0][0]) * spread) / 2);
+}
+/* The line of the hair at a string level (2.5 is halfway from string 2 to string 3): it rests on
+ * whichever string stands highest at that angle, so it never passes through one.
+ * across: frog to tip at angle 0, out: away from the instrument; both perpendicular to the strings.
+ * contact is the centre of the hair, half its thickness above the string. */
+function hairLine(points, radii, across, out, angles, level, thickness = .0006) {
+  const s = clamp(level, 0, points.length - 1), i = Math.min(points.length - 2, Math.floor(s)), u = s - i, a = mix(angles[i], angles[i + 1], u);
+  const axis = add(mul(across, Math.cos(a)), mul(out, Math.sin(a))), up = sub(mul(out, Math.cos(a)), mul(across, Math.sin(a)));
+  const base = lerp(points[i], points[i + 1], u), high = Math.max(...points.map((p, k) => dot(p, up) + radii[k])) + thickness / 2;
+  return { axis, up, angle: a, contact: add(base, mul(up, high - dot(base, up))) };
+}
 const source = () => [rotAxis, perp, curl, finger, arm, linear, minimize].map(f => f.toString()).join('\n') + resultant.toString();
-return { clamp, mix, smooth, smoothstep, add, sub, mul, dot, unit, cross, lerp, rotAxis, perp, resultant, curl, finger, arm, linear, minimize, digest, source };
+return { clamp, mix, smooth, smoothstep, add, sub, mul, dot, unit, cross, lerp, rotAxis, perp, resultant, curl, finger, arm, linear, minimize, digest, bowLevels, hairLine, source };
 })();
