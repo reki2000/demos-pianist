@@ -264,5 +264,16 @@ window.StringHeads = (() => {
     return bake([[W, color, lacquer], [M, [.74, .75, .78], .95], [G, [.68, .67, .63], .9], [I, [.92, .90, .82], .2]], { windings, length: end, posts });
   }
   const loft = (xs, sections) => { const b = builder(); b.loft(xs, sections); return new Float32Array(b.data); };
-  return { draw, loft, violin, classical, electric };
+  // A bridge whose top edge follows `crown`, [v, w] from +v to -v. It is made of boxes, which every
+  // instrument on the stage draws together, so it costs no draw call. depth: its two faces along U.
+  function bridge(R, F, crown, depth, foot, color) {
+    const at = (u, v, w) => F.O.map((o, i) => o + F.U[i] * u + F.V[i] * v + F.W[i] * w), mid = (depth[0] + depth[1]) / 2, thick = depth[1] - depth[0];
+    const low = Math.min(...crown.map(p => p[1])), high = Math.max(...crown.map(p => p[1])), body = low - .0010, deep = high - low + .0030;
+    R.oriented('box', at(mid, 0, body / 2), [thick, body, foot], color, 0, F.U, F.W, F.V);
+    for (let i = 0; i + 1 < crown.length; i++) {
+      const [a, b] = [crown[i], crown[i + 1]], v = b[0] - a[0], w = b[1] - a[1], l = Math.hypot(v, w), along = F.V.map((x, k) => (x * v + F.W[k] * w) / l), out = F.W.map((x, k) => (-x * v + F.V[k] * w) / l);
+      R.oriented('box', at(mid, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2).map((x, k) => x - out[k] * deep / 2), [thick, deep, l], color, 0, F.U, out, along);
+    }
+  }
+  return { bridge, draw, loft, violin, classical, electric };
 })();

@@ -105,18 +105,62 @@
   const openAt = t => .165 + .085 * Math.sin(t * .95) + .015 * Math.sin(t * 2.3);
   // The left end: hinged below, so that the bellows open more at the top.
   function bassFrame(t) { const a = .10 + openAt(t) * 1.15, c = Math.cos(a), s = Math.sin(a); return { a, U: [c, -s, 0], V: [s, c, 0], W: [0, 0, 1], O: [.010 + openAt(t) * .62, 1.255 - openAt(t) * .12, -.215] }; }
+  // The 60 bass buttons: twelve rows a fifth apart, C in the middle and the sharp side up; from the
+  // bellows to the palm a counterbass, the bass note, and its major, minor and seventh chords.
+  const BUTTON = { ROW: .0190, COLUMN: .0190, SLANT: .0060, ROWS: 12, COLUMNS: 5, C: 6, TOP: .1065, TRAVEL: .0045, PAD: [.0020, .0022, .0062, .0052, .0028] }; // PAD: skin under the fingertip's centre, less where the finger is stretched or curled
+  const buttonAt = (i, j) => [BUTTON.TOP, (i - 5.5) * BUTTON.ROW + (j - 1.5) * BUTTON.SLANT, -.066 + j * BUTTON.COLUMN];
+  const CHORDS = [[2, [0, 4, 7]], [3, [0, 3, 7]], [4, [0, 4, 7, 10]]], row = pc => (pc * 7 + BUTTON.C) % 12;
+  function stradella(pitches) {
+    const low = Math.min(...pitches) % 12, set = new Set(pitches.map(p => p % 12)); if (set.size < 2) return { i: row(low), j: 1 };
+    let best = null;
+    for (const [j, notes] of CHORDS) for (let root = 0; root < 12; root++) {
+      const has = notes.filter(n => set.has((root + n) % 12)).length, score = has * 2 - (set.size - has) * 2 - (notes.length - has) + (root === low ? .5 : 0);
+      if (!best || score > best.score) best = { score, i: row(root), j };
+    }
+    return { i: best.i, j: best.j };
+  }
+  // The hand stays by a row: the ring finger has its bass and the middle finger its chords, the index
+  // finger reaches a row up and the little finger a row down. The hand moves as little as it can.
+  function fingerButtons(events) {
+    let beam = null; const trail = [];
+    events.forEach((e, k) => {
+      const next = [];
+      for (let h = 1; h < BUTTON.ROWS - 1; h++) {
+        const d = e.i - h, f = (e.j < 2 ? 2 : 1) - d; if (Math.abs(d) > 1) continue;
+        let from = null, cost = 0;
+        if (beam) for (const b of beam) { const same = b.f === f && (b.e.i !== e.i || b.e.j !== e.j), gap = Math.max(.05, e.t - b.e.t), c = b.cost + Math.abs(h - b.h) * (1 + .5 / gap) + (same ? .15 / gap : 0); if (!from || c < cost) { from = b; cost = c; } }
+        next.push({ e, h, f, from, cost: cost + Math.abs(d) * .4 });
+      }
+      beam = next; trail.push(next);
+    });
+    let b = beam?.reduce((x, y) => y.cost < x.cost ? y : x); for (; b; b = b.from) { b.e.h = b.h; b.e.f = b.f; }
+    return events;
+  }
+  const HOME = [[1, 2], [0, 2], [0, 1], [-1, 1]]; // row from the hand's own, column
+  // Where a fingertip is: over its home button, or on the way to, on or from the one it plays.
+  function buttonTip(P, f, t, hand) {
+    const list = P.tips[f], k = W.indexAt(list, t), a = list[k], b = list[k + 1], home = add(buttonAt(HOME[f][0], HOME[f][1]), [0, hand[0], hand[2]]); let p = home, press = 0;
+    if (a) { p = lerp(p, buttonAt(a.i, a.j), 1 - smooth((t - a.off) / (a.back - a.off))); press = 1 - smooth((t - a.off) / .05); }
+    if (b) { const from = Math.max(b.t - .13, a ? a.off : -9), u = smooth((t - from) / (b.t - .025 - from)); p = lerp(p, buttonAt(b.i, b.j), u); press = Math.max(press, smooth((t - b.t + .025) / .025)); }
+    const on = b && t > b.t - .025 ? b : a;
+    const pad = lerp([BUTTON.PAD[HOME[f][1]]], [BUTTON.PAD[on ? on.j : HOME[f][1]]], press)[0];
+    return { p: add(p, [pad + .006 * (1 - press) - BUTTON.TRAVEL * press, 0, 0]), press, button: press > 0 ? on : null };
+  }
   function planAccordion(song) {
     const right = song.notes.filter(n => (n[4] ? n[4] === 1 : n[2] >= 57)), left = song.notes.filter(n => (n[4] ? n[4] === 2 : n[2] < 57));
-    const H = accEngine().plan({ notes: right.map(n => [n[0], n[1], n[2], n[3], 0, 1]) }), bass = W.onsets(left).map((e, i) => ({ t: e.t, end: e.end, chord: e.pitches.length > 1, pc: ((Math.min(...e.pitches) * 7) % 12 + 18) % 12 - 6 }));
-    return { song, H, bass };
+    const H = accEngine().plan({ notes: right.map(n => [n[0], n[1], n[2], n[3], 0, 1]) }), bass = fingerButtons(W.onsets(left).map(e => ({ t: e.t, end: e.end, off: Math.min(e.end, e.t + .30), ...stradella(e.pitches) })));
+    const tips = [0, 1, 2, 3].map(f => bass.filter(e => e.f === f)); // a finger leaves its button in time for its next one
+    for (const list of tips) list.forEach((e, i) => { const n = list[i + 1]; if (n) e.off = Math.min(e.off, n.t - Math.min(.09, (n.t - e.t) * .6)); });
+    bass.forEach((e, i) => { const n = bass[i + 1]; if (n && n.h !== e.h) { e.off = Math.min(e.off, n.t - Math.min(.12, (n.t - e.t) * .6)); e.back = n.t - .01; } e.back = Math.min(e.back ?? 1e9, e.off + .11); }); // and is back with the hand when that has moved
+    return { song, H, bass, tips, track: bass.map(e => ({ t: e.t, p: [e.h * BUTTON.ROW, 0, Math.max(0, e.j - 2) * BUTTON.COLUMN * .7] })) };
   }
   function accordionAt(P, t) {
     const E = accEngine(), h = E.handsAt(P.H, t).handR, map = p => place(AF, p), handR = { ...h, wrist: map(h.wrist), basis: h.basis.map(v => turn(AF, v)), fingers: h.fingers.map(f => ({ ...f, points: f.points.map(map) })), thumb: h.thumb.map(map) };
     const B = bassFrame(t), at = p => add(B.O, add(add(mul(B.U, p[0]), mul(B.V, p[1])), mul(B.W, p[2])));
-    const list = P.track ||= P.bass.map(e => ({ t: e.t, p: [0, e.pc * .0075, 0] })), y = list.length ? W.track(list, t, .8)[1] : 0, k = W.indexAt(P.bass, t), e = P.bass[k], on = e && t < Math.min(e.end, e.t + .30) ? smooth((t - e.t + .02) / .03) * (1 - smooth((t - Math.min(e.end, e.t + .30) + .05) / .05)) : 0;
-    const Y = unit(add(mul(B.V, .10), mul(B.W, -1))), Z = W.ortho(B.U, Y), wrist = at([.150, y - .020, .052]), press = (f, x) => at([.0985 + (e && (f === (e.chord ? 1 : 2)) ? .010 * (1 - on) : .012), y + .030 - f * .019, x]);
-    const handL = W.reachHand(-1, wrist, Y, Z, [press(0, -.058), press(1, -.066), press(2, -.064), press(3, -.048)], [.5, .5, .5, .3, 0], at([.118, y + .058, -.012]), add(mul(B.V, .6), mul(B.U, .7)));
-    const S = { kind: 'accordion', time: t, handL, handR, armL: W.arm(-1, handL.wrist, [.8, -.9, .2]), armR: W.arm(1, handR.wrist, [-.9, -.8, .1]), plan: P, B, pressed: E.pressed(P.H, t)[1] };
+    const hand = (P.track.length ? W.track(P.track, t, .8) : [BUTTON.C * BUTTON.ROW, 0, 0]), y = hand[0] - 5.5 * BUTTON.ROW, tips = [0, 1, 2, 3].map(f => buttonTip(P, f, t, hand));
+    const Y = unit(add(mul(B.V, .10), mul(B.W, -1))), Z = W.ortho(B.U, Y), wrist = at([.156 + hand[1] * .3, y - .016, .052 + hand[2]]);
+    const handL = W.reachHand(-1, wrist, Y, Z, tips.map(q => at(q.p)), tips.map(q => .5 + .5 * q.press).concat(0), at([.118, y + .058, -.012 + hand[2]]), add(mul(B.V, .6), mul(B.U, .7)));
+    const S = { kind: 'accordion', time: t, handL, handR, armL: W.arm(-1, handL.wrist, [.8, -.9, .2]), armR: W.arm(1, handR.wrist, [-.9, -.8, .1]), plan: P, B, pressed: E.pressed(P.H, t)[1], buttons: tips.filter(q => q.button).map(q => ({ i: q.button.i, j: q.button.j, f: q.button.f, press: q.press })) };
     S.head = { pos: [0, 1.590, -.020], pitch: .16, yaw: Math.PI - .16, roll: -.03 }; S.cameraSubjects = { keys: ACC.O, body: [0, 1.25, -.26] };
     return W.settle(S, { posture: P.posture || 'chair', time: t, legs: { spread: .14 } });
   }
@@ -130,10 +174,13 @@
     // Bellows: folds between the two ends.
     const n = 13, L = p => add([-.045 + .053, 1.255, -.215], p); for (let i = 0; i < n; i++) { const u = (i + .5) / n, a = B.a * u, Uu = [Math.cos(a), -Math.sin(a), 0], Vv = [Math.sin(a), Math.cos(a), 0], left = b([.008, 0, 0]), centre = lerp(L([0, 0, 0]), left, u), sp = Math.hypot(...sub(left, L([0, 0, 0]))) / n * (1.25), big = i % 2 ? 1 : .94; R.oriented('box', centre, [sp, .400 * big, .165 * big], i % 2 ? [.10, .025, .03] : [.72, .62, .40], .1, Uu, Vv, [0, 0, 1]); }
     R.oriented('box', b([.052, 0, 0]), [.088, .405, .168], red, .45, B.U, B.V, B.W); R.oriented('box', b([.052, .205, 0]), [.090, .010, .150], chrome, .8, B.U, B.V, B.W);
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) R.oriented('sphere', b([.0985, (i - 5.5) * .0235, -.066 + j * .019 + (i % 2) * .004]), [.0045, .0056, .0056], j === 1 ? ebony : pearl, .3, B.U, B.V, B.W);
+    for (let i = 0; i < BUTTON.ROWS; i++) for (let j = 0; j < BUTTON.COLUMNS; j++) {
+      const down = Math.max(0, ...S.buttons.filter(q => q.i === i && q.j === j).map(q => q.press)) * BUTTON.TRAVEL;
+      R.oriented('sphere', b(add(buttonAt(i, j), [-.0085 - down, 0, 0])), [.0085, .0058, .0058], j === 1 ? ebony : pearl, .3, B.U, B.V, B.W);
+    }
     // Hand strap on the bass side, shoulder straps.
-    const st = [[-.160, .092], [-.110, .150], [-.030, .181], [.050, .176], [.105, .150], [.160, .092]]; for (let i = 0; i + 1 < st.length; i++) { const p = b([st[i][1], st[i][0], .032]), q = b([st[i + 1][1], st[i + 1][0], .032]), d = unit(sub(q, p)), X = W.ortho(B.U, d); R.oriented('box', lerp(p, q, .5), [.004, Math.hypot(...sub(q, p)) + .004, .042], ebony, .1, X, d, cross(X, d)); }
+    const st = [[-.182, .092], [-.142, .160], [-.060, .186], [.060, .186], [.142, .160], [.182, .092]]; for (let i = 0; i + 1 < st.length; i++) { const p = b([st[i][1], st[i][0], .032]), q = b([st[i + 1][1], st[i + 1][0], .032]), d = unit(sub(q, p)), X = W.ortho(B.U, d); R.oriented('box', lerp(p, q, .5), [.004, Math.hypot(...sub(q, p)) + .004, .042], ebony, .1, X, d, cross(X, d)); }
     for (const s of [-1, 1]) { const x = s * .115, path = [[x * .75, 1.375, -.150], [x * .92, 1.418, -.090], [x, 1.442, -.045], [x * 1.04, 1.450, .004], [x * 1.04, 1.440, .050], [x, 1.408, .092], [x * .95, 1.350, .122], [x * .85, 1.270, .136]]; for (let i = 0; i + 1 < path.length; i++) { const p = path[i], q = path[i + 1], d = unit(sub(q, p)), X = W.ortho([1, 0, 0], d); R.oriented('box', lerp(p, q, .5), [.036, Math.hypot(...sub(q, p)) + .008, .006], ebony, .1, X, d, cross(X, d)); } }
   }
-  W.register('accordion', { range: [53, 86], plan: planAccordion, stateAt: accordionAt, draw: (R, S, opts) => W.draw(R, S, opts, { attire: { style: 'vest', tie: 'none', top: [.80, .78, .72], trousers: [.085, .085, .10], open: null }, instrument: drawAccordion }) });
+  W.register('accordion', { range: [53, 86], buttonAt, BUTTON, plan: planAccordion, stateAt: accordionAt, draw: (R, S, opts) => W.draw(R, S, opts, { attire: { style: 'vest', tie: 'none', top: [.80, .78, .72], trousers: [.085, .085, .10], open: null }, instrument: drawAccordion }) });
 })();

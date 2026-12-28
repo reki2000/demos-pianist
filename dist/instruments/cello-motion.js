@@ -29,6 +29,7 @@ window.CelloMotion = (() => {
   // RecitalGL planning frame (the renderer reflects X): the performer's
   // LEFT shoulder sits at +X, the right (bow) shoulder at -X.
   const SHOULDER_L = [0.205, 1.13, 0.07], SHOULDER_R = [-0.205, 1.13, 0.07];
+  const bowReach = f => 0.5 + (f - 0.5) * 0.66; // the part of the bow the arm can use
   const ARM = window.BowHand.armLengths('cello'); // upper, forearm
   // Per-finger dimensions (metres) — a human hand is not four copies
   // of one finger. Totals follow standard hand anthropometry
@@ -1002,7 +1003,8 @@ window.CelloMotion = (() => {
         lastAnchor = pt;
       }
       bowKeys.push({ t: n[0], v: r.bowFrom }, { t: n[0] + n[1], v: r.bowTo });
-      strKeys.push({ t: n[0], v: r.string });
+      const last = strKeys[strKeys.length - 1]; // the bow plays a double stop between the two levels
+      if (last && n[0] - last.t < 0.03) { if (!last.all.includes(r.string)) { last.all.push(r.string); last.v = last.all.reduce((a, b) => a + b) / last.all.length; } } else strKeys.push({ t: n[0], v: r.string, all: [r.string] });
     });
     song.cello.tracks = {
       anchor: track(keys), anchorKeys: keys,
@@ -4562,17 +4564,9 @@ window.CelloMotion = (() => {
     // the bow: at the extreme tip the frog lever (~0.72 m from a
     // contact already ~0.57 m from the shoulder) would over-extend
     // the arm's fixed bone lengths.
-    const bowF = 0.5 + (tr.bow(t) - 0.5) * 0.66;
+    const bowF = bowReach(tr.bow(t));
     const sFloat = tr.string(t);
-    const s0 = clamp(Math.floor(sFloat), 0, 3), s1 = clamp(s0 + 1, 0, 3), sf = sFloat - s0;
-    const contact = lerp(M.bowContact(s0), M.bowContact(s1), sf);
-    const dir = norm(lerp(M.bowDir(s0), M.bowDir(s1), sf));
-    const frog = sub(contact, mul(dir, bowF * M.BOW_LENGTH));
-    const tip = add(contact, mul(dir, (1 - bowF) * M.BOW_LENGTH));
-    // frog/tip are the HAIR line (through the contact); the hand
-    // grips the STICK, 20 mm toward the audience from the hair.
-    const stickFrog = add(frog, mul(M.n, 0.020)), stickTip = add(tip, mul(M.n, 0.020));
-    const wristR = add(stickFrog, add(mul(dir, -0.010), [0, 0.012, 0]));
+    const bow = M.bowPose(sFloat, bowF), wristR = add(bow.stickFrog, add(mul(bow.dir, -0.010), [0, 0.012, 0]));
     const elbowR = solveElbow(SHOULDER_R, wristR, [-0.55, -1, 0.15]);
     const sway = {
       lean: 0.035 + 0.012 * Math.sin(t * 0.45),
@@ -4583,7 +4577,7 @@ window.CelloMotion = (() => {
       leftArm: { shoulder: SHOULDER_L, elbow: elbowL, wrist },
       rightArm: { shoulder: SHOULDER_R, elbow: elbowR, wrist: wristR },
       fingers, thumb: { points: thumbPts },
-      bow: { frog, tip, contact, string: sFloat, frac: bowF, stickFrog, stickTip },
+      bow,
       hand: { anchor: anchorPt, mode, lambda: lam, backNormal: palm.basis.z, palm, pad, hypothenar, thenar, carpus, row: { centre: K, axis: palmX, half: H.xHalf }, thumbRoot, thumbBase, thumbRest: restPt, wrist, elbowFallback, variant: VARI.name, mcpWorst, wristBackRelax, thumbSolve, wristFlex: H.elbowFlex, wristDev: H.elbowDev, elbowCone: H.elbowCone, elbowViol: H.elbowViol, pronation: H.pronation, ...(romWin ? { rom: { how: romWin.how, cand: romWin.cand, start: romWin.start, tried: romWin.tried, diag: romWin.diag } } : {}) }, sway,
       sounding: sounding.map(({ r }) => r.string)
     };
@@ -5553,7 +5547,7 @@ window.CelloMotion = (() => {
 
   function withBowHand(p) {
     const axis = sub(p.bow.stickTip, p.bow.stickFrog);
-    const bowHand = window.BowHand.create('cello', p.bow.stickFrog, axis, M.n);
+    const bowHand = window.BowHand.create('cello', p.bow.stickFrog, axis, p.bow.up);
     const leftPole=sub(p.leftArm.elbow,lerp(p.leftArm.shoulder,p.leftArm.wrist,.5));
     return {...p,bowHand,leftArm:window.BowHand.arm('cello',p.leftArm.shoulder,p.leftArm.wrist,leftPole),
       rightArm:window.BowHand.arm('cello',p.rightArm.shoulder,bowHand.wrist,[-.55,-1,.15])};
@@ -5569,15 +5563,9 @@ window.CelloMotion = (() => {
     const { sounding } = activeAt(song, t);
     const L = NH.poseHand(song, t, sounding);
     // Bow + right arm + sway: unchanged from the legacy pose.
-    const bowF = 0.5 + (tr.bow(t) - 0.5) * 0.66;
+    const bowF = bowReach(tr.bow(t));
     const sFloat = tr.string(t);
-    const s0 = clamp(Math.floor(sFloat), 0, 3), s1 = clamp(s0 + 1, 0, 3), sf = sFloat - s0;
-    const contact = lerp(M.bowContact(s0), M.bowContact(s1), sf);
-    const dir = norm(lerp(M.bowDir(s0), M.bowDir(s1), sf));
-    const frog = sub(contact, mul(dir, bowF * M.BOW_LENGTH));
-    const tip = add(contact, mul(dir, (1 - bowF) * M.BOW_LENGTH));
-    const stickFrog = add(frog, mul(M.n, 0.020)), stickTip = add(tip, mul(M.n, 0.020));
-    const wristR = add(stickFrog, add(mul(dir, -0.010), [0, 0.012, 0]));
+    const bow = M.bowPose(sFloat, bowF), wristR = add(bow.stickFrog, add(mul(bow.dir, -0.010), [0, 0.012, 0]));
     const elbowR = solveElbow(SHOULDER_R, wristR, [-0.55, -1, 0.15]);
     const sway = {
       lean: 0.035 + 0.012 * Math.sin(t * 0.45),
@@ -5588,7 +5576,7 @@ window.CelloMotion = (() => {
       leftArm: L.leftArm,
       rightArm: { shoulder: SHOULDER_R, elbow: elbowR, wrist: wristR },
       fingers: L.fingers, thumb: L.thumb,
-      bow: { frog, tip, contact, string: sFloat, frac: bowF, stickFrog, stickTip },
+      bow,
       hand: L.hand, sway,
       sounding: sounding.map(({ r }) => r.string)
     });
@@ -5736,17 +5724,11 @@ window.CelloMotion = (() => {
     if (!song.cello) plan(song);
     const tr = song.cello && song.cello.tracks;
     if (tr) {
-      const bowF = 0.5 + (tr.bow(x) - 0.5) * 0.66;
+      const bowF = bowReach(tr.bow(x));
       const sFloat = tr.string(x);
-      const s0 = clamp(Math.floor(sFloat), 0, 3), s1 = clamp(s0 + 1, 0, 3), sf = sFloat - s0;
-      const contact = lerp(M.bowContact(s0), M.bowContact(s1), sf);
-      const dir = norm(lerp(M.bowDir(s0), M.bowDir(s1), sf));
-      const frog = sub(contact, mul(dir, bowF * M.BOW_LENGTH));
-      const tip = add(contact, mul(dir, (1 - bowF) * M.BOW_LENGTH));
-      const stickFrog = add(frog, mul(M.n, 0.020)), stickTip = add(tip, mul(M.n, 0.020));
-      const wristR = add(stickFrog, add(mul(dir, -0.010), [0, 0.012, 0]));
+      const bow = M.bowPose(sFloat, bowF), wristR = add(bow.stickFrog, add(mul(bow.dir, -0.010), [0, 0.012, 0]));
       const elbowR = solveElbow(SHOULDER_R, wristR, [-0.55, -1, 0.15]);
-      base.bow = { frog, tip, contact, string: sFloat, frac: bowF, stickFrog, stickTip };
+      base.bow = bow;
       base.rightArm = { shoulder: SHOULDER_R, elbow: elbowR, wrist: wristR };
     }
     return withBowHand(base);
@@ -5954,7 +5936,7 @@ window.CelloMotion = (() => {
 
   function drawPose(R, p, opts = {}) {
     M.drawCello(R, { hotString: p.sounding.length ? p.sounding[0] : -1 });
-    M.drawBow(R, clamp(Math.round(p.bow.string), 0, 3), p.bow.frac, p.bow);
+    M.drawBow(R, p.bow);
     drawFigure(R, p, opts);
     return p;
   }
@@ -6025,5 +6007,5 @@ window.CelloMotion = (() => {
     };
   };
 
-  return { plan, pose, poseCached, packPose, setPoseCache, poseLegacy, setHandSolver, NH, surfaceHand, conformHandSurface, drawNaturalHand, drawPose, draw, withBowHand, setVariant, setCarriage, setRadiusScale, setPlaceVariant, VARIANTS, BONE, PLACE_VARIANTS, ROM, restHand, _romLog: ROM_LOG, _ik: { solveElbow, fingerChain, fingerChainPad, MIN_SPAN, PAD }, SKELETON: { SHOULDER_L, SHOULDER_R, ARM, FINGER_LEN, FINGER_R, THUMB_LEN, THUMB_R, THUMB_CMC_ROT_MAX, get RADIUS_SCALE() { return RADIUS_SCALE; }, HAND: { PALM_LEN, MC_ROW, MC_LEN, MC_BASE, MC_YAW, MC_CUP, SCAPHOID, PLATE, KNUCKLE_PAD, THENAR, HYPOTHENAR, CARPUS: CARPUS_R, THUMB_BASE, THUMB_DIR, REST_CURL, REST_CURL_THUMB } } };
+  return { plan, pose, poseCached, packPose, setPoseCache, poseLegacy, setHandSolver, NH, surfaceHand, conformHandSurface, drawNaturalHand, drawPose, draw, withBowHand, setVariant, setCarriage, setRadiusScale, setPlaceVariant, VARIANTS, BONE, PLACE_VARIANTS, ROM, restHand, _romLog: ROM_LOG, bowReach, _ik: { solveElbow, fingerChain, fingerChainPad, MIN_SPAN, PAD }, SKELETON: { SHOULDER_L, SHOULDER_R, ARM, FINGER_LEN, FINGER_R, THUMB_LEN, THUMB_R, THUMB_CMC_ROT_MAX, get RADIUS_SCALE() { return RADIUS_SCALE; }, HAND: { PALM_LEN, MC_ROW, MC_LEN, MC_BASE, MC_YAW, MC_CUP, SCAPHOID, PLATE, KNUCKLE_PAD, THENAR, HYPOTHENAR, CARPUS: CARPUS_R, THUMB_BASE, THUMB_DIR, REST_CURL, REST_CURL_THUMB } } };
 })();

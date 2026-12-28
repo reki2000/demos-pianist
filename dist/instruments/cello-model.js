@@ -67,8 +67,11 @@ window.CelloModel = (() => {
   const BRIDGE_SPREAD = 0.052, NUT_SPREAD = 0.033;
   const offBridge = s => (1.5 - s) * (BRIDGE_SPREAD / 3);
   const offNut = s => (1.5 - s) * (NUT_SPREAD / 3);
+  // The bridge is arched, or a straight bow could not play one string alone. The C side is the
+  // lower one, which keeps the bow arm's levels within the seated player's reach.
+  const ARCH = [-0.0035, 0.0014, 0.0035, 0.0028];
   const nutPoint = s => add(NUTP, mul(v, offNut(s)));
-  const bridgePoint = s => add(BRIDGE, mul(v, offBridge(s)));
+  const bridgePoint = s => add(add(BRIDGE, mul(v, offBridge(s))), mul(n, ARCH[s]));
   // Point on string s at distance d metres from the nut (0..SCALE).
   function stringPoint(s, d) { return lerp(nutPoint(s), bridgePoint(s), d / SCALE); }
   const semitonePoint = (s, k) => stringPoint(s, F.distFromNut(k) / 1000);
@@ -187,31 +190,17 @@ window.CelloModel = (() => {
   const bowContact = s => stringPoint(s, SCALE - 0.085);
 
   const BOW_LENGTH = 0.72;
-  // Frog -> tip direction at mid string level: toward the player's
-  // left and a touch down, angled so the frog rests toward the body
-  // and the tip reaches across the front of the strings
-  // (dir . n ~ +0.15, still ~perpendicular to the string: dir . u
-  // ~ -0.02). The old base had a -0.30 Z component (dir . n =
-  // 0.334), so the bow speared diagonally through the string
-  // plane -- and the stick, not the hair, met the string.
-  const bowDirBase = norm([0.96, -0.16, -0.10]);
-  // String-level roll of the bow about the string axis. Kept small
-  // (0.06 rad per string step): the roll pivots at the contact, so a
-  // large angle swings the frog on a ~0.6 m lever far out of the
-  // right arm's reach; the visible level change comes mainly from
-  // the contact point moving across the bridge arc.
-  // (Sign: bowDir rotates bowDirBase about u by this angle — a
-  // Rodrigues rotation, whose sense reverses in the mirrored
-  // planning frame, hence (s - 1.5), not (1.5 - s).)
-  const stringTilt = s => (s - 1.5) * 0.06;
-  function bowDir(s) {
-    const a = stringTilt(s), c = Math.cos(a), sn = Math.sin(a);
-    const d = bowDirBase;
-    return norm(add(add(mul(d, c), mul(cross(u, d), sn)), mul(u, dot(u, d) * (1 - c))));
-  }
-  function bowSegment(s, f) {
-    const c = bowContact(s), d = bowDir(s);
-    return { frog: sub(c, mul(d, f * BOW_LENGTH)), tip: add(c, mul(d, (1 - f) * BOW_LENGTH)), contact: c, dir: d };
+  const STICK = 0.020, HAIR = 0.0006, STRING_R = 0.0013;
+  // The bow crosses the strings at a right angle: frog on the player's right (the C side),
+  // tip on the left. bowPose(): the bow at a string level (0 C .. 3 A) with the fraction f
+  // of its length on the frog side of the strings. It turns about the arch from string to string.
+  const strings = [0, 1, 2, 3], along = norm(sub(stringPoint(1, 0), stringPoint(1, SCALE)));
+  const across = norm(sub(mul(v, -1), mul(along, -dot(v, along)))), outward = mul(norm(cross(along, across)), Math.sign(dot(cross(along, across), n)));
+  const BOW_LEVELS = window.Kin.bowLevels(strings.map(s => [dot(bowContact(s), across), dot(bowContact(s), outward)]));
+  function bowPose(level, f) {
+    const { axis: dir, up, contact } = window.Kin.hairLine(strings.map(bowContact), strings.map(() => STRING_R), across, outward, BOW_LEVELS, level, HAIR);
+    const frog = sub(contact, mul(dir, f * BOW_LENGTH)), tip = add(contact, mul(dir, (1 - f) * BOW_LENGTH));
+    return { frog, tip, contact, dir, up, string: level, frac: f, stickFrog: add(frog, mul(up, STICK)), stickTip: add(tip, mul(up, STICK)) };
   }
 
   const COLORS = {
@@ -344,9 +333,10 @@ window.CelloModel = (() => {
     // fingerboard; the pegbox/scroll balls sit on its extension.
     drawNeckBoard(R);
     // Bridge: feet, waist and heart, with the 400 mm stop centred at AB.
-    const bridgeC = add(AB, mul(n, 0.042));
-    slab(R, 'box', bridgeC, [0.088, 0.011, 0.086], C.bridge);
-    R.piece('cushion', add(bridgeC, mul(n, 0.045)), [0.046, 0.0045, 0.016], C.bridge, RX, 0, RZ);
+    // Its crown follows the strings.
+    const top = [0, 1, 2, 3].map(s => [offBridge(s), 0.0885 + ARCH[s]]), y0 = 0.034, slope = (a, b) => (b[1] - a[1]) / (b[0] - a[0]);
+    const crown = [[y0, top[0][1] + slope(top[0], top[1]) * (y0 - top[0][0])], ...top, [-y0, top[3][1] + slope(top[2], top[3]) * (-y0 - top[3][0]) - 0.002]];
+    window.StringHeads.bridge(R, { U: u, V: v, W: n, O: AB }, crown, [-0.0055, 0.0035], 0.076, C.bridge);
     for (const side of [-1, 1]) {
       const foot = add(add(AB, mul(v, side * 0.040)), mul(n, 0.004));
       R.piece('box', foot, [0.026, 0.015, 0.010], C.bridge, RX, 0, RZ);
@@ -374,25 +364,17 @@ window.CelloModel = (() => {
     const tp = add(axisAt(-0.205), mul(n, 0.024));
     for (let s = 0; s < 4; s++) {
       const hot = opts.hotString === s;
-      R.segment(nutPoint(s), bridgePoint(s), hot ? 0.0024 : 0.0013, hot ? [1.0, 0.80, 0.45] : C.string, 'column');
+      R.segment(nutPoint(s), bridgePoint(s), hot ? 0.0016 : STRING_R, hot ? [1.0, 0.80, 0.45] : C.string, 'column');
       R.segment(bridgePoint(s), add(tp, mul(v, offBridge(s) * 0.7)), 0.0014, C.string, 'limb');
     }
   }
 
-  // The bowSegment line is the HAIR: it is the part that meets the
-  // string, approaching from the front (audience side). The stick
-  // rides 20 mm further toward the audience (+n) from the hair, and
-  // the frog block sits on the stick at the frog end. (Previously the
-  // stick was drawn on the contact line and the hair floated 20 mm in
-  // front of the string, never touching it -- the bow read as
-  // approaching the string from the wrong side.)
-  function drawBow(R, s, f, geometry = null) {
-    const { frog, tip } = geometry || bowSegment(s, f);
-    R.segment(frog, tip, 0.0016, COLORS.hair, 'limb');
-    const sF = add(frog, mul(n, 0.020)), sT = add(tip, mul(n, 0.020));
-    R.segment(sF, sT, 0.006, COLORS.bowWood, 'limb');
-    window.BowHand.drawFrog(R, window.BowHand.frog('cello', sF, sub(sT, sF), n), COLORS.ebony, [.7,.7,.72]);
-    return { frog, tip, stickFrog: sF, stickTip: sT };
+  // frog - tip is the line of the hair, which meets the string from the front; the stick rides
+  // STICK further out, and the frog block sits on it.
+  function drawBow(R, { frog, tip, dir, up, stickFrog, stickTip }) {
+    R.oriented('box', lerp(frog, tip, 0.5), [BOW_LENGTH, 0.0095, HAIR], COLORS.hair, 0, dir, norm(cross(up, dir)), up);
+    R.segment(stickFrog, stickTip, 0.006, COLORS.bowWood, 'limb');
+    window.BowHand.drawFrog(R, window.BowHand.frog('cello', stickFrog, dir, up), COLORS.ebony, [.7,.7,.72]);
   }
 
   return {
@@ -401,7 +383,7 @@ window.CelloModel = (() => {
     NECK: { depthAt: neckDepth, start: neckStart, end: neckEnd, distance: q => surfaceDistance(q, 'neck') }, drawNeckBoard,
     NECK_A, NECK_B, SCROLL,
     nutPoint, bridgePoint, stringPoint, semitonePoint, bowContact, boardPoint,
-    BOW_LENGTH, bowDir, bowSegment, stringTilt, COLORS, BODY_SLICES, bodySpec, BODY_MESH, ENDPIN, drawCello, drawBow,
+    BOW_LENGTH, BOW_LEVELS, STRING_R, bowPose, COLORS, BODY_SLICES, bodySpec, BODY_MESH, ENDPIN, drawCello, drawBow,
     vec: { add, sub, mul, dot, cross, norm, lerp }
   };
 })();
