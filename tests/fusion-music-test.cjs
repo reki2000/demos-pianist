@@ -60,7 +60,7 @@ for (const s of songs) {
     const melody = p.id === 'sax' ? notes : p.id === 'keys' ? notes.filter(n => n[5] === 1) : p.id === 'eguitar' ? notes.filter(n => sounding(notes, n[0]).length === 1) : [];
     for (const n of melody) {
       const beat = Math.round(n[0] * s.bpm / 60 * 4) / 4;
-      if (beat % 2 === 0 && Math.abs(n[0] - beat * 60 / s.bpm) < 0.02) { strong++; if (chordAt(beat).tones.includes(n[2] % 12)) inChord++; }
+      if (beat % s.signatures[0].numerator % 2 === 0 && Math.abs(n[0] - beat * 60 / s.bpm) < 0.02) { strong++; if (chordAt(beat).tones.includes(n[2] % 12)) inChord++; }
     }
     assert(s.notes.filter(n => n[4] === i).every(n => p.audioNotes[n[5]][0] === n[0] && p.audioNotes[n[5]][2] === n[2]), 'merged index');
   }
@@ -82,7 +82,7 @@ for (const s of songs) {
     const notes = s.parts.find(p => p.id === x.part).audioNotes.filter(n => x.voice === null || n[5] === x.voice);
     for (const n of notes) {
       const beat = Math.round(n[0] * s.bpm / 60 * 4) / 4;
-      if (beat < x.from || beat >= x.to || beat % 2 || Math.abs(n[0] - beat * 60 / s.bpm) >= 0.02) continue;
+      if (beat < x.from || beat >= x.to || beat % s.signatures[0].numerator % 2 || Math.abs(n[0] - beat * 60 / s.bpm) >= 0.02) continue;
       if (notes.some(m => m !== n && Math.abs(m[0] - n[0]) < 0.01)) continue;
       solo++; if (chordAt(beat).core.includes(n[2] % 12)) plain++;
     }

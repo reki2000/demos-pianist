@@ -158,6 +158,30 @@ assert(PianoScore.timeAt(pc, cursor + 120) > 20);
 assert.equal(PianoScore.timeAt(pc, 105), null);
 assert.equal(typeof PianoScore.timeAt(piano, 4), 'number', 'tempo-map form still works');
 
+// ---- chord symbols of the jazz quartet and the fusion band: every change, readable, clear of notes and numbers
+loadDist(['instruments/jazz-songs', 'instruments/fusion-songs']);
+const chordNames = new Set(); let chordRows = 0;
+for (const song of [...ENSEMBLE_SONGS.jazzquartet, ...ENSEMBLE_SONGS.fusion]) {
+  assert.equal(song.chords[0].beat, 0, song.id + ' starts without a chord');
+  const base = { t: 0, beatAt: s => s * song.bpm / 60, signature: song.signatures[0], fifths: song.keySignature.fifths, chords: song.chords };
+  const staves = song.parts.filter(p => p.kind !== 'drums').map(p => ({ label: p.kind, notes: p.audioNotes, clefFor: () => /bass/.test(p.kind) ? 'bass' : 'treble' }));
+  for (const [w, h] of [[900, 190], [390, 150]]) for (const view of [...staves.map(st => ({ song: { title: song.id, notes: st.notes }, clefFor: st.clefFor })), { song, staves }]) for (let k = 0; k < 9; k++) {
+    const cv = canvas(w, view.staves ? h * 2 : h), t = song.duration * k / 8.5;
+    StringScore.render(cv, { ...base, ...view, t }); inside(cv, `chords ${song.id} ${w}x${h}`);
+    const row = cv.texts.filter(x => /^[A-G][♯♭]?([^0-9]|[0-9]|$)/.test(x.text) && x.px >= 6 && x.baseline === 'alphabetic');
+    const force = song.chords.filter(ch => ch.beat <= base.beatAt(t) + 1e-6).at(-1);
+    assert(row.length && force, song.id + ': no chord on the score'); chordRows++;
+    for (const r of row) chordNames.add(r.text);
+    for (let i = 0; i < row.length; i++) {
+      if (i) assert(!overlap(row[i - 1], row[i]), `${song.id}: chords overlap: ${row[i - 1].text} / ${row[i].text}`);
+      for (const other of cv.texts) if (!row.includes(other)) assert(!overlap(row[i], other), `${song.id}: ${row[i].text} over ${other.text}`);
+      for (const [x, y, x1, y1] of cv.heads) if (x1 > 0 && x < w) assert(!overlap(row[i], { x, y, x1, y1 }), `${song.id}: ${row[i].text} over a notehead`);
+    }
+  }
+}
+for (const name of chordNames) assert(/^[A-G][♯♭]?(maj7|maj9|m7|m9|m11|m|7|13|9sus|13sus|7sus4|7alt|7♯9|m7♭5|°7)?(\/[A-G][♯♭]?)?$/.test(name), 'chord symbol ' + name);
+report.chords = { names: chordNames.size, rows: chordRows };
+
 const dc = canvas(900, 180), drums = DRUMS_DATA.songs[0];
 DrumsScore.render(dc, { song: drums, t: 4 });
 const dHead = 100 + Math.min(900 * 0.28, 250);

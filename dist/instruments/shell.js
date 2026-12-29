@@ -186,7 +186,7 @@ function frame(now, dt) {
 function drawScore(canvas) {
   const t = transport.time();
   if (!isEnsemble(active)) return active.drawScore(canvas, song, plan, t);
-  const shared = { song, t, beatAt: s => s * song.bpm / 60, timeAtBeat: b => b * 60 / song.bpm, signature: song.signatures[0], fifths: song.keySignature.fifths };
+  const shared = { song, t, beatAt: s => s * song.bpm / 60, timeAtBeat: b => b * 60 / song.bpm, signature: song.signatures[0], fifths: song.keySignature.fifths, chords: song.chords };
   const pitched = song.parts.filter(p => p.kind !== 'drums'), shown = shownPart();
   if (scoreMode === 'full') return window.StringScore.render(canvas, { ...shared, staves: pitched.map(p => ({ label: shortRole(p), notes: p.audioNotes, clefFor: () => clefOf(p), fifths: song.keySignature.fifths, highlight: song.parts.indexOf(p) === shown })) });
   const p = song.parts[shown].kind === 'drums' ? pitched[0] : song.parts[shown];
