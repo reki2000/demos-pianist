@@ -133,10 +133,22 @@ Upstream texts: `audio-licenses/JRHODES3D-LICENSE.txt`, `FSBS-CLEAN-README.txt`,
 
 ## Fusion band music (`dist/instruments/fusion-songs.js`)
 
-*Harbor Glass* and *Copper Evening* are original compositions of this project.
+*Harbor Glass*, *Copper Evening*, *Redline*, *Paper Kites at Noon*, *Odd Socks*,
+*Last Bus, First Light* and *Turbine* are original compositions of this project.
 *Bourrée in E minor* is J. S. Bach, BWV 996, arranged here; the notes come from
 the [Mutopia Project edition](https://www.mutopiaproject.org/ftp/BachJS/BWV996/bourree/)
 typeset by Rudy Matela and placed in the **public domain**.
+
+## Solos of the fast jazz and fusion pieces
+
+The heads, changes and arrangements of the five fast fusion pieces above and of
+the jazz quartet's *Dash for the Door*, *Salt on the Rim*, *Night Shift at the
+Foundry*, *Carousel with No Brakes* and *Blackout on Sixth* were written for this
+project. Their improvised choruses were generated over those changes with
+[Impro-Visor](https://sourceforge.net/projects/impro-visor/) 10.2 (Bob Keller
+and contributors, **GPL 2**), from its grammars' abstract contours only: rules that
+spell out the notes of a recorded solo are left out (`tools/band/ImproSolo.java`).
+Neither Impro-Visor nor its grammars are included in this repository.
 
 ## World collection — music (`dist/instruments/world-songs/`)
 

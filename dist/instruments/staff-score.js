@@ -294,6 +294,34 @@ function placeLabels(c, layout, texts, { font, lh, dir, yMin, yMax, edge }) {
     return null;
   });
 }
+/* Chord symbols of a band piece, in concert pitch like the staves: each change
+ * once, over its beat. The songs write them as "Bb:dom" or "Bbmaj9/D". */
+const SUFFIX = { maj: 'maj7', min: 'm7', dom: '7', alt: '7alt', hdim: 'm7♭5', dim: '°7', sus: '7sus4' };
+const symbols = new WeakMap(); // song.chords -> [{ beat, text }]
+function chordText(name) {
+  const [root, quality] = name.split(':');
+  return (quality ? root + SUFFIX[quality] : name).replace(/#/g, '♯').replace(/([A-G])b/g, '$1♭').replace(/b(?=\d)/g, '♭');
+}
+function chordSymbols(chords) {
+  let out = symbols.get(chords);
+  if (!out) symbols.set(chords, out = chords.map(ch => ({ beat: ch.beat, text: chordText(ch.name) })).filter((ch, i, all) => !i || ch.text !== all[i - 1].text));
+  return out;
+}
+const CHORD_H = 20; // room for the row of symbols
+// The chord in force stays at the left edge until the next one pushes it out.
+function drawChords(c, chords, beat, headX, pxBeat, left, right, y) {
+  const list = chordSymbols(chords);
+  c.save(); c.beginPath(); c.rect(left, y - 14, Math.max(0, right - left), 20); c.clip();
+  c.font = '600 13px Arial'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  for (let i = 0; i < list.length; i++) {
+    const at = list[i].beat, next = list[i + 1]?.beat ?? Infinity, own = headX + (at - beat) * pxBeat - 5, end = headX + (next - beat) * pxBeat - 5;
+    if (end <= left) continue; if (own > right) break;
+    const x = Math.max(own, Math.min(left + 2, end - c.measureText(list[i].text).width - 8));
+    c.fillStyle = at <= beat + 1e-6 && beat < next ? '#ffcc70' : '#d8d0c1';
+    c.fillText(list[i].text, x, y);
+  }
+  c.restore();
+}
 const views = new WeakMap(); // canvas -> geometry of the last render, for timeAt()
 function canvasContext(canvas) {
   const c = canvas.getContext('2d'); if (!c) return null;
@@ -405,6 +433,7 @@ function timeAt(canvas, clientX) {
 /* cfg: { song, t, beatAt(sec)->beat, timeAtBeat?(beat)->sec, clefFor(pitch)->clefName,
  * fifths | fifthsAt(beat), signature | signatureAt(beat),
  * annotation(i)->string (under the note), above(i)->string (over it),
+ * chords?: [{ beat, name }] (a row of chord symbols over the music),
  * staves?: [{ label, notes, clefFor, fifths, highlight }] for a full score } */
 function render(canvas, cfg) {
   if (cfg.staves) return renderScore(canvas, cfg);
@@ -417,6 +446,7 @@ function render(canvas, cfg) {
   const texts = fn => fn ? data.groups.map(g => fn(g.items[0]) || '') : null;
   const annotations = texts(cfg.annotation), marks = texts(cfg.above);
   const stacked = annotations ? Math.max(1, ...annotations.map(a => a.split(LINE_PARTS).length)) : 0; // lines of a stacked fingering
+  const chordH = cfg.chords?.length ? CHORD_H : 0;
   const below = annotations ? (stacked > 2 ? stacked : 2) * lh + 3 : 0, over = marks ? 2 * lh : 0;
   // Largest staff that holds the whole pitch range; label room is given up last.
   let layout = null;
@@ -424,18 +454,18 @@ function render(canvas, cfg) {
     for (let gap = 8; gap >= 4.5 && !layout; gap -= 0.25) {
       const l = layoutStaff(data, gap, pxBeat);
       const hi = Math.min(l.minY, reserve ? -over - 3 : 0), lo = Math.max(l.maxY, reserve ? 4 * gap + below + 3 : 0);
-      if (lo - hi <= h - 4) layout = l;
+      if (lo - hi + chordH <= h - 4) layout = l;
     }
     if (layout) break;
   }
   let fit = 1;
-  if (!layout) { layout = layoutStaff(data, 4.5, pxBeat); fit = Math.min(1, (h - 4) / (layout.maxY - layout.minY)); }
+  if (!layout) { layout = layoutStaff(data, 4.5, pxBeat); fit = Math.min(1, (h - 4) / (layout.maxY - layout.minY + chordH)); }
   const gap = layout.gap, vw = w / fit, vh = h / fit;
   if (fit < 1) { c.setTransform(surface.d * fit, 0, 0, surface.d * fit, 0, 0); }
-  const low = Math.max(layout.maxY, 4 * gap + below + 3), high = Math.min(layout.minY, -over - 3);
+  const low = Math.max(layout.maxY, 4 * gap + below + 3), high = Math.min(layout.minY, -over - 3) - chordH;
   let top = Math.round(vh / 2 - 2 * gap) - 6; // top staff line
   top = Math.max(Math.min(top, vh - 2 - low), 2 - high);
-  top = Math.max(Math.min(top, vh - 2 - layout.maxY), 2 - layout.minY);
+  top = Math.max(Math.min(top, vh - 2 - layout.maxY), 2 - layout.minY + chordH);
   for (let i = 0; i < 5; i++) stroke(c, 8, top + i * gap, vw, top + i * gap, '#6c655b');
   // Key signature + current clef at the left, like the piano score.
   const fifths = cfg.fifthsAt ? cfg.fifthsAt(beat) : (cfg.fifths || 0);
@@ -472,6 +502,7 @@ function render(canvas, cfg) {
   }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   c.restore();
+  if (chordH) drawChords(c, cfg.chords, beat, headX, pxBeat, left, vw, top + Math.min(layout.minY, -over - 3) - 4);
   playhead(c, headX, vh);
   remember(canvas, cfg, { width: w, left: left * fit, headX: headX * fit, pxBeat: pxBeat * fit, beat });
   if (cfg.label) { c.fillStyle = '#a39a8c'; c.font = `${fs}px Arial`; c.textBaseline = 'top'; c.fillText(cfg.label, 8, 3); }
@@ -491,8 +522,9 @@ function renderScore(canvas, cfg) {
   });
   // Staff size: the largest (6 down to 3) at which all ledger ranges stack.
   let gap = 6, total = 0;
+  const chordH = cfg.chords?.length ? CHORD_H : 0;
   for (; ; gap -= 0.5) {
-    total = 16; // bar numbers
+    total = 16 + chordH; // bar numbers, chord symbols
     for (const staff of staves) {
       staff.layout = layoutStaff(staff.data, gap, pxBeat);
       // layout.minY is at least the -19 kept for bar numbers, which only the first staff needs.
@@ -505,7 +537,7 @@ function renderScore(canvas, cfg) {
   const fit = Math.min(1, (h - 4) / total), vw = w / fit, vh = h / fit;
   if (fit < 1) c.setTransform(surface.d * fit, 0, 0, surface.d * fit, 0, 0);
   const spare = Math.max(0, vh - 4 - total) / (staves.length + 1);
-  let y = 18 + spare;
+  let y = 18 + chordH + spare;
   for (const staff of staves) { staff.top = y + staff.above; y = staff.top + staff.below + 2 + spare; }
   const fontSize = gap < 4.5 ? 10 : 11;
   c.font = `${fontSize}px Arial`;
@@ -534,6 +566,7 @@ function renderScore(canvas, cfg) {
     const first = staves[0].top, last = staves.at(-1).top + 4 * gap;
     stroke(c, labelW, first, labelW, last, '#6c655b');
     drawBars(c, sig.numerator * 4 / sig.denominator, beat, headX, pxBeat, vw, left, [first, last], Math.max(10, first - staves[0].above - 2));
+    if (chordH) drawChords(c, cfg.chords, beat, headX, pxBeat, left, vw, first - staves[0].above - 15);
   }
   playhead(c, headX, vh);
   remember(canvas, cfg, { width: w, left: left * fit, headX: headX * fit, pxBeat: pxBeat * fit, beat });

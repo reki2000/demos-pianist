@@ -27,6 +27,8 @@ const EDIT = { // song id: [mood, work, excerpt]
   'bach-gounod-ave-maria': ['calm'], 'neapolitan-dance': ['lively'], 'strauss-nocturno': ['calm'], 'carmen-entracte': ['lively'], 'saint-saens-romance': ['calm'], 'washington-post': ['lively'], 'mountain-king': ['dramatic'],
   'old-castle': ['calm'], 'joplin-solace': ['lyrical'], 'rialto-ripples': ['lively'], 'harp-gnossienne': ['calm'], 'harp-aeolian': ['dramatic'], 'eccles-largo': ['calm'], 'eccles-courante': ['lively'], 'brahms-lullaby': ['calm'], 'unhatched-chicks': ['lively'],
   'faure-apres-un-reve': ['calm'], 'kegelstatt-menuetto': ['lyrical'], 'rameau-sauvages': ['lively'], 'anitras-dance': ['lyrical'], 'pezel-sonata': ['lyrical'], 'stars-and-stripes': ['lively'],
+  'dash-for-the-door': ['lively'], 'salt-on-the-rim': ['lively'], 'night-shift': ['lively'], 'carousel-no-brakes': ['lively'], 'blackout-on-sixth': ['dramatic'],
+  'redline': ['dramatic'], 'paper-kites': ['lively'], 'odd-socks': ['lively'], 'last-bus': ['dramatic'], 'turbine': ['lively'],
   'snow-on-the-platform': ['calm'], 'low-tide': ['calm'], 'dvorak-american-lento': ['calm'], 'dvorak-american-finale': ['lively'], 'ases-death': ['calm'],
   'marimba-invention': ['lively'], 'marimba-bach-prelude3': ['dramatic'],
 };

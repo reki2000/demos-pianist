@@ -4,7 +4,7 @@ Live demo: https://reki2000.github.io/demos-pianist/
 
 ![The fusion band in the cinematic view](docs/screenshots/cinematic.png)
 
-A WebGL 3D recital in the browser: 58 solo instruments and 18 ensembles from all over the world, 253 pieces, with recorded instrument sounds, a scrolling score and several concert cameras. It is plain HTML and JavaScript in `dist/`, with no build step and no runtime dependencies.
+A WebGL 3D recital in the browser: 58 solo instruments and 18 ensembles from all over the world, 263 pieces, with recorded instrument sounds, a scrolling score and several concert cameras. It is plain HTML and JavaScript in `dist/`, with no build step and no runtime dependencies.
 
 ## What you can play
 
@@ -80,8 +80,8 @@ All pieces play complete; repeats are mostly not taken.
 | String Quartet | 4 | Mozart (*Eine kleine Nachtmusik*), Dvořák (“American” Quartet, *Lento* and *Finale*) |
 | Wind Quintet | 5 | Fauré (*Pavane*), Grieg (*Anitra's Dance*), Bach (*The Art of Fugue*, Contrapunctus IX) |
 | Brass Quintet | 5 | Beethoven (*Equale No. 1*), Pezel (*Sonata No. 24*), Sousa (*The Stars and Stripes Forever*) |
-| Jazz Quartet | 4 | *Blue Lantern*, *After the Last Train*, *Snow on the Platform* (original) |
-| Fusion Band | 5: standing synth/keyboards, electric guitar, electric bass, drums, sax | *Harbor Glass*, *Copper Evening* (original), Bach (*Bourrée in E minor*) |
+| Jazz Quartet | 4 | *Blue Lantern*, *After the Last Train*, *Snow on the Platform*, *Dash for the Door*, *Salt on the Rim*, *Night Shift at the Foundry*, *Carousel with No Brakes*, *Blackout on Sixth* (original) |
+| Fusion Band | 5: standing synth/keyboards, electric guitar, electric bass, drums, sax | *Harbor Glass*, *Copper Evening*, *Redline*, *Paper Kites at Noon*, *Odd Socks*, *Last Bus, First Light*, *Turbine* (original), Bach (*Bourrée in E minor*) |
 | Decet | 10 | Grieg (*Åse's Death*), Pachelbel (*Canon in D*), Bach (*Brandenburg No. 2*) |
 | Piano Trio | 3: violin, cello, piano | *Trio in B-flat, Op. 11 — Allegro con brio* (Ludwig van Beethoven), *Trio in B-flat, Op. 11 — Theme and Variations* (Ludwig van Beethoven), *Songs My Mother Taught Me* (Antonín Dvořák) |
 | Baroque Ensemble | 4: recorder, violin, viola da gamba, harpsichord | *Premier Balet de Village — I* (Joseph Bodin de Boismortier), *Premier Balet de Village — III* (Joseph Bodin de Boismortier), *Sonata in C, HWV 365 — Larghetto* (George Frideric Handel) |
@@ -115,7 +115,7 @@ Recordings are fetched from their publishers' repositories when you press play. 
 
 - **Header**: the instrument and piece buttons open the chooser (search, favourites, mood and length filters, programs); the venue menu.
 - **Stage**: camera buttons (Cinematic, Hands, Pianist/player, Pedal or detail, Stage, Free; ensembles have Cinematic, Follow lead, Stage, Free and a button per player), mixer for ensembles, fullscreen. In the free camera, drag to rotate, two fingers to pan and pinch, wheel to zoom.
-- **Score**: click to seek; it can be hidden, and ensembles can switch to the full score.
+- **Score**: click to seek; it can be hidden, and ensembles can switch to the full score. The jazz quartet and the fusion band have their chord symbols over the staff.
 - **Transport**: previous, restart, play/pause, next, seek, continue with the next piece, speed, volume.
 
 | Key | Action |
@@ -174,6 +174,7 @@ dist/index.html      loads the core scripts: kin, gl, venue, room, loudness, ped
 | `npm run loudness` | `dist/loudness.js` (needs Chromium) |
 | `python3 tools/build-sample-catalog.py` | sample catalogue and piano manifest (downloads into `data/audio-source/sample-cache/`) |
 | `node tools/world/build.cjs [id …]` | `dist/instruments/world-songs/`, from the tunes in `tools/world/` and the MIDI in `data/world-sources/` |
+| `IMPROVISOR=… node tools/band/improvise.cjs [solo …]` | the solos of the jazz quartet's and fusion band's fast set, in `jazz-songs.js` and `fusion-songs.js` (needs [Impro-Visor](https://sourceforge.net/projects/impro-visor/) 10.2, a JDK and Xvfb; run it again after changing a tune's harmony or form) |
 | `node tools/add-songs.cjs` | piano pieces in `dist/songs.js` |
 | `node tools/precompute-piano-hands.cjs` | piano hand tracks |
 | `node tools/repertoire-full.cjs` | full movements in the `*-songs.js` files |
@@ -210,4 +211,4 @@ Sources and licences of the music and recordings are listed in [THIRD-PARTY-NOTI
 - Piano MIDI performances © Bernd Krüger, piano-midi.de, CC BY-NC-SA (non-commercial use only).
 - Other scores: Mutopia Project editions and other sources under public-domain or CC BY-SA terms; note data derived from a CC BY-SA source keeps that licence.
 - Recordings: CC0, CC BY 3.0 / 4.0 and public-domain libraries. None is stored in this repository; the page fetches them at playback.
-- Jazz and fusion originals are written for this project.
+- Jazz and fusion originals are written for this project; the solos of the fast ones were improvised over their changes by Impro-Visor.
